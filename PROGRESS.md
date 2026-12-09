@@ -1,6 +1,6 @@
 # ProbashiShield · Initial gap analysis and delivery record
 
-Baseline `648749b` from November 27, 2026. The initial review used the source, tests, Git history, the repository’s [original proposal](PROPOSAL.md), and the locally available November documentation PDF. The attachment contained the task brief. The local PDF is the later documentation export, so proposal details were taken from `PROPOSAL.md`.
+Baseline `648749b` from November 27, 2026. The initial review used the source, tests, Git history, the [repository proposal summary](PROPOSAL.md), and the November documentation export. This record also incorporates the subsequently supplied Bangla proposal, `ProbashiShield_Proposal_BN.pdf`, a three-page discussion draft dated November 23, 2026. Its earlier event rubric, demo sequence, and proposed next steps describe the original plan. The SafeSpace request defines the December delivery scope.
 
 | Area | Initial implementation verified in code | December delivery |
 | --- | --- | --- |
@@ -13,6 +13,16 @@ Baseline `648749b` from November 27, 2026. The initial review used the source, t
 | Assistant | Retrieved local records and prompted Gemini. The numeric post-check could still accept unsupported claims. | Deterministic multilingual explanations based on retrieved records and sourced facts. Requests can degrade to fixed help when retrieval fails. |
 | Access and deployment | JWT with role and ownership checks, single-instance login guard and security events. Open CORS, public demo admin, and API-level tenant boundaries. | Origin allowlist, staff role revalidation, retired shared staff credentials, opt-in synthetic accounts, request limits, actor redaction on report audit events and private evidence delivery. No per-worker database RLS or verified agency role. |
 | UX and tests | Passport visual theme, language toggle, three deployed service tiers and 44 passing baseline tests. | Responsive Bangla and English workflows, evidence and consent feedback, 54 passing server tests and a native PostgreSQL and Chromium smoke of the production bundle. Deploy the new version after staging verification. |
+
+## Reconciliation with the Bangla proposal
+
+| Proposal reference | Verified delivery and remaining gap |
+| --- | --- |
+| Page 2, core features and connected modules | The agency risk ledger and complaint workflow were already part of the November design. Their implementation is December work. The ledger groups by agency, destination, visa category and fraud pattern. Pending reports stay private, and the directory publishes moderated indicators only after the corroboration threshold is met. |
+| Page 2, journey recovery | The seven-stage engine revokes flight readiness and reevaluates simulated payments after rollback. Workers and consenting nominees receive in-app updates. A worker or admin revalidates the failed stage. Caseworkers can see progress on their assigned complaints. A journey rollback alert for the assigned caseworker remains open. |
+| Page 2, stage deadlines | All seven stages have status tracking. Medical and police clearance have default validity periods. The API accepts custom expiry dates for other stages. The worker UI displays recorded dates but has no per-stage deadline editor. |
+| Page 2, five roles, row-level security, and CRUD | Worker, nominee, caseworker and admin access are implemented. The verified agency role and per-worker database row-level security remain open. Workers can withdraw attachments. Reports and complaints retain their history through moderation and case transitions, with no record-wide delete control. |
+| Pages 1 and 3, rule provenance and deployment boundaries | Fee checks show the configured source and effective date. The seeded values are historical or synthetic, and current official corridor data still needs verification. The draft specifies a seeded agency registry and synthetic demo data. The delivered demo follows those boundaries. |
 
 ## Implementation order
 

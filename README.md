@@ -8,7 +8,7 @@ ProbashiShield helps Bangladeshi migrant workers review recruitment documents, c
 - **Trusted people** can accept a private invitation to see the destination and stage progress of the selected journey.
 - **Reviewers and caseworkers** can moderate reports, manage assigned complaints and give workers a visible next step.
 
-[Initial gap analysis and implementation map](PROGRESS.md) · [SafeSpace Hacks draft and demo script](HACKATHON_SUBMISSION.md) · [Original proposal](PROPOSAL.md)
+[Gap analysis and Bangla proposal reconciliation](PROGRESS.md) · [SafeSpace Hacks draft and demo script](HACKATHON_SUBMISSION.md) · [Repository proposal summary](PROPOSAL.md)
 
 ## From offer to resolution
 
@@ -117,6 +117,7 @@ For the complete API run, create a disposable loopback PostgreSQL database calle
 - Retention of identity documents is a warning sign included in the ILO indicators. [ILO indicators of forced labour](https://www.ilo.org/publications/ilo-indicators-forced-labour-1)
 - Tenant isolation is enforced by the server. Current gaps include per-worker database RLS, an agency role with verified representation, malware scanning, a retention policy for case and audit records, verified email delivery, and external complaint or payment integrations. Attachment samples and descriptions should have identifiers redacted. Public launch with sensitive evidence requires those operational controls and a privacy review.
 - The optimizer pairs eligible corridors with directory agencies. It has no verified agency-to-corridor accreditation feed. Case progress, nominee updates and alerts are in-app. The sweep only runs while the API process is awake, and request rate limits are per instance except for database-backed report and complaint quotas.
+- Journey rollback updates reach workers and consenting nominees. Caseworkers receive updates through their assigned complaint timelines. Direct rollback alerts to caseworkers and a worker-facing deadline editor remain open. [Bangla proposal reconciliation](PROGRESS.md#reconciliation-with-the-bangla-proposal)
 
 The product starts with Bangladesh. A deployment for another sending country would need local authoritative rules, agency verification, language templates, currency support and the right complaint channels. The stage graph and scoped consent model can be reused after those changes.
 
