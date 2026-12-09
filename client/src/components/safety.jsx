@@ -87,9 +87,10 @@ export function saveDownload(blob, name) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function EvidenceBox({ path, files, canUpload, reload }) {
+export function EvidenceBox({ path, files, canUpload, canRemove, reload }) {
   const { t } = useI18n();
   const { busy, error, notice, run } = useSafetyAction();
+  const [confirmId, setConfirmId] = useState(null);
   async function upload(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -107,14 +108,29 @@ export function EvidenceBox({ path, files, canUpload, reload }) {
       saveDownload(data, `evidence-${id}${extension ? `.${extension}` : ''}`);
     });
   }
+  async function remove(id) {
+    if (confirmId !== id) return setConfirmId(id);
+    await run(async () => {
+      await api.delete(`${path}/${id}`);
+      setConfirmId(null);
+      await reload();
+    }, 'removedFile');
+  }
   return (
     <section className="space-y-2 border-t pt-3">
       <h3 className="text-sm font-semibold">{t('s.evidence')}</h3>
-      {!!files.length && <ul className="flex flex-wrap gap-2">{files.map(file => (
-        <li key={file.id ?? file}><Button size="sm" variant="outline" disabled={busy} onClick={() => download(file.id ?? file)}>
-          <Download aria-hidden="true" />{t('s.file', { id: file.id ?? file })}
-        </Button></li>
-      ))}</ul>}
+      {!!files.length && <ul className="space-y-2">{files.map(file => {
+        const id = file.id ?? file;
+        return <li key={id} className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => download(id)}>
+            <Download aria-hidden="true" />{t('s.file', { id })}
+          </Button>
+          {canRemove && <Button size="sm" variant={confirmId === id ? 'destructive' : 'ghost'} disabled={busy} onClick={() => remove(id)}>
+            {confirmId === id ? t('s.confirmRemoveFile') : t('s.removeFile', { id })}
+          </Button>}
+          {confirmId === id && <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmId(null)}>{t('common.cancel')}</Button>}
+        </li>;
+      })}</ul>}
       {canUpload && files.length < 3 && <form onSubmit={upload} className="space-y-2">
         <Field id={`evidence-${path}`} label={t('s.addFile')} hint={t('s.fileHint')}>
           <Input id={`evidence-${path}`} name="file" type="file" accept="image/png,image/jpeg,application/pdf" required />

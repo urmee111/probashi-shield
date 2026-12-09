@@ -85,7 +85,8 @@ function Report({ report, admin, reload }) {
       <CardContent className="space-y-3">
         <p className="break-words whitespace-pre-wrap text-sm">{report.narrative}</p>
         {admin && <p className="text-xs text-muted-foreground">{t('s.related', { count: report.related_count })}</p>}
-        <EvidenceBox path={`/risk/${report.id}/evidence`} files={report.attachments} canUpload={!admin && report.status === 'pending'} reload={reload} />
+        <EvidenceBox path={`/risk/${report.id}/evidence`} files={report.attachments} canUpload={!admin && report.status === 'pending'}
+          canRemove={!admin} reload={reload} />
         {admin && <form onSubmit={review} className="space-y-2 border-t pt-3" key={report.status}>
           <Field id={id} label={t('s.saveReview')}>
             <Choice id={id} options={['pending', 'corroborated', 'dismissed'].filter(value => value !== report.status)

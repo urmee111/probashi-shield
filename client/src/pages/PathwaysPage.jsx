@@ -280,7 +280,7 @@ export default function PathwaysPage() {
 
   return (
     <div className="pb-24">
-      <PageHeader title={t('path.title')} badge="A02" description={t('path.description')}>
+      <PageHeader title={t('path.title')} description={t('path.description')}>
         <Button variant="outline" className="h-11" onClick={runDemo} disabled={busy}><Zap />{t('path.conflictDemo')}</Button>
       </PageHeader>
 

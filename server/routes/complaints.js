@@ -4,7 +4,7 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
-const { requestError, cleanText, parseEvidence, addEvidence, downloadEvidence } = require('../services/safetyRecords');
+const { requestError, cleanText, evidenceLimit, parseEvidence, addEvidence, downloadEvidence } = require('../services/safetyRecords');
 
 const router = express.Router();
 router.use(authenticate, requireRole('worker', 'admin', 'caseworker'));
@@ -13,7 +13,8 @@ const transitions = new Map([
   ['submitted', ['under_review']], ['under_review', ['action_required', 'resolved', 'rejected']],
   ['action_required', ['under_review', 'resolved', 'rejected']], ['resolved', []], ['rejected', []],
 ]);
-const timelineActions = ['CASE_SUBMITTED', 'CASE_ASSIGNED', 'CASE_STATUS_CHANGED', 'CASE_WORKER_RESPONSE', 'CASE_EVIDENCE_ADDED'];
+const timelineActions = ['CASE_SUBMITTED', 'CASE_ASSIGNED', 'CASE_STATUS_CHANGED', 'CASE_WORKER_RESPONSE',
+  'CASE_EVIDENCE_ADDED', 'CASE_EVIDENCE_REMOVED'];
 const fields = 'id, tracking_id, subject, description, findings, status, assigned_to, created_at';
 const scope = `($2 = 'admin' OR ($2 = 'caseworker' AND assigned_to = $1) OR ($2 = 'worker' AND worker_id = $1))`;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -44,7 +45,7 @@ async function caseFor(db, req, lock = false) {
 
 router.get('/', async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT tracking_id, subject, status, assigned_to, created_at FROM probashi_shield.complaints
+    `SELECT tracking_id, subject, status, created_at FROM probashi_shield.complaints
      WHERE ${scope} ORDER BY id DESC LIMIT 100`, [req.user.id, req.user.role],
   );
   return res.json({ complaints: rows });
@@ -91,9 +92,10 @@ router.post('/', requireRole('worker'), async (req, res) => {
   return res.status(201).json({ trackingId });
 });
 
-async function timeline(db, id) {
+async function timeline(db, id, privateAssignments) {
   const { rows } = await db.query(
-    `SELECT id, action, details, created_at FROM probashi_shield.audit_logs
+    `SELECT id, action, ${privateAssignments ? "details - 'fromAssignee' - 'toAssignee' AS details" : 'details'}, created_at
+     FROM probashi_shield.audit_logs
      WHERE entity_type = 'complaint' AND entity_id = $1 AND action = ANY($2::text[])
      ORDER BY id`, [id, timelineActions],
   );
@@ -106,7 +108,7 @@ router.get('/:tracking', async (req, res) => {
     const { rows: evidence } = await client.query(
       'SELECT id, extension, created_at FROM probashi_shield.safety_evidence WHERE complaint_id = $1 ORDER BY id', [id],
     );
-    return { complaint, timeline: await timeline(client, id), evidence };
+    return { complaint, timeline: await timeline(client, id, req.user.role === 'worker'), evidence };
   });
   if (req.user.role === 'worker') delete result.complaint.assigned_to;
   return res.json(result);
@@ -123,7 +125,8 @@ router.patch('/:tracking/assignment', requireRole('admin'), async (req, res) => 
       if (!rowCount) throw requestError(422, 'Choose an eligible caseworker.', 'caseAssignee');
     }
     await client.query('UPDATE probashi_shield.complaints SET assigned_to = $2 WHERE id = $1', [record.id, assignee]);
-    await logCase(client, req, record, 'CASE_ASSIGNED', { assigned: assignee !== null });
+    await logCase(client, req, record, 'CASE_ASSIGNED', { assigned: assignee !== null,
+      fromAssignee: record.assigned_to, toAssignee: assignee });
   });
   return res.json({ assigned: assignee !== null });
 });
@@ -153,7 +156,7 @@ router.post('/:tracking/response', requireRole('worker'), async (req, res) => {
   return res.status(201).json({ status: 'under_review' });
 });
 
-router.post('/:tracking/evidence', requireRole('worker'), parseEvidence, async (req, res) => {
+router.post('/:tracking/evidence', requireRole('worker'), evidenceLimit, parseEvidence, async (req, res) => {
   const evidence = await inTransaction(async client => {
     const record = await caseFor(client, req, true);
     if (!transitions.get(record.status).length) throw requestError(409, 'This complaint is closed.', 'caseTransition');
@@ -177,6 +180,20 @@ router.get('/:tracking/evidence/:fileId', async (req, res) => {
     return evidence;
   });
   return downloadEvidence(res, evidence);
+});
+
+router.delete('/:tracking/evidence/:fileId', requireRole('worker'), async (req, res) => {
+  if (!isRecordId(req.params.fileId)) throw requestError(400, 'Invalid evidence identifier.');
+  await inTransaction(async client => {
+    const record = await caseFor(client, req, true);
+    const { rows: [removed] } = await client.query(
+      'DELETE FROM probashi_shield.safety_evidence WHERE id = $1 AND complaint_id = $2 RETURNING id',
+      [req.params.fileId, record.id],
+    );
+    if (!removed) throw requestError(404, 'Evidence unavailable.', 'recordUnavailable');
+    await logCase(client, req, record, 'CASE_EVIDENCE_REMOVED', { evidenceId: removed.id });
+  });
+  return res.status(204).end();
 });
 
 module.exports = router;

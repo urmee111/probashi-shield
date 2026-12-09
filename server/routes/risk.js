@@ -3,7 +3,7 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
-const { requestError, cleanText, parseEvidence, addEvidence, downloadEvidence } = require('../services/safetyRecords');
+const { requestError, cleanText, evidenceLimit, parseEvidence, addEvidence, downloadEvidence } = require('../services/safetyRecords');
 
 const router = express.Router();
 router.use(authenticate, requireRole('worker', 'admin'));
@@ -90,7 +90,7 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   return res.json({ status });
 });
 
-router.post('/:id/evidence', requireRole('worker'), parseEvidence, async (req, res) => {
+router.post('/:id/evidence', requireRole('worker'), evidenceLimit, parseEvidence, async (req, res) => {
   const evidence = await inTransaction(async client => {
     const report = await reportFor(client, req, true);
     if (report.status !== 'pending') throw requestError(409, 'Evidence can only be added while the report is pending.', 'reportClosed');
@@ -116,6 +116,26 @@ router.get('/:id/evidence/:fileId', async (req, res) => {
     return evidence;
   });
   return downloadEvidence(res, evidence);
+});
+
+router.delete('/:id/evidence/:fileId', requireRole('worker'), async (req, res) => {
+  if (!isRecordId(req.params.fileId)) throw requestError(400, 'Invalid evidence identifier.');
+  await inTransaction(async client => {
+    const report = await reportFor(client, req, true);
+    const { rows: [removed] } = await client.query(
+      'DELETE FROM probashi_shield.safety_evidence WHERE id = $1 AND report_id = $2 RETURNING id',
+      [req.params.fileId, report.id],
+    );
+    if (!removed) throw requestError(404, 'Evidence unavailable.', 'recordUnavailable');
+    await logAudit({ actorId: req.user.id, action: 'RISK_EVIDENCE_REMOVED', entityType: 'risk_report', entityId: report.id,
+      details: { evidenceId: removed.id } }, client);
+    if (report.status === 'corroborated') {
+      await client.query("UPDATE probashi_shield.risk_reports SET status = 'pending' WHERE id = $1", [report.id]);
+      await logAudit({ action: 'RISK_REPORT_REVIEWED', entityType: 'risk_report', entityId: report.id,
+        details: { from: report.status, to: 'pending', reason: 'Evidence withdrawn by reporter.' } }, client);
+    }
+  });
+  return res.status(204).end();
 });
 
 module.exports = router;

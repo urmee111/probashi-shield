@@ -15,9 +15,9 @@ import { Input } from '@/components/ui/input';
 const PREFS_KEY = 'ps_profile_prefs';
 const DEFAULT_PREFS = { inApp: true, paymentFreeze: true, nomineeCopy: true, sms: false, contactName: '', contactPhone: '' };
 
-function loadPrefs() {
+function loadPrefs(storageKey) {
   try {
-    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(storageKey) ?? '{}') };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -35,19 +35,20 @@ function SectionTitle({ icon: Icon, children }) {
 export default function ProfilePage() {
   const { t, lang, setLang } = useI18n();
   const { user } = useAuth();
-  const [prefs, setPrefs] = useState(loadPrefs);
+  const storageKey = `${PREFS_KEY}:${user.id}`;
+  const [prefs, setPrefs] = useState(() => loadPrefs(storageKey));
 
   function update(key, value) {
     setPrefs(current => {
       const next = { ...current, [key]: value };
-      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
       return next;
     });
   }
 
   function saveContact(event) {
     event.preventDefault();
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    localStorage.setItem(storageKey, JSON.stringify(prefs));
     notify({ variant: 'success', title: t('profile.saved') });
   }
 

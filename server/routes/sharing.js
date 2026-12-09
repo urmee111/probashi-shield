@@ -3,6 +3,7 @@ const express = require('express');
 const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, isRecordId } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 const { normalizeEmail } = require('./auth');
 const { logAudit } = require('../services/auditLogger');
 const { requestError, digest } = require('../services/safetyRecords');
@@ -10,6 +11,7 @@ const { requestError, digest } = require('../services/safetyRecords');
 const router = express.Router();
 router.use(authenticate, requireRole('worker', 'nominee'));
 const workerOnly = requireRole('worker');
+const invitationLimit = rateLimit({ limit: 20, windowMs: 15 * 60 * 1000, key: req => req.user.id });
 
 async function ownedJourney(db, req) {
   if (!isRecordId(req.params.id)) throw requestError(400, 'Invalid journey identifier.');
@@ -48,7 +50,7 @@ router.get('/', async (req, res) => {
   return res.json({ shared, owned });
 });
 
-router.post('/accept', async (req, res) => {
+router.post('/accept', invitationLimit, async (req, res) => {
   const raw = req.body?.code;
   if (typeof raw !== 'string' || !/^[0-9a-f]{48}$/i.test(raw.trim())) {
     throw requestError(400, 'Enter a valid invitation code.', 'inviteCode');
@@ -79,7 +81,7 @@ router.post('/accept', async (req, res) => {
   return res.json({ accepted: true });
 });
 
-router.post('/:id/invite', workerOnly, async (req, res) => {
+router.post('/:id/invite', workerOnly, invitationLimit, async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!email || email === req.user.email.toLowerCase() || req.body?.consent !== true) {
     throw requestError(400, 'Enter a different email and consent to share this journey.', 'inviteConsent');

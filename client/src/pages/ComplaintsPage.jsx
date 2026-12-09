@@ -144,7 +144,8 @@ function CaseDetails({ tracking, role, restored }) {
         </section>}
         {role === 'admin' && <AssignCase path={path} current={complaint.assigned_to} reload={reload} />}
         <CaseProgress path={path} status={complaint.status} worker={worker} reload={reload} />
-        <EvidenceBox path={`${path}/evidence`} files={evidence} canUpload={worker && Boolean(next[complaint.status].length)} reload={reload} />
+        <EvidenceBox path={`${path}/evidence`} files={evidence} canUpload={worker && Boolean(next[complaint.status].length)}
+          canRemove={worker} reload={reload} />
         <section className="border-t pt-3">
           <h3 className="font-semibold">{t('s.timeline')}</h3>
           <ol className="mt-2 space-y-3 border-l border-gold/50 pl-3">

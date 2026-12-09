@@ -1,5 +1,6 @@
 const { createHash } = require('node:crypto');
 const multer = require('multer');
+const { rateLimit } = require('../middleware/rateLimit');
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 
@@ -18,6 +19,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 0 },
 }).single('file');
+const evidenceLimit = rateLimit({ limit: 20, windowMs: 15 * 60 * 1000, key: req => req.user.id });
 
 const fileSignatures = [
   ['image/png', 'png', Buffer.from('89504e470d0a1a0a', 'hex')],
@@ -62,4 +64,4 @@ function downloadEvidence(res, evidence) {
   return res.send(evidence.content);
 }
 
-module.exports = { requestError, cleanText, digest, detectEvidence, parseEvidence, addEvidence, downloadEvidence };
+module.exports = { requestError, cleanText, digest, evidenceLimit, parseEvidence, addEvidence, downloadEvidence };

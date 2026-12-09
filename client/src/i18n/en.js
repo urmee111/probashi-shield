@@ -56,7 +56,7 @@ const en = {
   'demo.admin': 'Admin',
   'demo.blurb.worker': 'Owns the Malaysia scam case and journey #1.',
   'demo.blurb.worker2': "Tries to open Rahim's journey and gets 403.",
-  'demo.blurb.nominee': "Rahim's nominee with read-only access.",
+  'demo.blurb.nominee': 'Accept a private journey invitation.',
   'demo.blurb.admin': 'Live KPIs and the audit log.',
 
   'login.welcome': 'Welcome to ProbashiShield',
@@ -299,7 +299,7 @@ const en = {
   'journey.empty': 'No journey to show',
   'journey.emptyWorker': 'Start a new journey to seed the seven pre-departure steps.',
   'journey.emptyNominee': 'No worker has linked you as their nominee yet.',
-  'journey.simMedical': 'Simulate Medical Expiry (A07 Rollback)',
+  'journey.simMedical': 'Simulate medical expiry',
   'journey.simPolice': 'Simulate police clearance expiry',
   'journey.tip': 'Tip: pass a future step to see the 400 rule.',
   'journey.alerts': 'Alerts',

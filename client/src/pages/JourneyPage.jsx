@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, RefreshCw, TimerOff, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { apiError, probe } from '@/api';
@@ -43,6 +43,7 @@ export default function JourneyPage() {
   const [journeys, setJourneys] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [detail, setDetail] = useState(null);
+  const detailRequest = useRef(null);
   const [loading, setLoading] = useState(true);
   const [busyStep, setBusyStep] = useState(null);
   const [simulating, setSimulating] = useState(false);
@@ -69,25 +70,33 @@ export default function JourneyPage() {
   }, []);
 
   const loadDetail = useCallback(async (id) => {
+    detailRequest.current?.abort();
     if (!id) return setDetail(null);
+    const request = new AbortController();
+    detailRequest.current = request;
     try {
-      const { data } = await api.get(`/journeys/${id}`);
-      setDetail(data);
+      const { data } = await api.get(`/journeys/${id}`, { signal: request.signal });
+      if (!request.signal.aborted) setDetail(data);
     } catch (failure) {
+      if (request.signal.aborted) return;
       setError(apiError(failure));
       setDetail({ journey: null, failedId: id });
     }
   }, []);
 
   useEffect(() => { loadList(); }, [loadList]);
-  useEffect(() => { loadDetail(selectedId); }, [selectedId, loadDetail]);
+  useEffect(() => {
+    loadDetail(selectedId);
+    return () => detailRequest.current?.abort();
+  }, [selectedId, loadDetail]);
 
   // Details lag the list. The list already carries steps and the recovery plan, so show that at once
   // and let only the alert feed wait for the detail call.
-  const detailPending = selectedId != null && detail?.journey?.id !== selectedId && detail?.failedId !== selectedId;
+  const detailLoaded = selectedId != null && detail?.journey?.id === selectedId;
+  const detailFailed = selectedId != null && detail?.failedId === selectedId;
   const listEntry = journeys.find(entry => entry.journey.id === selectedId);
-  const view = detailPending ? (listEntry ? { ...listEntry, alerts: null } : null) : detail;
-  const detailLoading = detailPending && !listEntry;
+  const view = detailLoaded ? detail : listEntry && { ...listEntry, alerts: detailFailed ? [] : null };
+  const detailLoading = selectedId != null && !detailLoaded && !detailFailed && !listEntry;
   const journey = view?.journey ?? null;
   const canEdit = Boolean(journey) && (user.role === 'admin' || (user.role === 'worker' && String(journey.worker_id) === String(user.id)));
   // A 403 is only demonstrable by someone who cannot already see journey #1 (not its owner, nominee or an admin).

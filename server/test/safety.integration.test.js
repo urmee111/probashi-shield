@@ -66,8 +66,8 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     const response = await fetch(origin + url, { method, headers, body });
     const isFile = response.headers.get('content-type')?.startsWith('application/octet-stream');
     const data = isFile ? await response.text() : await response.json().catch(() => null);
-    assert.equal(response.status, expected, `${method} ${url}: ${JSON.stringify(data)}`);
-    return { data, headers: response.headers };
+    assert.ok([expected].flat().includes(response.status), `${method} ${url}: got ${response.status}, expected ${expected}: ${JSON.stringify(data)}`);
+    return { data, headers: response.headers, status: response.status };
   }
 
   const attachment = (text, mime = 'application/pdf') => {
@@ -79,7 +79,9 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
   await t.test('evidence review, duplicate handling, privacy threshold and directory integration', async () => {
     const input = { agencyId: agency.id, corridorId: corridor.id, visaCategory: 'work', pattern: 'overcharge',
       narrative: 'Synthetic fee conversation for the integration test.' };
-    const { data: first } = await call(worker, 'POST', '/risk', 201, input);
+    const concurrent = await Promise.all([0, 1].map(() => call(worker, 'POST', '/risk', [201, 409], input)));
+    assert.deepEqual(concurrent.map(result => result.status).sort(), [201, 409]);
+    const first = concurrent.find(result => result.status === 201).data;
     await call(worker, 'POST', '/risk', 409, input);
     await call(worker, 'POST', '/risk', 400, { ...input, pattern: 'bad' });
     await call(worker, 'PATCH', `/risk/${first.id}`, 403, { status: 'corroborated' });
@@ -113,6 +115,13 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     assert.equal(submission.actor, null);
     await call(admin, 'PATCH', `/risk/${second.id}`, 200, { status: 'dismissed', reason: 'The second document was withdrawn.' });
     assert.deepEqual((await getAgency()).riskSignals, []);
+    await review(second.id);
+    await call(other, 'DELETE', `/risk/${first.id}/evidence/${file.id}`, 404);
+    await call(worker, 'DELETE', `/risk/${first.id}/evidence/${file.id}`, 204);
+    await call(admin, 'GET', `/risk/${first.id}/evidence/${file.id}`, 404);
+    assert.deepEqual((await getAgency()).riskSignals, []);
+    const { data: ownReports } = await call(worker, 'GET', '/risk', 200);
+    assert.equal(ownReports.reports.find(report => report.id === first.id).status, 'pending');
   });
 
   await t.test('audit-derived complaint, evidence, caseworker scopes and worker progress', async () => {
@@ -141,12 +150,16 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     await call(worker, 'POST', `${record}/response`, 201, { message: 'Here is my response to the caseworker.' });
     await update('resolved');
     await call(worker, 'POST', `${record}/evidence`, 409, attachment('%PDF-1.4 late upload'));
+    await call(other, 'DELETE', `${record}/evidence/${file.id}`, 404);
+    await call(worker, 'DELETE', `${record}/evidence/${file.id}`, 204);
+    await call(caseworker, 'GET', `${record}/evidence/${file.id}`, 404);
     const { data: detail } = await call(worker, 'GET', record, 200);
     assert.equal(detail.complaint.status, 'resolved');
     assert.equal(detail.complaint.findings.feeVerdict, 'Red');
     assert.equal(detail.complaint.assigned_to, undefined);
+    assert.equal(detail.timeline.find(event => event.action === 'CASE_ASSIGNED').details.toAssignee, undefined);
     assert.deepEqual(detail.timeline.map(event => event.action), ['CASE_SUBMITTED', 'CASE_ASSIGNED', 'CASE_EVIDENCE_ADDED',
-      'CASE_STATUS_CHANGED', 'CASE_STATUS_CHANGED', 'CASE_WORKER_RESPONSE', 'CASE_STATUS_CHANGED']);
+      'CASE_STATUS_CHANGED', 'CASE_STATUS_CHANGED', 'CASE_WORKER_RESPONSE', 'CASE_STATUS_CHANGED', 'CASE_EVIDENCE_REMOVED']);
   });
 
   await t.test('legacy access stays closed and invitations are explicit, bound, minimized and revocable', async () => {
@@ -159,7 +172,8 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     await call(other, 'POST', `/sharing/${id}/invite`, 404, { email: nominee.email, consent: true });
     const { data: invite } = await call(worker, 'POST', `/sharing/${id}/invite`, 201, { email: nominee.email, consent: true });
     await call(other, 'POST', '/sharing/accept', 404, { code: invite.code });
-    await call(nominee, 'POST', '/sharing/accept', 200, { code: invite.code });
+    const concurrent = await Promise.all([0, 1].map(() => call(nominee, 'POST', '/sharing/accept', [200, 404], { code: invite.code })));
+    assert.deepEqual(concurrent.map(result => result.status).sort(), [200, 404]);
     await call(nominee, 'POST', '/sharing/accept', 404, { code: invite.code });
     await call(nominee, 'GET', `/documents/my?workerId=${worker.id}`, 403);
     await call(nominee, 'PATCH', `/journeys/${id}/steps/1`, 403, { status: 'passed' });
@@ -192,8 +206,7 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     await pass(1);
     await pass(2);
     await call(worker, 'POST', firstApproval, 200);
-    await call(worker, 'POST', secondApproval, 200);
-    await call(worker, 'POST', secondApproval, 200);
+    await Promise.all([0, 1].map(() => call(worker, 'POST', secondApproval, 200)));
     await pool.query(`UPDATE probashi_shield.journey_steps SET expires_at = now() - interval '1 minute'
       WHERE journey_id = $1 AND step_order = 2`, [id]);
     const sweep = require('../routes/journeys').sweepExpiredJourneys;

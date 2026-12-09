@@ -101,7 +101,8 @@ router.get('/audit-logs', async (req, res) => {
     `SELECT l.id, l.action, l.entity_type, l.entity_id, l.target_user_id, l.details, l.created_at,
             u.id AS actor_id, u.name AS actor_name, u.email AS actor_email, u.role AS actor_role
      FROM probashi_shield.audit_logs l
-     LEFT JOIN probashi_shield.users u ON u.id = l.actor_id AND (l.entity_type <> 'risk_report' OR u.role = 'admin')
+     LEFT JOIN probashi_shield.users u ON u.id = l.actor_id
+       AND (l.entity_type <> 'risk_report' OR l.action = 'RISK_REPORT_REVIEWED')
      WHERE $1::text IS NULL OR l.action = $1
      ORDER BY l.created_at DESC, l.id DESC
      LIMIT $2`,
