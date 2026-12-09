@@ -30,7 +30,7 @@ function CreateReport({ reload }) {
   }
   return (
     <Card>
-      <CardHeader><CardTitle>{t('s.saveReport')}</CardTitle></CardHeader>
+      <CardHeader><CardTitle role="heading" aria-level={2}>{t('s.saveReport')}</CardTitle></CardHeader>
       <CardContent>
         <SafetyFeedback loading={agencies.loading || corridors.loading} error={directoryError} />
         {directoryError && <Button variant="outline" onClick={() => { agencies.reload(); corridors.reload(); }}>{t('s.refresh')}</Button>}
@@ -77,7 +77,7 @@ function Report({ report, admin, reload }) {
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle>{report.agency_name} · {report.country}</CardTitle>
+        <CardTitle role="heading" aria-level={3}>{report.agency_name} · {report.country}</CardTitle>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <SafetyStatus value={report.status} /> {t(`s.${report.pattern}`)} · {t(`s.${report.visa_category}`)}
         </p>

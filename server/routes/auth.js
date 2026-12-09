@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../db/pool');
 const { authenticate, tokenIssuer, demoAccountAllowed } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 
 const router = express.Router();
 const passwordHashRounds = 12;
@@ -24,14 +25,14 @@ function validPassword(value) {
   return typeof value === 'string' && value.length > 0 && Buffer.byteLength(value, 'utf8') <= 72;
 }
 
-router.post('/register', async (req, res) => {
+router.post('/register', rateLimit({ limit: 12, windowMs: 60 * 60 * 1000 }), async (req, res) => {
   const { name, email: emailInput, password } = req.body ?? {};
   const email = normalizeEmail(emailInput);
   const displayName = typeof name === 'string' ? name.trim() : '';
   if (!displayName || Array.from(displayName).length > 150 || /[\u0000-\u001f\u007f]/.test(displayName)) {
     return res.status(400).json({ error: 'Name must contain 1 to 150 characters.' });
   }
-  if (!email) {
+  if (!email || email.endsWith('@demo.com')) {
     return res.status(400).json({ error: 'A valid email is required.' });
   }
   if (!validPassword(password) || Array.from(password).length < 8) {
@@ -79,7 +80,7 @@ function recordFailure(email, now = Date.now()) {
 // Compared against when the email is unknown, so response time does not reveal which accounts exist.
 const dummyHash = bcrypt.hashSync('timing-equalizer', passwordHashRounds);
 
-router.post('/login', async (req, res) => {
+router.post('/login', rateLimit({ limit: 40, windowMs: failureWindowMs }), async (req, res) => {
   const { email: emailInput, password } = req.body ?? {};
   const email = normalizeEmail(emailInput);
   if (!email || !validPassword(password)) {

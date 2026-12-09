@@ -22,9 +22,9 @@ function describeMismatch(mismatch, t) {
 
 const bnDigits = value => String(value).replace(/\d/g, digit => '০১২৩৪৫৬৭৮৯'[digit]);
 const bnVerdict = {
-  Red: 'এটি আইনি সীমার স্পষ্ট লঙ্ঘন (লাল)।',
+  Red: 'ফি নথিভুক্ত সীমার অনেক বেশি (লাল)।',
   Amber: 'ফি সীমার বেশি; টাকা দেওয়ার আগে যাচাই করুন (হলুদ)।',
-  Green: 'ফি আইনি সীমার মধ্যে আছে (সবুজ)।',
+  Green: 'ফি নথিভুক্ত সীমার মধ্যে আছে (সবুজ)।',
 };
 
 // Builds the Bangla explanation from the structured audit fields, since the server text is English-only.
@@ -36,7 +36,7 @@ function banglaExplanation(report, t) {
   const where = corridor?.country ?? report.destinationCountry;
   if (charged && cap) {
     const multiple = report.overchargeMultiple != null ? bnDigits(formatNumber(report.overchargeMultiple)) : null;
-    parts.push(`${where ? `${where} রুটে ` : ''}আপনার কাছ থেকে ${charged} নেওয়া হয়েছে, যেখানে আইনি সর্বোচ্চ ফি ${cap}${multiple ? ` — অর্থাৎ সীমার ${multiple} গুণ` : ''}।`);
+    parts.push(`${where ? `${where} রুটে ` : ''}নথিতে ফি ${charged} এবং নথিভুক্ত সীমা ${cap}${multiple ? ` — অর্থাৎ সীমার ${multiple} গুণ` : ''}।`);
   } else if (charged) {
     parts.push(`নেওয়া ফি ${charged}, কিন্তু ${where ? `${where} রুটের ` : 'এই রুটের '}আইনি সীমা পাওয়া যায়নি।`);
   } else {
@@ -55,7 +55,7 @@ function banglaExplanation(report, t) {
   }
   if (fraudRisk?.fraudProbability != null) {
     const tier = fraudRisk.riskTier ? ` (${t(`tier.${fraudRisk.riskTier}`, {}, fraudRisk.riskTier)})` : '';
-    parts.push(`মেশিন লার্নিং মডেল অনুযায়ী প্রতারণার সম্ভাবনা ${bnDigits(formatNumber(fraudRisk.fraudProbability, 1))}%${tier}।`);
+    parts.push(`নমুনা তথ্যের মডেলে প্রতারণার ঝুঁকির স্কোর ${bnDigits(formatNumber(fraudRisk.fraudProbability, 1))}%${tier}।`);
   }
   if (report.feeVerdict === 'Red' || report.feeVerdict === 'Amber') {
     parts.push('টাকা দেওয়ার আগে প্রবাসী কল্যাণ হেল্পলাইন ১৬১৩৫-এ যোগাযোগ করুন।');

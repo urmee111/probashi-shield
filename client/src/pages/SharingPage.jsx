@@ -34,7 +34,7 @@ function Invite({ journey, reload }) {
   }
   return (
     <Card size="sm">
-      <CardHeader><CardTitle>{journey.country} · #{journey.id}</CardTitle>
+      <CardHeader><CardTitle role="heading" aria-level={3}>{journey.country} · #{journey.id}</CardTitle>
         <div><SafetyStatus value={journey.status} /></div>
         {['accepted', 'pending'].includes(journey.status) && <CardDescription className="break-all">{journey.invite_email}</CardDescription>}
       </CardHeader>
@@ -86,7 +86,7 @@ export default function SharingPage() {
         <section className="space-y-3" aria-labelledby="incoming">
           <h2 id="incoming" className="font-heading text-lg font-semibold">{t('s.incoming')}</h2>
           <Card size="sm">
-            <CardHeader><CardTitle>{t('s.accept')}</CardTitle><CardDescription>{t('s.acceptHelp')}</CardDescription></CardHeader>
+            <CardHeader><CardTitle role="heading" aria-level={3}>{t('s.accept')}</CardTitle><CardDescription>{t('s.acceptHelp')}</CardDescription></CardHeader>
             <CardContent>
               <form className="space-y-2" onSubmit={accept}>
                 <Field id="accept-code" label={t('s.code')}><Input id="accept-code" name="code" autoComplete="off" spellCheck={false} maxLength={60} required /></Field>
@@ -97,7 +97,7 @@ export default function SharingPage() {
           </Card>
           {data?.shared.length === 0 && <EmptyState title={t('s.noShared')} />}
           {data?.shared.map(journey => <Card key={journey.id} size="sm">
-            <CardHeader><CardTitle>{journey.country}</CardTitle><CardDescription>{t(`journeyStatus.${journey.overall_status}`)}</CardDescription></CardHeader>
+            <CardHeader><CardTitle role="heading" aria-level={3}>{journey.country}</CardTitle><CardDescription>{t(`journeyStatus.${journey.overall_status}`)}</CardDescription></CardHeader>
             <CardContent>
               {journey.updated_since_consent && <p className="mb-2 rounded bg-gold/10 p-2 text-sm text-amber-fg">
                 {t('s.rollbackNotice', { date: new Date(journey.updated_since_consent).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB') })}

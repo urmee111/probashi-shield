@@ -8,7 +8,8 @@ const { pool } = require('./pool');
 const { STAGES, applyStepPatch } = require('../services/journeyEngine');
 
 const expiringInMs = 2 * 60 * 1000;
-const activityTables = ['audit_logs', 'audit_checks', 'journey_steps', 'journeys', 'documents']
+const activityTables = ['safety_evidence', 'risk_reports', 'complaints', 'payment_milestones', 'journey_consents',
+  'audit_logs', 'audit_checks', 'journey_steps', 'journeys', 'documents']
   .map(table => `probashi_shield.${table}`).join(', ');
 
 async function one(client, sql, params, label) {
@@ -18,6 +19,9 @@ async function one(client, sql, params, label) {
 }
 
 async function resetDemo() {
+  if (process.env.DEMO_MODE !== 'true' || process.env.ALLOW_DEMO_RESET !== 'true') {
+    throw new Error('Set DEMO_MODE=true and ALLOW_DEMO_RESET=true only for a disposable synthetic database.');
+  }
   const args = process.argv.slice(2);
   const expiring = args.includes('--expiring');
   const ready = expiring || args.includes('--ready');
@@ -28,7 +32,6 @@ async function resetDemo() {
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(hashtext('probashi_shield.demo:reset'))");
     const rahim = await one(client, "SELECT id FROM probashi_shield.users WHERE lower(email) = 'rahim@demo.com'", [], 'rahim@demo.com');
-    const fatema = await one(client, "SELECT id FROM probashi_shield.users WHERE lower(email) = 'fatema@demo.com'", [], 'fatema@demo.com');
     const corridor = await one(client, "SELECT id FROM probashi_shield.corridors WHERE country_code = 'MY' ORDER BY id LIMIT 1", [], 'The Malaysia corridor');
     const agency = await one(client, "SELECT id FROM probashi_shield.agencies WHERE license_no = 'DEMO-RL-001'", [], 'Agency DEMO-RL-001');
 
@@ -36,9 +39,9 @@ async function resetDemo() {
     await client.query(`TRUNCATE ${activityTables} RESTART IDENTITY`);
 
     const { rows: [journey] } = await client.query(
-      `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id, nominee_id)
-       VALUES ($1, $2, $3, $4) RETURNING *`,
-      [rahim, corridor, agency, fatema],
+      `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id)
+       VALUES ($1, $2, $3) RETURNING *`,
+      [rahim, corridor, agency],
     );
     const { rows: steps } = await client.query(
       `INSERT INTO probashi_shield.journey_steps (journey_id, step_name)
@@ -70,10 +73,10 @@ async function resetDemo() {
     await client.query(
       `INSERT INTO probashi_shield.audit_logs (actor_id, target_user_id, action, entity_type, entity_id, details)
        VALUES ($1, $1, 'JOURNEY_CREATED', 'journey', $2, $3)`,
-      [rahim, journey.id, { trigger: 'demo_reset', agencyId: agency, corridorId: corridor, nomineeId: fatema, stepsPassed: ready ? 4 : 0, medicalExpiresInMinutes: expiring ? 2 : undefined }],
+      [rahim, journey.id, { trigger: 'demo_reset', agencyId: agency, corridorId: corridor, stepsPassed: ready ? 4 : 0, medicalExpiresInMinutes: expiring ? 2 : undefined }],
     );
     await client.query('COMMIT');
-    console.log(`Demo reset: journey #${journey.id} for rahim@demo.com, ${ready ? 'steps 1-4 passed' : 'all steps pending'}${expiring ? ', Medical clearance lapses in 2 minutes' : ''}. Documents, audits and logs cleared.`);
+    console.log(`Demo reset: journey #${journey.id} for rahim@demo.com, ${ready ? 'steps 1-4 passed' : 'all steps pending'}${expiring ? ', Medical clearance lapses in 2 minutes' : ''}. Synthetic activity cleared.`);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

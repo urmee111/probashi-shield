@@ -18,6 +18,7 @@ export default function UploadPanel({ onUploaded }) {
   const [mode, setMode] = useState('file');
   const [docType, setDocType] = useState('receipt');
   const [file, setFile] = useState(null);
+  const [externalConsent, setExternalConsent] = useState(false);
   const [fields, setFields] = useState(EMPTY_FIELDS);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -29,9 +30,11 @@ export default function UploadPanel({ onUploaded }) {
     if (mode === 'file') {
       if (!file) return setNotice({ tone: 'warning', text: t('upload.chooseFile') });
       if (file.size > 10 * 1024 * 1024) return setNotice({ tone: 'warning', text: t('upload.tooBig') });
+      if (!externalConsent) return setNotice({ tone: 'warning', text: t('s.ocrConsent') });
       const form = new FormData();
       form.append('doc_type', docType);
       form.append('file', file);
+      form.append('allowExternalProcessing', 'true');
       request = api.post('/documents/upload', form);
     } else {
       const manualData = toPayload(fields);
@@ -50,6 +53,7 @@ export default function UploadPanel({ onUploaded }) {
         body: doc.needs_confirmation ? t('upload.savedUnclear') : t('upload.savedVia', { method: t(`method.${doc.extraction_method}`) }),
       });
       setFile(null);
+      setExternalConsent(false);
       setFields(EMPTY_FIELDS);
       if (fileInput.current) fileInput.current.value = '';
       onUploaded();
@@ -85,13 +89,18 @@ export default function UploadPanel({ onUploaded }) {
       </div>
 
       {mode === 'file' ? (
-        <Field id="doc-file" label={t('upload.fileLabel')} hint={t('upload.fileHint')}>
+        <><Field id="doc-file" label={t('upload.fileLabel')} hint={t('upload.fileHint')}>
           <Input
             id="doc-file" ref={fileInput} type="file"
             accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
-            onChange={event => setFile(event.target.files?.[0] ?? null)}
+            onChange={event => { setFile(event.target.files?.[0] ?? null); setExternalConsent(false); }}
           />
         </Field>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" required checked={externalConsent}
+            onChange={event => setExternalConsent(event.target.checked)} />
+          {t('s.ocrConsent')}
+        </label></>
       ) : (
         <DocumentFields idPrefix="manual" fields={fields} onChange={setFields} />
       )}

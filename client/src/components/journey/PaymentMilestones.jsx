@@ -32,7 +32,7 @@ export default function PaymentMilestones({ journeyId, steps, canEdit }) {
   }
   return (
     <Card>
-      <CardHeader><CardTitle>{t('s.payments')}</CardTitle><CardDescription>{t('s.paymentIntro')}</CardDescription></CardHeader>
+      <CardHeader><CardTitle role="heading" aria-level={2}>{t('s.payments')}</CardTitle><CardDescription>{t('s.paymentIntro')}</CardDescription></CardHeader>
       <CardContent className="space-y-4">
         <SafetyFeedback error={error} loading={loading} />
         {error && <Button variant="outline" onClick={reload}>{t('s.refresh')}</Button>}

@@ -16,6 +16,8 @@ const sharingRoutes = require('./routes/sharing');
 const app = express();
 
 app.disable('x-powered-by');
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (Number.isSafeInteger(trustProxyHops) && trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
 const origins = new Set((process.env.CLIENT_ORIGINS || 'http://localhost:5173').split(',').map(value => value.trim()));
 app.use(cors({ origin: (origin, callback) => callback(null, origins.has(origin)), exposedHeaders: ['Content-Disposition'] }));
 app.use('/api', (_req, res, next) => {

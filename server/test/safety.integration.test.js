@@ -13,7 +13,7 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     && url.pathname === '/probashi_shield_test', 'Use a disposable local database named probashi_shield_test.');
   process.env.DATABASE_URL = connection;
   process.env.JWT_SECRET = 'local-safety-integration-fixture-signing-secret';
-  process.env.DEMO_MODE = 'false';
+  process.env.DEMO_MODE = 'true';
   delete process.env.GEMINI_API_KEY;
   const { pool } = require('../db/pool');
   process.env.GEMINI_API_KEY = '';

@@ -73,9 +73,9 @@ export default function ForensicsPage() {
       <PageHeader title={t('forensics.title')} description={t('forensics.description')}>
         {isWorker && (
           <>
-            <Button variant="outline" onClick={seedDemo} disabled={Boolean(busy)}>
+            {import.meta.env.VITE_DEMO_MODE === 'true' && <Button variant="outline" onClick={seedDemo} disabled={Boolean(busy)}>
               {busy === 'seed' ? <Spinner /> : <FlaskConical />}{t('forensics.loadDemo')}
-            </Button>
+            </Button>}
             <Button onClick={runAudit} disabled={Boolean(busy) || !documents.length}>
               {busy === 'audit' ? <Spinner /> : <ScanSearch />}{t('forensics.runAudit')}
             </Button>

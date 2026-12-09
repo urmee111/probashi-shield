@@ -1,8 +1,11 @@
 const jwt = require('jsonwebtoken');
+const { pool } = require('../db/pool');
 const { logAudit } = require('../services/auditLogger');
 
 const roles = new Set(['worker', 'nominee', 'admin', 'caseworker']);
-const demoEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com', 'admin@demo.com', 'caseworker@demo.com']);
+const publicFixtureEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com']);
+const retiredFixtureEmails = new Set(['admin@demo.com', 'caseworker@demo.com']);
+const staffRoles = new Set(['admin', 'caseworker']);
 const maxId = 9223372036854775807n;
 const resourceOwner = Symbol('resourceOwner');
 const tokenIssuer = 'probashi-shield';
@@ -13,13 +16,12 @@ function isRecordId(id) {
 }
 
 function demoAccountAllowed(email, role) {
-  if (!demoEmails.has(email.toLowerCase())) return true;
-  return process.env.DEMO_MODE === 'true' && (
-    !['admin', 'caseworker'].includes(role) || process.env.DEMO_STAFF_ACCESS === 'true'
-  );
+  const key = email.toLowerCase();
+  if (retiredFixtureEmails.has(key)) return false;
+  return !publicFixtureEmails.has(key) || (process.env.DEMO_MODE === 'true' && !staffRoles.has(role));
 }
 
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   const bearer = req.get('Authorization')?.match(/^Bearer +(\S+)$/i);
   if (!bearer) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -37,6 +39,11 @@ function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   if (!demoAccountAllowed(claims.email, claims.role)) return res.status(401).json({ error: 'Unauthorized' });
+  if (staffRoles.has(claims.role)) {
+    const { rowCount } = await pool.query('SELECT 1 FROM probashi_shield.users WHERE id = $1 AND lower(email) = $2 AND role = $3',
+      [claims.id, claims.email.toLowerCase(), claims.role]);
+    if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });
+  }
 
   req.user = { id: claims.id, email: claims.email, role: claims.role };
   return next();

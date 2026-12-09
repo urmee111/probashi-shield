@@ -31,7 +31,7 @@ function CreateComplaint({ onCreated }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('s.openCase')}</CardTitle>
+        <CardTitle role="heading" aria-level={2}>{t('s.openCase')}</CardTitle>
         <CardDescription>{auditId ? t('s.auditAttached') : t('s.localCase')}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -131,7 +131,7 @@ function CaseDetails({ tracking, role, restored }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="break-words">{complaint.subject}</CardTitle>
+        <CardTitle role="heading" aria-level={2} className="break-words">{complaint.subject}</CardTitle>
         <CardDescription className="break-all">{t('s.tracking')} · {complaint.tracking_id}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -177,7 +177,7 @@ export default function ComplaintsPage() {
             await list.reload();
           }} />}
           <Card>
-            <CardHeader><CardTitle>{t('s.caseList')}</CardTitle></CardHeader>
+            <CardHeader><CardTitle role="heading" aria-level={2}>{t('s.caseList')}</CardTitle></CardHeader>
             <CardContent>
               <SafetyFeedback loading={list.loading} error={list.error} />
               {list.data?.complaints.length === 0 && <EmptyState title={t('s.noCases')} />}

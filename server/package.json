@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
     "db:init": "node db/initDb.js",
     "db:migrate:mysql": "node db/migrateMysql.js",
     "dev": "nodemon index.js",
