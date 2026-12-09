@@ -1,129 +1,36 @@
-# ProbashiShield: progress against the proposal
+# ProbashiShield · Initial gap analysis and delivery record
 
-Last updated: 25 Nov 2026. Each item below was checked against the code, not the commit messages.
+Baseline `648749b` from November 27, 2026. The initial review used the source, tests, Git history, the repository’s [original proposal](PROPOSAL.md), and the locally available November documentation PDF. The attachment contained the task brief. The local PDF is the later documentation export, so proposal details were taken from `PROPOSAL.md`.
 
-**Short version:** Every rubric item except deployment is now covered: all three modules, both challenges (A02, A07), full CRUD, login rate limiting, admin fee-rule editing and the README with an architecture diagram. Still to do: deploy, then record the demo video. Three proposal promises are documented as limitations in the README instead of built (see "Gaps against the proposal").
+| Area | Initial implementation verified in code | December delivery |
+| --- | --- | --- |
+| Agency risk | Synthetic directory labels and deterministic document checks. No worker reporting, report evidence or moderation queue. | Private reports, bounded attachments, transactional duplicate and spam limits, review reasons, audit events, deterministic grouping and reviewed indicators on three surfaces. |
+| Complaints | Document audit stored findings. No tracking ID, case workflow, evidence management or caseworker role. | Direct and audit-derived complaints, caseworker assignment and access control, five statuses, responses, timeline, private evidence and downloadable summary. |
+| Nominee privacy | A legacy link could authorize journey detail and personal document reads. Journey creation supplied a default demo nominee. | Explicit per-journey invitation and acceptance, scoped read-only projection, audited revocation, and removal of authorization based on the legacy link. |
+| Payments and recovery | Working seven-stage engine and a scheduled rollback. One Boolean tracked the overall freeze. | One BDT milestone per stage, transactional eligibility, rollback invalidation, independent earlier milestones, reapproval and activity history. |
+| Forensics and ML | Gemini and manual entry, hashes, fee checks and a synthetic model. The green band allowed 5% above the cap. A selected document could decide the destination despite conflicting evidence. | File signature and processing consent checks, worker review of extracted fields, exact green threshold, salary mismatch detection and withheld fee verdict on destination conflict. Model remains an explainable synthetic score. |
+| Pathways | Deterministic ranking, conflict diagnosis and smallest relaxations. Agency candidates came from the fixture registry without corridor accreditation data. | Reviewed indicators beside agency and destination pairs, source labels and a direct journey handoff. No new agency accreditation claims. |
+| Assistant | Retrieved local records and prompted Gemini. The numeric post-check could still accept unsupported claims. | Deterministic multilingual explanations based on retrieved records and sourced facts. Requests can degrade to fixed help when retrieval fails. |
+| Access and deployment | JWT with role and ownership checks, single-instance login guard and security events. Open CORS, public demo admin, and API-level tenant boundaries. | Origin allowlist, staff role revalidation, retired shared staff credentials, opt-in synthetic accounts, request limits, actor redaction on report audit events and private evidence delivery. No per-worker database RLS or verified agency role. |
+| UX and tests | Passport visual theme, language toggle, three deployed service tiers and 44 passing baseline tests. | Responsive Bangla and English workflows, evidence and consent feedback, 54 passing server tests and a native PostgreSQL and Chromium smoke of the production bundle. Deploy the new version after staging verification. |
 
-> বাংলায় সংক্ষেপে: ডিপ্লয় ছাড়া রুব্রিকের সব কাজ শেষ। বাকি আছে ডিপ্লয় আর ডেমো ভিডিও।
+## Implementation order
 
-Legend: ✅ done · 🟡 partly done · ❌ not started
+1. Build reporting, case management and nominee consent with reusable scope and storage controls.
+2. Connect directory, audit, pathways and journey screens, then verify the three priority workflows over HTTP and PostgreSQL.
+3. Add simulated payments under the journey row lock. Exercise unattended rollback and recovery.
+4. Harden extraction, grounded answers, privileged sessions and demo setup. Verify tests, application build, hosting configuration and documentation.
 
----
+## Where to review the change
 
-## 1. Rubric scorecard
+| Component | Files |
+| --- | --- |
+| Migration and startup | [Safety migration](server/db/safety.sql), [schema runner](server/db/initDb.js), [API startup](server/index.js) |
+| Worker reports | [Routes](server/routes/risk.js), [aggregation](server/services/agencyRisk.js), [evidence](server/services/safetyRecords.js), [reporting UI](client/src/pages/RiskPage.jsx) |
+| Complaints | [Routes](server/routes/complaints.js), [worker and staff UI](client/src/pages/ComplaintsPage.jsx) |
+| Consent | [Routes](server/routes/sharing.js), [journey controller](server/routes/journeys.js), [sharing UI](client/src/pages/SharingPage.jsx) |
+| Simulated payments | [Eligibility and history](server/services/paymentMilestones.js), [journey UI](client/src/components/journey/PaymentMilestones.jsx) |
+| Decision safety | [Forensics](server/services/forensicsEngine.js), [assistant](server/services/ragAssistant.js), [auth](server/middleware/auth.js), [rate limits](server/middleware/rateLimit.js) |
+| Verification | [API integration](server/test/safety.integration.test.js), [decision tests](server/test/decisionSafety.test.js), [authorization](server/test/security.test.js) |
 
-| Req. | Item (marks) | Status | What exists / what is missing |
-|---|---|---|---|
-| M01 | Complete functional system (12) | ✅ | Document audit → pathway selection → journey execution and recovery, all connected through the API and UI. |
-| M02 | Database & persistence (8) | ✅ | Postgres (Supabase) with FK and CHECK constraints. Full CRUD: documents can be created, read, confirmed/corrected and deleted; journeys created and updated; corridor rules updated by admins. |
-| M03 | Auth & authorization (8) | ✅ | JWT login (1 h expiry) with 3 roles, ownership checks, 403 plus an audit log entry on every denied request, login brute-force limit (429 after 10 failures per account in 15 min). RLS and the consent token are documented as limitations. |
-| M04 | Complex business logic (10) | ✅ | Deterministic fee-cap bands, cross-document mismatch rules, ML risk score, 7-step state machine with ordering rules. |
-| M05 | Dynamic data processing (6) | ✅ | Agency search/filter/sort, corridor filters, average fee cap, average and max overcharge by country (admin overview). |
-| M06 | Error & edge-case handling (8) | ✅ | SHA-256 duplicate detection (409), blurry-photo confirmation flow, automatic manual-entry fallback when Gemini fails, input validation everywhere. |
-| M07 | Responsive UI & accessibility (4) | ✅ | Mobile-first shadcn UI, keyboard-usable controls, semantic landmarks, skip link, **Bangla/English toggle**. |
-| M08 | Deployment & docs (4) | 🟡 | README rewritten with architecture diagram, setup, env examples, test accounts, rubric map and limitations. No exposed keys. **Missing:** live URL. |
-| A02 | Intelligent optimization (20) | ✅ | `/api/pathways/recommend` returns minimal conflict sets and minimal relaxations; UI has "Test Conflict" and one-click "Apply Relaxation". |
-| A07 | Automated multi-step workflow (20) | ✅ | Expiry → downstream rollback → payment freeze → flight readiness revoked → nominee alert, with a recovery plan. Verified end to end against the live database. |
-
----
-
-## 2. Module status
-
-### Module 1: Document forensics ✅
-- ✅ Gemini extraction of offer letters, receipts and demand letters (agency licence, salary, fee, destination, job role)
-- ✅ Cross-document audit: licence mismatch, destination mismatch, missing salary clause
-- ✅ Registry check against the agency table (neutral labels such as "Under Audit Review")
-- ✅ Pre-seeded Malaysia demo case: 450,000 BDT, **5.70× → Red**, licence mismatch, missing salary clause
-- ✅ Duplicate hash detection, blurry-photo confirmation, manual fallback when the LLM times out
-- ✅ Explainable ML fraud score (top factors) and a live what-if simulator
-
-### Module 2: Cost fairness & pathway optimizer (A02) ✅
-- ✅ Green / Amber / Red fee bands with the rule source cited
-- ✅ **Effective dates:** every corridor cites 1 Jan 2026, labelled in the rule source as a demo fixture
-- ✅ Constraint solver, conflict diagnoser and minimal relaxation suggestions
-
-### Module 3: Self-healing journey (A07) ✅
-- ✅ 7-stage dependency graph (agency → medical → police → training → immigration → visa → flight)
-- ✅ Expiry or failure reopens later steps, revokes flight readiness and freezes payment
-- ✅ Nominee alerts (stored as `NOMINEE_ALERT_DISPATCHED` entries, shown in the nominee's alert feed)
-- 🟡 **Payment milestones:** a single `payment_frozen` flag, not a schedule of individual payments
-
-### Extras beyond the proposal
-- ✅ Grounded RAG assistant "Probashi Sahayak AI" (Gemini, with a built-in fallback; answers in Bangla, Banglish or English with citations)
-- ✅ Admin command center (live KPIs and a filterable audit/security log)
-- ✅ Live security proofs in the UI (cross-user 403, nominee read-only 403)
-
----
-
-## 3. Gaps against the proposal
-
-These are things the proposal promises that the code does not yet do. A judge reading the proposal could notice them.
-
-| # | Proposal says | Reality | Suggested fix | Effort |
-|---|---|---|---|---|
-| G1 | "Row-Level Security" | API-level ownership checks only | 🟡 Documented honestly in the README limitations; say "API-level ownership checks" in the video | — |
-| G2 | Nominee access "requires explicit worker-generated consent token" | Nominee is linked by email when the journey is created | 🟡 Documented in the README limitations | 2–3 h if built |
-| G3 | Admin can "update corridor fee rules" | ✅ Done: `PATCH /api/admin/corridors/:id` with validation, before/after audit log, and an edit form on the Admin page | — | — |
-| G4 | Fee bands with "effective dates" | ✅ Done: seeded as a labelled demo date (1 Jan 2026) | — | — |
-| G5 | "Freezes upcoming payment schedules" | A single frozen flag | 🟡 Documented in the README limitations | 30 min – 2 h if built |
-
-Admin "override stuck steps" works already: an admin can change steps on any journey.
-
----
-
-## 4. Remaining work (বাকি কাজ), in priority order
-
-### Must do before submission (Day 4)
-1. **Commit the frontend.** 21 changed paths in `client/` are uncommitted.
-2. **Deploy.** For example, API on Render or Railway, client on Vercel or Netlify.
-   - Set `VITE_API_URL` on the client host.
-   - Set `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY` and `PORT` on the API host.
-   - Restrict CORS to the client URL (it is currently open to all origins).
-   - Add an SPA rewrite so routes such as `/journey` load on refresh.
-3. **Rewrite the README** with:
-   - the architecture diagram
-   - test accounts (passwords are not listed here)
-   - setup steps
-   - a feature-to-rubric map
-   - the "synthetic data / not a live BMET feed" disclaimer
-4. **Record the 3-minute demo video** (S01). Before each take, run `npm run demo:reset` in `server` (add `-- --ready` to start with steps 1–4 already passed). It clears all documents, audits, journeys and logs, keeps accounts and rules, and recreates journey #1. Every scene in the proposal's script already works:
-   - 0:00 Rahim → Load scam demo → Run audit → 5.70× Red, mismatch, missing salary clause
-   - 0:55 Pathways → Test Conflict → Apply Relaxation
-   - 1:40 Journey → pass steps 1–4 → Simulate medical expiry → frozen banner → Fatema sees the alert
-   - 2:30 Duplicate upload (409), Karim's isolation test (403), Fatema's read-only test (403)
-5. ~~Fix G4 (effective dates)~~ ✅ done. Journey page load also cut from ~5 s to ~1.2 s.
-
-### Should do if time allows
-6. G1: RLS policies, or reword the claim
-7. G3: admin corridor-rule editing
-8. G2: nominee consent token
-9. Rate-limit `/api/auth/login`
-10. Have a native speaker review `client/src/i18n/bn.js`
-
-### Nice to have
-11. Translate server-generated text (audit explanation, conflict reasons) for the Bangla UI
-12. Add API tests for the routes. Only the journey engine has unit tests now; the end-to-end check was a one-off script.
-13. Clean up the 12 lint warnings (no errors)
-
----
-
-## 5. Verification log
-
-| Check | Result |
-|---|---|
-| Journey engine unit tests (`server`: `npm test`) | 4 / 4 pass |
-| End-to-end API check against Supabase (journey, 403s, simulator, assistant) | 19 / 19 pass (one-off script, since removed) |
-| Client production build (`client`: `npm run build`) | Passes |
-| Client lint (`npm run lint`) | 0 errors, 12 warnings |
-| Secrets | `server/.env` gitignored and never committed |
-
-## 6. Test credentials
-
-| Account | Role | Use in the demo |
-|---|---|---|
-| rahim@demo.com | Worker | Scam audit, journey #1, A07 rollback |
-| karim@demo.com | Worker | Cross-user isolation (403) |
-| fatema@demo.com | Nominee | Alert feed, read-only lock (403) |
-| admin@demo.com | Admin | KPIs, audit and security log |
-
-Passwords are not listed here; test access is arranged privately with the organizers.
+The company-facing agency role remains open. It requires verification that a person represents the agency and a carefully scoped dispute or correction workflow. Current database access uses the API's server identity, and public fixtures belong in a separate database. See [migration and deployment](README.md#migrate-and-deploy) and [data sources and limits](README.md#data-sources-and-limits).
