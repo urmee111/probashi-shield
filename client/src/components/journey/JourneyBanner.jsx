@@ -31,8 +31,8 @@ export default function JourneyBanner({ journey, recoveryPlan }) {
       <section className="flex flex-wrap items-center gap-6 rounded-[18px] bg-[#7F3129] p-6 text-[#FBE8E4] sm:px-[34px] sm:py-[30px]" role="alert" aria-labelledby="frozen-title">
         <span className="ps-ring grid size-14 shrink-0 place-items-center rounded-full bg-brick"><AlertShield /></span>
         <div className="min-w-[240px] flex-[1_1_300px]">
-          <h2 id="frozen-title" className="text-[21px] leading-tight font-bold">{t('banner.frozen')}</h2>
-          <p className="mt-1 text-sm text-[#F0C9C2]">{t('banner.frozenSub')}</p>
+          <h2 id="frozen-title" className="text-[21px] leading-tight font-bold">{t('s.journeyBlocked')}</h2>
+          <p className="mt-1 text-sm text-[#F0C9C2]">{t('s.journeyBlockedHint')}</p>
         </div>
         <div className="grid w-full overflow-hidden rounded-xl bg-ink/20 sm:grid-cols-3 xl:w-auto">
           <PlanColumn label={t('banner.blockedBy')}>

@@ -4,6 +4,8 @@ const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, verifyResourceAccess, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
 const { STAGES, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
+const { addMilestone, approveMilestone, paymentHistory, reconcileMilestones } = require('../services/paymentMilestones');
+const { requestError: safetyError } = require('../services/safetyRecords');
 
 const router = express.Router();
 router.use(authenticate);
@@ -144,7 +146,8 @@ async function persistState(client, before, after, actorId, trigger) {
     );
     if (consent) await log('NOMINEE_ALERT_DISPATCHED', { status: next.overall_status }, consent.nominee_id);
   }
-  return { ...after, steps };
+  const milestones = await reconcileMilestones(client, next, steps, actorId, trigger);
+  return { ...after, steps, milestones };
 }
 
 // Loads, re-evaluates expiry, and persists any rollback in one locked transaction.
@@ -241,11 +244,9 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
 
   try {
     const journeyId = await inTransaction(async (client) => {
-      const [{ rows: workers }, { rows: agencies }, { rows: corridors }] = await Promise.all([
-        client.query("SELECT id FROM probashi_shield.users WHERE id = $1 AND role = 'worker'", [workerId]),
-        client.query('SELECT id, status FROM probashi_shield.agencies WHERE id = $1', [agencyId]),
-        client.query('SELECT id FROM probashi_shield.corridors WHERE id = $1', [corridorId]),
-      ]);
+      const { rows: workers } = await client.query("SELECT id FROM probashi_shield.users WHERE id = $1 AND role = 'worker'", [workerId]);
+      const { rows: agencies } = await client.query('SELECT id, status FROM probashi_shield.agencies WHERE id = $1', [agencyId]);
+      const { rows: corridors } = await client.query('SELECT id FROM probashi_shield.corridors WHERE id = $1', [corridorId]);
       if (!workers[0]) throw requestError(422, 'The journey owner must be an existing worker account.');
       if (!agencies[0]) throw requestError(422, 'The agency does not exist in the registry.');
       if (agencies[0].status === 'revoked') throw requestError(422, 'The agency licence is revoked. Choose a verified agency.');
@@ -313,6 +314,50 @@ router.get('/:id', ...journeyAccess, async (req, res) => {
   return res.json({ ...state, alerts });
 });
 
+function withPaymentState(req, action) {
+  return inTransaction(async client => {
+    const before = await loadJourney(client, req.params.id, true);
+    if (!before) throw safetyError(404, 'Journey unavailable.', 'recordUnavailable');
+    const evaluated = evaluateJourneyState(before.journey, before.steps);
+    const state = await persistState(client, before, evaluated, req.user.id, 'milestone_check');
+    return action(client, state);
+  });
+}
+
+router.get('/:id/payments', ...journeyAccess, async (req, res) => {
+  const result = await withPaymentState(req, async (client, state) => ({
+    milestones: state.milestones, history: await paymentHistory(client, state.journey.id),
+  }));
+  return res.json(result);
+});
+
+router.post('/:id/payments', ...journeyAccess, requireRole('worker'), async (req, res) => {
+  const { stepOrder, amountBdt } = bodyOf(req);
+  if (!Number.isInteger(stepOrder) || stepOrder < 1 || stepOrder > STAGES.length
+      || (typeof amountBdt !== 'string' && typeof amountBdt !== 'number')
+      || !/^\d{1,10}(?:\.\d{1,2})?$/.test(String(amountBdt)) || Number(amountBdt) <= 0) {
+    throw safetyError(400, 'Choose a stage and a positive amount with at most two decimal places.', 'paymentInput');
+  }
+  const milestone = await withPaymentState(req, (client, state) => (
+    addMilestone(client, state.journey, state.steps, req.user.id, stepOrder, amountBdt)
+  ));
+  if (!milestone) throw safetyError(409, 'A payment milestone already exists for this stage.', 'paymentDuplicate');
+  return res.status(201).json({ milestone });
+});
+
+router.post('/:id/payments/:milestoneId/approve', ...journeyAccess, requireRole('worker'), async (req, res) => {
+  if (!isRecordId(req.params.milestoneId)) throw safetyError(400, 'Invalid milestone ID.', 'paymentInput');
+  const milestone = await withPaymentState(req, (client, state) => {
+    const record = state.milestones.find(row => String(row.id) === req.params.milestoneId);
+    return ['eligible', 'approved'].includes(record?.status)
+      ? approveMilestone(client, state.journey, record, req.user.id) : record;
+  });
+  // Return an error after the transaction commits so a newly detected expiry is still recorded.
+  if (!milestone) throw safetyError(404, 'Milestone unavailable.', 'recordUnavailable');
+  if (milestone.status !== 'approved') throw safetyError(409, 'The required stages have not been passed.', 'paymentUnavailable');
+  return res.json({ milestone });
+});
+
 router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
   if (!/^[1-7]$/.test(req.params.stepOrder)) {
     return res.status(400).json({ error: 'stepOrder must be an integer from 1 to 7.' });
@@ -345,6 +390,7 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
 });
 
 router.post('/:id/simulate-expiry', ...journeyAccess, async (req, res) => {
+  if (process.env.DEMO_MODE !== 'true') return res.status(404).json({ error: 'Not Found' });
   const { stepOrder: rawOrder = 2 } = bodyOf(req);
   const stepOrder = Number(rawOrder);
   if (!(typeof rawOrder === 'number' || (typeof rawOrder === 'string' && /^\d$/.test(rawOrder)))

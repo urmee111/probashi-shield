@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
-export function useSafetyData(path, interval = 0) {
+export function useSafetyData(path, interval = 0, version = '') {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const active = useRef(null);
   const reload = useCallback(async () => {
@@ -28,7 +28,7 @@ export function useSafetyData(path, interval = 0) {
       active.current?.abort();
       if (timer) window.clearInterval(timer);
     };
-  }, [reload, interval]);
+  }, [reload, interval, version]);
   return { ...state, reload };
 }
 
@@ -59,9 +59,9 @@ export function SafetyFeedback({ loading, error, notice }) {
 
 export function SafetyStatus({ value }) {
   const { t } = useI18n();
-  const tones = { corroborated: 'green', accepted: 'green', resolved: 'green', rejected: 'red', revoked: 'muted', action_required: 'amber', pending: 'amber' };
-  const label = value === 'pending' ? 'pending' : value;
-  return <Tone tone={tones[value]}>{t(`s.${label}`)}</Tone>;
+  const tones = { corroborated: 'green', accepted: 'green', resolved: 'green', rejected: 'red', action_required: 'amber',
+    pending: 'amber', blocked: 'red', waiting: 'amber', eligible: 'green', approved: 'green' };
+  return <Tone tone={tones[value]}>{t(`s.${value}`)}</Tone>;
 }
 
 export function TextArea({ id, ...props }) {

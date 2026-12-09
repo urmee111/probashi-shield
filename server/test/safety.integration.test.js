@@ -172,4 +172,41 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     await call(worker, 'DELETE', `/sharing/${id}/invite`, 204);
     assert.deepEqual((await call(nominee, 'GET', '/sharing', 200)).data.shared, []);
   });
+
+  await t.test('simulated payment expiry invalidates only dependent approvals and recovery restores eligibility', async () => {
+    const { data: created } = await call(worker, 'POST', '/journeys', 201, { agencyId: agency.id, corridorId: corridor.id });
+    const id = created.journey.id;
+    const payments = `/journeys/${id}/payments`;
+    await call(worker, 'POST', payments, 400, { stepOrder: 2, amountBdt: '10.001' });
+    const { data: first } = await call(worker, 'POST', payments, 201, { stepOrder: 1, amountBdt: 1000 });
+    const { data: second } = await call(worker, 'POST', payments, 201, { stepOrder: 2, amountBdt: '2000.50' });
+    assert.equal(second.milestone.status, 'waiting');
+    await call(worker, 'POST', payments, 409, { stepOrder: 2, amountBdt: 2001 });
+    const firstApproval = `${payments}/${first.milestone.id}/approve`;
+    const secondApproval = `${payments}/${second.milestone.id}/approve`;
+    await call(worker, 'POST', secondApproval, 409);
+    await call(other, 'GET', payments, 403);
+    await call(nominee, 'GET', payments, 403);
+    await call(admin, 'POST', secondApproval, 403);
+    const pass = step => call(worker, 'PATCH', `/journeys/${id}/steps/${step}`, 200, { status: 'passed' });
+    await pass(1);
+    await pass(2);
+    await call(worker, 'POST', firstApproval, 200);
+    await call(worker, 'POST', secondApproval, 200);
+    await call(worker, 'POST', secondApproval, 200);
+    await pool.query(`UPDATE probashi_shield.journey_steps SET expires_at = now() - interval '1 minute'
+      WHERE journey_id = $1 AND step_order = 2`, [id]);
+    const sweep = require('../routes/journeys').sweepExpiredJourneys;
+    const result = await sweep();
+    assert.ok(result.swept.includes(String(id)));
+    await call(worker, 'POST', secondApproval, 409);
+    const { data: blocked } = await call(worker, 'GET', payments, 200);
+    assert.deepEqual(blocked.milestones.map(row => row.status), ['approved', 'blocked']);
+    assert.deepEqual(blocked.milestones[1].requirements, [{ stepOrder: 2, status: 'expired' }]);
+    assert.equal(blocked.history.filter(entry => entry.action === 'MILESTONE_APPROVED').length, 2);
+    await pass(2);
+    const { data: recovered } = await call(worker, 'GET', payments, 200);
+    assert.deepEqual(recovered.milestones.map(row => row.status), ['approved', 'eligible']);
+    await call(worker, 'POST', secondApproval, 200);
+  });
 });

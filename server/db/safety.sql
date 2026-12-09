@@ -58,3 +58,13 @@ CREATE TABLE IF NOT EXISTS probashi_shield.journey_consents (
 );
 CREATE INDEX IF NOT EXISTS ix_journey_consents_nominee ON probashi_shield.journey_consents (nominee_id)
     WHERE revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS probashi_shield.payment_milestones (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    journey_id BIGINT NOT NULL REFERENCES probashi_shield.journeys (id) ON DELETE CASCADE,
+    step_order INTEGER NOT NULL CHECK (step_order BETWEEN 1 AND 7),
+    amount_bdt NUMERIC(12,2) NOT NULL CHECK (amount_bdt > 0),
+    status TEXT NOT NULL CHECK (status IN ('waiting', 'blocked', 'eligible', 'approved')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (journey_id, step_order)
+);

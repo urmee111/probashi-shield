@@ -9,6 +9,7 @@ import AlertFeed from '@/components/journey/AlertFeed';
 import JourneyBanner from '@/components/journey/JourneyBanner';
 import JourneyStepper from '@/components/journey/JourneyStepper';
 import StartJourneyForm from '@/components/journey/StartJourneyForm';
+import PaymentMilestones from '@/components/journey/PaymentMilestones';
 import { EmptyState, ErrorAlert, PageHeader, SecurityResultCard, Spinner } from '@/components/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -120,7 +121,7 @@ export default function JourneyPage() {
       notify({
         variant: 'danger',
         title: t('journey.rolledBack', { step: t(`step.${data.simulation.stepName}`) }),
-        body: t('journey.rolledBackBody', { count: data.recoveryPlan.reopenedSteps.length }),
+        body: t('s.journeyRolledBack', { count: data.recoveryPlan.reopenedSteps.length }),
         timeout: 8000,
       });
       await Promise.all([loadDetail(journey.id), loadList()]);
@@ -147,7 +148,7 @@ export default function JourneyPage() {
 
   return (
     <>
-      <PageHeader title={t('journey.title')} description={t('journey.description')}>
+      <PageHeader title={t('journey.title')} description={t('s.journeyIntro')}>
         {user.role === 'worker' && <Link className={buttonVariants({ variant: 'outline' })} to="/sharing">{t('s.sharing')}</Link>}
         {journeys.length > 0 && (
           <NativeSelect
@@ -202,7 +203,7 @@ export default function JourneyPage() {
                     steps={view.steps} canEdit={canEdit} busyStep={busyStep}
                     onPass={step => patchStep(step, 'passed')} onFail={step => patchStep(step, 'failed')}
                   />
-                  {canEdit && (
+                  {canEdit && import.meta.env.VITE_DEMO_MODE === 'true' && (
                     <div className="mt-[22px] flex flex-wrap items-center gap-x-[18px] gap-y-2 border-t border-foreground/8 pt-5">
                       <Button variant="destructive" className="h-11 rounded-[9px] text-[12.5px] font-semibold whitespace-normal" disabled={simulating} onClick={() => simulateExpiry(2)}>
                         {simulating ? <Spinner /> : <TimerOff />}{t('journey.simMedical')}
@@ -213,6 +214,8 @@ export default function JourneyPage() {
                   )}
                 </CardContent>
               </Card>
+              <PaymentMilestones key={journey.id} journeyId={journey.id} steps={view.steps}
+                canEdit={user.role === 'worker' && canEdit} />
             </>
           )}
         </div>
