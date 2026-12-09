@@ -152,7 +152,9 @@ export default function AdminPage() {
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(log.created_at, true)}</TableCell>
                   <TableCell><Tone tone={actionTone[log.action]}>{log.action}</Tone></TableCell>
                   <TableCell className="text-xs">
-                    {log.actor ? <><p className="font-medium">{log.actor.name}</p><p className="text-muted-foreground">{t(`role.${log.actor.role}`, {}, log.actor.role)}</p></> : <span className="text-muted-foreground">{t('admin.system')}</span>}
+                    {log.actor ? <><p className="font-medium">{log.actor.name}</p><p className="text-muted-foreground">{t(`role.${log.actor.role}`, {}, log.actor.role)}</p></> : (
+                      <span className="text-muted-foreground">{t(log.actor_redacted ? 's.actorHidden' : 'admin.system')}</span>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{log.entity_type} #{log.entity_id}</TableCell>
                   <TableCell className="max-w-64"><code className="block truncate text-[11px] text-muted-foreground" title={JSON.stringify(log.details)}>{log.details ? JSON.stringify(log.details) : '—'}</code></TableCell>

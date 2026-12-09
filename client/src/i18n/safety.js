@@ -1,6 +1,7 @@
 const messages = {
   ocrConsent: ['I agree to send this file to Google Gemini to read its fields. I can use manual entry for a private alternative.', 'নথি পড়ার জন্য এই ফাইল Google Gemini-তে পাঠাতে আমি সম্মত। গোপন রাখতে চাইলে তথ্য নিজে লিখতে পারি।'],
   risk: ['Agency reports', 'এজেন্সি রিপোর্ট'],
+  actorHidden: ['Identity hidden', 'পরিচয় গোপন'],
   cases: ['Complaints', 'অভিযোগ'],
   sharing: ['Journey sharing', 'যাত্রার তথ্য ভাগ'],
   caseworker: ['Caseworker', 'অভিযোগ কর্মকর্তা'],

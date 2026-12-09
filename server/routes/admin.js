@@ -99,6 +99,8 @@ router.get('/audit-logs', async (req, res) => {
 
   const { rows } = await pool.query(
     `SELECT l.id, l.action, l.entity_type, l.entity_id, l.target_user_id, l.details, l.created_at,
+            (l.actor_id IS NOT NULL AND l.entity_type = 'risk_report'
+             AND l.action <> 'RISK_REPORT_REVIEWED') AS actor_redacted,
             u.id AS actor_id, u.name AS actor_name, u.email AS actor_email, u.role AS actor_role
      FROM probashi_shield.audit_logs l
      LEFT JOIN probashi_shield.users u ON u.id = l.actor_id

@@ -113,6 +113,7 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     const { data: audit } = await call(admin, 'GET', '/admin/audit-logs?action=RISK_REPORT_SUBMITTED', 200);
     const submission = audit.logs.find(entry => entry.entity_id === first.id);
     assert.equal(submission.actor, null);
+    assert.equal(submission.actor_redacted, true);
     await call(admin, 'PATCH', `/risk/${second.id}`, 200, { status: 'dismissed', reason: 'The second document was withdrawn.' });
     assert.deepEqual((await getAgency()).riskSignals, []);
     await review(second.id);
