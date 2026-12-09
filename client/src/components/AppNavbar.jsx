@@ -15,10 +15,13 @@ import ThemeToggle from './ThemeToggle';
 import { RoleBadge, Spinner } from './shared';
 
 const links = [
-  { to: '/forensics', key: 'nav.forensics' },
+  { to: '/forensics', key: 'nav.forensics', roles: ['worker'] },
   { to: '/pathways', key: 'nav.pathways' },
-  { to: '/journey', key: 'nav.journey' },
+  { to: '/journey', key: 'nav.journey', roles: ['worker', 'admin'] },
   { to: '/directory', key: 'nav.directory' },
+  { to: '/risk', key: 's.risk', roles: ['worker', 'admin'] },
+  { to: '/complaints', key: 's.cases', roles: ['worker', 'admin', 'caseworker'] },
+  { to: '/sharing', key: 's.sharing', roles: ['worker', 'nominee'] },
   { to: '/admin', key: 'nav.admin', roles: ['admin'] },
 ];
 
@@ -59,7 +62,7 @@ export default function AppNavbar() {
     <header className="sticky top-0 z-40 border-b border-gold/30 bg-ink text-[#EDEFE4]">
       <div className="mx-auto flex max-w-[1320px] items-center gap-4 px-4 py-3 md:gap-9 sm:px-8 md:py-[18px] lg:px-12">
         <NavLink to={homeFor(user.role)} aria-label="ProbashiShield" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand /></NavLink>
-        <nav className="hidden items-center gap-7 md:flex" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
+        <nav className="hidden items-center gap-4 xl:flex" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-5">
           <div className="flex items-center gap-1">
@@ -71,12 +74,12 @@ export default function AppNavbar() {
               <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-[#1F6B4C] font-heading text-[13px] font-bold">{initials(user.name)}</span>
               <span className="hidden leading-tight sm:block">
                 <span className="block text-[13px] font-semibold">{user.name}</span>
-                <span className="block text-[11px] text-[#9FB3A7]">{t(`role.${user.role}`)}</span>
+                <span className="block text-[11px] text-[#9FB3A7]">{t(`role.${user.role}`, {}, t('s.caseworker'))}</span>
               </span>
               {switching ? <Spinner /> : <ChevronsUpDown className="hidden size-4 text-[#9FB3A7] sm:block" />}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuGroup>
+              {!!DEMO_ACCOUNTS.length && <><DropdownMenuGroup>
                 <DropdownMenuLabel>{t('header.switch')}</DropdownMenuLabel>
                 {DEMO_ACCOUNTS.map(account => (
                   <DropdownMenuItem key={account.email} disabled={account.email === user.email} onClick={() => handleSwitch(account)}>
@@ -86,14 +89,14 @@ export default function AppNavbar() {
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator /></>}
               <DropdownMenuItem onClick={() => navigate('/profile')}><UserRound />{t('nav.profile')}</DropdownMenuItem>
               <DropdownMenuItem onClick={logout}><LogOut />{t('header.logout')}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
-      <nav className="flex gap-6 overflow-x-auto border-t border-white/10 px-4 sm:px-8 md:hidden" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
+      <nav className="flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 xl:hidden [&_a]:h-11" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
     </header>
   );
 }

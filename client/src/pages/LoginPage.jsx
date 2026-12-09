@@ -213,7 +213,7 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-5 mb-3 flex items-center gap-3 text-[12.5px] text-muted-foreground">
+            {!!DEMO_ACCOUNTS.length && <><div className="mt-5 mb-3 flex items-center gap-3 text-[12.5px] text-muted-foreground">
               <span className="h-px flex-1 bg-border" />{t('login.orDemo')}<span className="h-px flex-1 bg-border" />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -232,7 +232,7 @@ export default function LoginPage() {
                 </button>
               ))}
             </div>
-            <p className="mt-3.5 text-center text-xs text-muted-foreground">{t('login.footer')}</p>
+            <p className="mt-3.5 text-center text-xs text-muted-foreground">{t('login.footer')}</p></>}
           </main>
         </div>
       </div>

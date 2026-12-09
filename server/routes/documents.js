@@ -5,6 +5,7 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, verifyResourceAccess, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
+const { reviewedSignals } = require('../services/agencyRisk');
 const {
   extractDocumentData, runCrossDocumentAudit, normalizeDocumentData, feeBand,
 } = require('../services/forensicsEngine');
@@ -119,18 +120,13 @@ function selectWorker(req, res, next) {
 
 async function getDocumentOwner(req) {
   const { rows } = await pool.query(
-    `SELECT u.id, EXISTS (
-       SELECT 1 FROM probashi_shield.journeys j
-       WHERE j.worker_id = u.id AND j.nominee_id = $2
-     ) AS nominee_linked
-     FROM probashi_shield.users u WHERE u.id = $1 AND u.role = 'worker'`,
-    [req.documentWorkerId, req.user.id],
+    `SELECT u.id FROM probashi_shield.users u WHERE u.id = $1 AND u.role = 'worker'`,
+    [req.documentWorkerId],
   );
   const [worker] = rows;
   if (!worker) return null;
   return {
     workerId: worker.id,
-    nomineeId: worker.nominee_linked ? req.user.id : null,
     entityType: 'worker_documents',
     entityId: worker.id,
   };
@@ -251,7 +247,11 @@ router.post('/audit', requireRole('worker'), async (req, res) => {
     }, client);
     return audit.id;
   });
-  return res.status(201).json({ auditId, ...report });
+  const riskSignals = (await reviewedSignals(pool)).filter(signal => (
+    String(signal.corridor_id) === String(report.corridor?.id)
+      && report.agencyChecks.some(check => String(check.agencyId) === String(signal.agency_id))
+  ));
+  return res.status(201).json({ auditId, ...report, riskSignals });
 });
 
 const agencyStatuses = new Set(['verified', 'flagged', 'revoked', 'not_found']);

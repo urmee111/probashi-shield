@@ -6,6 +6,8 @@ const { after, before, describe, test } = require('node:test');
 // role and ownership middleware, and the real route handlers.
 process.env.DATABASE_URL = 'postgres://test:test@127.0.0.1:9/probashi_test';
 process.env.JWT_SECRET = 'security-test-secret-that-is-long-enough-for-hs256-signing';
+process.env.DEMO_MODE = 'true';
+process.env.DEMO_STAFF_ACCESS = 'true';
 
 const jwt = require('jsonwebtoken');
 const { pool } = require('../db/pool');
@@ -27,7 +29,7 @@ function fakeQuery(sql, params = []) {
   queries.push({ sql: text.replace(/\s+/g, ' ').trim(), params });
   const rows = (list) => Promise.resolve({ rows: list, rowCount: list.length });
 
-  if (/SELECT worker_id, nominee_id FROM probashi_shield\.journeys WHERE id = \$1/.test(text)) {
+  if (/SELECT worker_id FROM probashi_shield\.journeys WHERE id = \$1/.test(text)) {
     return rows(journeys.filter(j => String(j.id) === String(params[0])));
   }
   if (/SELECT worker_id FROM probashi_shield\.documents WHERE id = \$1/.test(text)) {
@@ -36,8 +38,7 @@ function fakeQuery(sql, params = []) {
   if (/FROM probashi_shield\.users u WHERE u\.id = \$1 AND u\.role = 'worker'/.test(text)) {
     const worker = Object.values(users).find(u => String(u.id) === String(params[0]) && u.role === 'worker');
     if (!worker) return rows([]);
-    const linked = journeys.some(j => j.worker_id === worker.id && String(j.nominee_id) === String(params[1]));
-    return rows([{ id: worker.id, nominee_linked: linked }]);
+    return rows([{ id: worker.id }]);
   }
   if (/INSERT INTO probashi_shield\.users/.test(text)) return rows([{ id: 99 }]);
   if (/json_agg/.test(text)) {
@@ -149,10 +150,9 @@ describe('cross-user ownership isolation (Karim vs Rahim)', () => {
 });
 
 describe('nominee read-only lock', () => {
-  test('the linked nominee can read the journey', async () => {
-    const result = await call('GET', '/journeys/1', { user: users.fatema });
-    assert.equal(result.status, 200);
-    assert.equal(result.dataWrites.length, 0);
+  test('a legacy link grants access to neither the full journey nor the document record', async () => {
+    assertDenied(await call('GET', '/journeys/1', { user: users.fatema }), users.fatema, 'legacy journey read');
+    assertDenied(await call('GET', '/documents/my?workerId=1', { user: users.fatema }), users.fatema, 'legacy document read');
   });
 
   const writes = [

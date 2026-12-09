@@ -8,7 +8,6 @@ const { STAGES, evaluateJourneyState, applyStepPatch } = require('../services/jo
 const router = express.Router();
 router.use(authenticate);
 
-const defaultNomineeEmail = 'fatema@demo.com';
 const dayMs = 24 * 60 * 60 * 1000;
 const simulatableSteps = new Set([2, 3]);
 const listLimit = 200;
@@ -32,7 +31,7 @@ function normalizeStep(step) {
   };
 }
 
-const journeyColumns = `j.id, j.worker_id, j.corridor_id, j.agency_id, j.nominee_id, j.overall_status, j.flight_ready,
+const journeyColumns = `j.id, j.worker_id, j.corridor_id, j.agency_id, j.overall_status, j.flight_ready,
             j.payment_frozen, j.created_at, j.updated_at,
             c.country, c.job_category, a.name AS agency_name, a.license_no AS agency_license, a.status AS agency_status`;
 const journeyFrom = `FROM probashi_shield.journeys j
@@ -138,11 +137,12 @@ async function persistState(client, before, after, actorId, trigger) {
       reason: after.recoveryPlan.paymentFrozenReason,
     });
   }
-  if (old.nominee_id && (frozenChanged || expired.length)) {
-    const message = next.payment_frozen
-      ? `Journey ${journeyId} is blocked. ${after.recoveryPlan.paymentFrozenReason}`
-      : `Journey ${journeyId} recovered and payments are no longer frozen.`;
-    await log('NOMINEE_ALERT_DISPATCHED', { workerId, message }, old.nominee_id);
+  if (frozenChanged || expired.length) {
+    const { rows: [consent] } = await client.query(
+      `SELECT nominee_id FROM probashi_shield.journey_consents
+       WHERE journey_id = $1 AND nominee_id IS NOT NULL AND revoked_at IS NULL`, [journeyId],
+    );
+    if (consent) await log('NOMINEE_ALERT_DISPATCHED', { status: next.overall_status }, consent.nominee_id);
   }
   return { ...after, steps };
 }
@@ -191,12 +191,12 @@ function validateJourneyId(req, res, next) {
 
 async function getJourneyOwner(req) {
   const { rows } = await pool.query(
-    'SELECT worker_id, nominee_id FROM probashi_shield.journeys WHERE id = $1',
+    'SELECT worker_id FROM probashi_shield.journeys WHERE id = $1',
     [req.params.id],
   );
   const [journey] = rows;
   return journey ? {
-    workerId: journey.worker_id, nomineeId: journey.nominee_id, entityType: 'journey', entityId: req.params.id,
+    workerId: journey.worker_id, entityType: 'journey', entityId: req.params.id,
   } : null;
 }
 
@@ -218,13 +218,9 @@ function bodyOf(req) {
 }
 
 router.post('/', requireRole('worker', 'admin'), async (req, res) => {
-  const { agencyId, corridorId, nomineeEmail, workerId: requestedWorker } = bodyOf(req);
+  const { agencyId, corridorId, workerId: requestedWorker } = bodyOf(req);
   if (!isRecordId(agencyId) || !isRecordId(corridorId)) {
     return res.status(400).json({ error: 'agencyId and corridorId must be valid record IDs.' });
-  }
-  if (nomineeEmail !== undefined && nomineeEmail !== null
-      && (typeof nomineeEmail !== 'string' || !nomineeEmail.trim() || nomineeEmail.length > 254)) {
-    return res.status(400).json({ error: 'nomineeEmail must be an email address or null.' });
   }
 
   let workerId = req.user.id;
@@ -255,21 +251,10 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
       if (agencies[0].status === 'revoked') throw requestError(422, 'The agency licence is revoked. Choose a verified agency.');
       if (!corridors[0]) throw requestError(422, 'The corridor does not exist.');
 
-      let nomineeId = null;
-      if (nomineeEmail !== null) {
-        const email = (nomineeEmail ?? defaultNomineeEmail).trim().toLowerCase();
-        const { rows } = await client.query(
-          "SELECT id FROM probashi_shield.users WHERE lower(email) = $1 AND role = 'nominee'",
-          [email],
-        );
-        if (!rows[0] && nomineeEmail !== undefined) throw requestError(422, 'No nominee account uses that email.');
-        nomineeId = rows[0]?.id ?? null;
-      }
-
       const { rows } = await client.query(
-        `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id, nominee_id)
-         VALUES ($1, $2, $3, $4) RETURNING id`,
-        [workerId, corridorId, agencyId, nomineeId],
+        `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id)
+         VALUES ($1, $2, $3) RETURNING id`,
+        [workerId, corridorId, agencyId],
       );
       const id = rows[0].id;
       await client.query(
@@ -283,7 +268,7 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
         action: 'JOURNEY_CREATED',
         entityType: 'journey',
         entityId: id,
-        details: { agencyId, corridorId, nomineeId, agencyStatus: agencies[0].status },
+        details: { agencyId, corridorId, agencyStatus: agencies[0].status },
       }, client);
       return id;
     });
@@ -293,10 +278,9 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
   }
 });
 
-router.get('/', async (req, res) => {
+router.get('/', requireRole('worker', 'admin'), async (req, res) => {
   const scope = {
     worker: ['WHERE j.worker_id = $1', [req.user.id]],
-    nominee: ['WHERE j.nominee_id = $1', [req.user.id]],
     admin: ['', []],
   }[req.user.role];
   const journeys = [];

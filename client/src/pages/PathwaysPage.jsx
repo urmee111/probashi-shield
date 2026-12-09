@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, Info, Route, SlidersHorizontal, Sparkles, XCircle, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RiskSignals } from '@/components/safety';
+import { useAuth } from '@/auth';
 import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
 import { notify } from '@/lib/notify';
@@ -129,6 +132,7 @@ function Metric({ label, value, className }) {
 
 function PathwayCard({ pathway, rank }) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { corridor, agency } = pathway;
   const best = rank === 1;
   return (
@@ -158,6 +162,11 @@ function PathwayCard({ pathway, rank }) {
           <span className="shrink-[3] truncate text-muted-foreground">· {agency.license_no}</span>
         </p>
         <span className="shrink-0"><AgencyStatusBadge status={agency.status} /></span>
+      </div>
+      <div className="px-4 pb-3 sm:px-5">
+        <RiskSignals signals={pathway.riskSignals} />
+        {user.role === 'worker' && <Link className="mt-2 block text-sm text-primary underline"
+          to={`/journey?agency=${agency.id}&corridor=${corridor.id}`}>{t('journey.new')}</Link>}
       </div>
     </article>
   );

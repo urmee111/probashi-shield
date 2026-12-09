@@ -61,7 +61,7 @@ export function StatusPill({ status }) {
 const roleTone = { worker: 'blue', nominee: 'violet', admin: 'red' };
 export function RoleBadge({ role, label }) {
   const { t } = useI18n();
-  return <Tone tone={roleTone[role]}>{label ?? t(`role.${role}`, {}, role)}</Tone>;
+  return <Tone tone={roleTone[role]}>{label ?? t(`role.${role}`, {}, role === 'caseworker' ? t('s.caseworker') : role)}</Tone>;
 }
 
 function gaugeColor(value) {

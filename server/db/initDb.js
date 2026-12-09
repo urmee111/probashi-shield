@@ -7,6 +7,7 @@ async function initDb() {
   if (args.length && !schemaOnly) throw new Error('Expected only the optional --schema-only flag.');
 
   const schema = await readFile(path.join(__dirname, 'schema.sql'), 'utf8');
+  const safety = await readFile(path.join(__dirname, 'safety.sql'), 'utf8');
   const seed = schemaOnly ? null : await readFile(path.join(__dirname, 'seed.sql'), 'utf8');
   const { pool } = require('./pool');
   try {
@@ -15,6 +16,7 @@ async function initDb() {
       await client.query('BEGIN');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('probashi_shield.db:init'))");
       await client.query(schema);
+      await client.query(safety);
       if (seed) await client.query(seed);
       await client.query('COMMIT');
     } catch (error) {

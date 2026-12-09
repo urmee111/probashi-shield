@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import bn from './bn';
 import en from './en';
+import { safetyEn, safetyBn } from './safety';
 
-const dictionaries = { en, bn };
+const dictionaries = { en: { ...en, ...safetyEn }, bn: { ...bn, ...safetyBn } };
 const STORAGE_KEY = 'ps_lang';
 const I18nContext = createContext(null);
 
@@ -24,7 +25,7 @@ export function I18nProvider({ children }) {
 
   // Looks up a key in the active language, then English, then `fallback`.
   const t = useCallback((key, vars = {}, fallback) => {
-    const template = dictionaries[lang][key] ?? en[key] ?? fallback ?? key;
+    const template = dictionaries[lang][key] ?? dictionaries.en[key] ?? fallback ?? key;
     return template.replace(/\{(\w+)\}/g, (match, name) => (vars[name] ?? match));
   }, [lang]);
 

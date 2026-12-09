@@ -1,5 +1,6 @@
 const express = require('express');
 const { pool } = require('../db/pool');
+const { reviewedSignals } = require('../services/agencyRisk');
 
 const router = express.Router();
 
@@ -67,7 +68,10 @@ router.get('/agencies', async (req, res) => {
      ORDER BY ${sortColumn} ${order} ${nullOrder}, id`,
     params,
   );
-  return res.json({ agencies });
+  const signals = await reviewedSignals(pool);
+  return res.json({ agencies: agencies.map(agency => ({
+    ...agency, riskSignals: signals.filter(signal => String(signal.agency_id) === String(agency.id)),
+  })) });
 });
 
 router.get('/corridors', async (req, res) => {

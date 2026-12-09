@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
-export default function StartJourneyForm({ isAdmin, onCreated }) {
+export default function StartJourneyForm({ isAdmin, onCreated, initialAgency, initialCorridor }) {
   const { t } = useI18n();
   const [agencies, setAgencies] = useState([]);
   const [corridors, setCorridors] = useState([]);
-  const [form, setForm] = useState({ agencyId: '', corridorId: '', nomineeEmail: 'fatema@demo.com', workerId: '' });
+  const [form, setForm] = useState({ agencyId: '', corridorId: '', workerId: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -25,12 +25,12 @@ export default function StartJourneyForm({ isAdmin, onCreated }) {
         setCorridors(rows);
         setForm(current => ({
           ...current,
-          agencyId: current.agencyId || String(usable[0]?.id ?? ''),
-          corridorId: current.corridorId || String(rows.find(row => row.country === 'Malaysia')?.id ?? rows[0]?.id ?? ''),
+          agencyId: current.agencyId || String(usable.find(row => String(row.id) === initialAgency)?.id ?? usable[0]?.id ?? ''),
+          corridorId: current.corridorId || String(rows.find(row => String(row.id) === initialCorridor)?.id ?? rows.find(row => row.country === 'Malaysia')?.id ?? rows[0]?.id ?? ''),
         }));
       })
       .catch(failure => setError(apiError(failure).message));
-  }, []);
+  }, [initialAgency, initialCorridor]);
 
   const set = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
 
@@ -39,11 +39,10 @@ export default function StartJourneyForm({ isAdmin, onCreated }) {
     setBusy(true);
     setError(null);
     const body = {
-      agencyId: Number(form.agencyId),
-      corridorId: Number(form.corridorId),
-      nomineeEmail: form.nomineeEmail.trim() || null,
+      agencyId: form.agencyId,
+      corridorId: form.corridorId,
     };
-    if (isAdmin) body.workerId = Number(form.workerId);
+    if (isAdmin) body.workerId = form.workerId;
     try {
       const { data } = await api.post('/journeys', body);
       onCreated(data);
@@ -66,9 +65,6 @@ export default function StartJourneyForm({ isAdmin, onCreated }) {
         <NativeSelect id="sj-corridor" className="w-full" required value={form.corridorId} onChange={set('corridorId')}>
           {corridors.map(row => <NativeSelectOption key={row.id} value={row.id}>{row.country} · {t('start.cap', { amount: formatBdt(row.max_legal_fee_bdt) })}</NativeSelectOption>)}
         </NativeSelect>
-      </Field>
-      <Field id="sj-nominee" label={t('start.nominee')} hint={t('start.nomineeHint')}>
-        <Input id="sj-nominee" type="email" value={form.nomineeEmail} onChange={set('nomineeEmail')} />
       </Field>
       {isAdmin && (
         <Field id="sj-worker" label={t('start.workerId')}>

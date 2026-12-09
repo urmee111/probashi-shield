@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../db/pool');
-const { authenticate, tokenIssuer } = require('../middleware/auth');
+const { authenticate, tokenIssuer, demoAccountAllowed } = require('../middleware/auth');
 
 const router = express.Router();
 const passwordHashRounds = 12;
@@ -97,7 +97,7 @@ router.post('/login', async (req, res) => {
   );
   const account = rows[0];
   const passwordMatches = await bcrypt.compare(password, account?.password_hash ?? dummyHash);
-  if (!account || !passwordMatches) {
+  if (!account || !passwordMatches || !demoAccountAllowed(account.email, account.role)) {
     recordFailure(email);
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
@@ -123,3 +123,4 @@ router.get('/me', authenticate, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.normalizeEmail = normalizeEmail;

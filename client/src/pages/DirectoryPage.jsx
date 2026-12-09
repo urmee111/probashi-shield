@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api, { apiError } from '@/api';
+import { useAuth } from '@/auth';
 import { formatBdt } from '@/format';
 import { useI18n } from '@/i18n';
 import { AgencyStatusBadge, EmptyState, ErrorAlert, KpiCard, PageHeader, RiskLevelBadge, Spinner } from '@/components/shared';
@@ -9,6 +11,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { RiskSignals } from '@/components/safety';
 
 function useDebounced(value, delay = 250) {
   const [debounced, setDebounced] = useState(value);
@@ -20,6 +23,7 @@ function useDebounced(value, delay = 250) {
 }
 
 function AgencyDirectory() {
+  const { user } = useAuth();
   const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -77,7 +81,10 @@ function AgencyDirectory() {
             <TableBody>
               {agencies.map(agency => (
                 <TableRow key={agency.id}>
-                  <TableCell className="font-medium">{agency.name}</TableCell>
+                  <TableCell className="font-medium">
+                    {agency.name}<RiskSignals signals={agency.riskSignals} />
+                    {user.role === 'worker' && <Link to={`/risk?agency=${agency.id}`} className="mt-1 block text-xs text-primary underline">{t('s.saveReport')}</Link>}
+                  </TableCell>
                   <TableCell><code className="text-xs">{agency.license_no}</code></TableCell>
                   <TableCell><AgencyStatusBadge status={agency.status} /></TableCell>
                   <TableCell className="text-right tabular-nums">{agency.risk_score ?? '—'}</TableCell>
@@ -158,6 +165,7 @@ export default function DirectoryPage() {
   return (
     <>
       <PageHeader title={t('dir.title')} description={t('dir.description')} />
+      <p className="mb-4 text-sm text-muted-foreground">{t('s.directoryHint')} {t('s.fixtures')}</p>
       <div className="space-y-6">
         <CorridorTable />
         <AgencyDirectory />

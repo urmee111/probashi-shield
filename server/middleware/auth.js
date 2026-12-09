@@ -1,7 +1,8 @@
 const jwt = require('jsonwebtoken');
 const { logAudit } = require('../services/auditLogger');
 
-const roles = new Set(['worker', 'nominee', 'admin']);
+const roles = new Set(['worker', 'nominee', 'admin', 'caseworker']);
+const demoEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com', 'admin@demo.com', 'caseworker@demo.com']);
 const maxId = 9223372036854775807n;
 const resourceOwner = Symbol('resourceOwner');
 const tokenIssuer = 'probashi-shield';
@@ -9,6 +10,13 @@ const tokenIssuer = 'probashi-shield';
 function isRecordId(id) {
   if (typeof id === 'number') return Number.isSafeInteger(id) && id > 0;
   return typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id) && BigInt(id) <= maxId;
+}
+
+function demoAccountAllowed(email, role) {
+  if (!demoEmails.has(email.toLowerCase())) return true;
+  return process.env.DEMO_MODE === 'true' && (
+    !['admin', 'caseworker'].includes(role) || process.env.DEMO_STAFF_ACCESS === 'true'
+  );
 }
 
 function authenticate(req, res, next) {
@@ -28,6 +36,7 @@ function authenticate(req, res, next) {
   if (!isRecordId(claims?.id) || typeof claims.email !== 'string' || !claims.email || !roles.has(claims.role)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  if (!demoAccountAllowed(claims.email, claims.role)) return res.status(401).json({ error: 'Unauthorized' });
 
   req.user = { id: claims.id, email: claims.email, role: claims.role };
   return next();
@@ -70,7 +79,7 @@ function requireRole(...allowedRoles) {
   };
 }
 
-// Resolve { workerId, nomineeId, entityType, entityId } for the requested record,
+// Resolve { workerId, entityType, entityId } for the requested record,
 // or return null if it is missing. Run this before route-specific role restrictions.
 function verifyResourceAccess(getOwnerIds) {
   return async (req, res, next) => {
@@ -79,14 +88,11 @@ function verifyResourceAccess(getOwnerIds) {
     const ownership = await getOwnerIds(req);
     if (!ownership) return res.status(404).json({ error: 'Not Found' });
 
-    const { workerId, nomineeId } = ownership;
+    const { workerId } = ownership;
     if (!isRecordId(workerId)) throw new Error('Resource owner lookup must return a valid worker ID.');
     req[resourceOwner] = ownership;
 
-    const userId = String(req.user.id);
-    const readOnly = req.method === 'GET' || req.method === 'HEAD';
-    const isLinkedNominee = req.user.role === 'nominee' && userId === String(nomineeId);
-    if (req.user.role === 'admin' || userId === String(workerId) || (readOnly && isLinkedNominee)) {
+    if (req.user.role === 'admin' || (req.user.role === 'worker' && String(req.user.id) === String(workerId))) {
       return next();
     }
 
@@ -94,4 +100,4 @@ function verifyResourceAccess(getOwnerIds) {
   };
 }
 
-module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId };
+module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId, demoAccountAllowed };
