@@ -13,6 +13,11 @@ const en = {
   'common.notAssessed': 'Not assessed',
   'footer.text': 'Synthetic demo data · Seeded corridor rules, not a live BMET feed · Helpline 16135',
   'skip': 'Skip to content',
+  'wake.title': 'Starting the server…',
+  'wake.body': 'The free hosting plan sleeps when idle. The first visit can take up to a minute; this page will work as soon as it is ready.',
+  'wake.downTitle': 'The server is not responding.',
+  'wake.downBody': 'Please check your connection and try again in a moment.',
+  'wake.retry': 'Try again',
 
   'nav.forensics': 'Forensics',
   'nav.pathways': 'Pathways',

@@ -1,0 +1,188 @@
+# ProbashiShield: GenHacks Open improvement plan
+
+**Goal:** submit a polished, evidence-backed ProbashiShield to GenHacks Open.
+**Deadline:** submission period ends **December 26, 2026**. Target submit: **December 25, 2026** (one day buffer).
+**Plan start:** December 11, 2026.
+
+Product story: **Detect → Verify → Act → Explain → Prove.**
+
+## How we work
+
+1. Phases run in order. A phase ends only when every item in its checklist is ticked **and** its "Done when" checks pass.
+2. When a phase ends, tick its items here, note the date and the PR, and update "Progress" below.
+3. Each phase gets its own branch from `main` and its own pull request.
+4. Nothing is merged and nothing is deployed to production without the owner's approval.
+5. Adding a new dependency or external service needs the owner's approval first.
+6. Never commit secrets, database backups, personal documents or the local `docs/` folder.
+7. If time runs short, cut from the **cut order** at the bottom, never from the "never cut" list.
+
+Tracks:
+- **A (Claude):** code, tests, documentation.
+- **B (owner):** data collection, accounts and secrets, outreach, testing on real devices, video.
+
+## Progress
+
+| Phase | Days | Status | Finished | PR |
+|---|---|---|---|---|
+| 0. Foundation | 1–2 | Track A done (Dec 11); waiting on Track B | | branch `phase-0-foundation` |
+| 1. Hero features | 2–7 | Not started | | |
+| 2. GovSync (RAIMS) | 5–9 | Not started | | |
+| 3. AI depth | 7–10 | Not started | | |
+| 4. Worker tools | 9–11 | Not started | | |
+| 5. Proof and evaluation | 10–13 | Not started | | |
+| 6. Submission | 13–15 | Not started | | |
+
+---
+
+## Phase 0: Foundation (Day 1–2)
+
+**Track A**
+- [x] Verify each original-proposal feature and fix anything broken (Dec 11). Nothing was broken.
+  - How: 86/86 server tests including the PostgreSQL integration suite, the full browser walkthrough (desktop English light and mobile Bangla dark, with the axe gate), and read-only checks on the live API with the three demo accounts.
+  - Limit: staff views (admin, caseworker, agency) were verified locally only. The live site has no staff demo accounts by design.
+  - [x] Agency risk ledger (reporting, clustering, moderation)
+  - [x] Complaint and case management
+  - [x] Database row-level security (RLS)
+  - [x] Family nominee consent and access revocation
+  - [x] Individual payment milestone protection
+  - [x] Caseworker dashboard
+  - [x] Restricted agency role and dashboard
+  - [x] Duplicate document and fraud report detection
+  - [x] Worker, nominee and caseworker notifications
+  - [x] Seven-stage journey deadline management
+- [x] Cold start: the client now shows a "starting the server" notice (English and Bangla) when `/api/health` is slow, with a retry if it never answers; the network error text is friendlier (Dec 11). Uptime ping steps are under Track B.
+- [x] Mobile layout pass: 22 pages across all five roles at 360 px, English and Bangla, no horizontal overflow (Dec 11)
+- [x] Accessibility pass: the axe gate (WCAG 2 A/AA, no serious or critical issues) passes in both projects (Dec 11)
+- [x] Performance pass: routes are already lazy-loaded; main chunk 123 KB gzipped; live health check answers in under 1 s when warm. No change needed (Dec 11)
+
+**Track B**
+- [ ] Confirm GenHacks Open eligibility and rules
+- [ ] Rotate `JWT_SECRET` on Render
+- [ ] Reset the Supabase database password and update `DATABASE_URL`
+- [ ] Set `TRUST_PROXY_HOPS=1` on Render
+- [ ] Create the permanent admin account (runbook SQL)
+- [ ] Set up the uptime ping: a free UptimeRobot HTTP monitor on `https://probashi-shield.onrender.com/api/health` every 5 minutes, so Render's free plan does not go to sleep
+- [ ] Open a pull request for the three GenHacks documentation commits still on `docs/production-migration-record` (they were pushed after PR #7 was merged)
+
+**Done when:** every proposal feature works on the live site or has a fix PR; CI is green; the app loads usably on a phone.
+
+---
+
+## Phase 1: Hero features (Day 2–7)
+
+- [ ] **Proactive Threat Response Engine.** When an agency's licence leaves Active, find affected workers, freeze their journeys through the existing self-healing engine, hold payment milestones, alert nominees and caseworkers, and write it all to the audit log.
+- [ ] **Agent Decision Trace.** One reusable timeline component showing what was detected, which source was checked, which rule applied and what action followed. Used by document audit, pathway optimizer, journey rollback and threat response.
+- [ ] **Scam Message Detector.** Paste a WhatsApp, Messenger or SMS message in Bangla, Banglish or English. Rule patterns plus Gemini classification, with rule-only fallback when Gemini fails. Agency names in the message are checked against the registry.
+- [ ] **Cross-document consistency.** Detect salary, employer and agency mismatches across offer letter, contract and visa.
+- [ ] **Prompt injection guard.** Instructions inside documents and messages are ignored; covered by tests.
+- [ ] **Explainable risk scoring.** Show how much each factor contributed to the fraud risk score.
+
+**Done when:** each feature has tests, works on the live demo accounts and shows a decision trace.
+
+---
+
+## Phase 2: GovSync via the BMET RAIMS public registry (Day 5–9)
+
+Source: `https://raims.oep.gov.bd/agencies` (public, no login; robots.txt allows all). No official API exists, so we read the public page.
+
+Rules for this source:
+- Fetch from the server only, at most once a day, with a clear User-Agent. Never fetch per user request.
+- Store only licence number, agency name, licence status and validity date. Do not store phone numbers or addresses.
+- Keep every snapshot with source URL, fetch time and content hash. If a fetch or parse fails, keep the last good snapshot and show its age.
+- Treat any status other than Active, including "Server Locked", as not verified.
+- Keep demo agencies clearly labelled and separate from official data.
+- Credit "BMET RAIMS public registry" wherever the data appears. Consider emailing BMET to tell them about the use.
+
+Checklist:
+- [ ] Local proof of concept: fetch, parse, count agencies by status (owner reviews before going further)
+- [ ] RAIMS sync job with snapshots, parse-error counts and last-good fallback
+- [ ] Real licence verification by RL number: status and expiry
+- [ ] Licence expiry checking (warn before expiry, block after)
+- [ ] Change detection between snapshots that triggers the Threat Response Engine
+- [ ] `agencyRegistry.js` returns `official: true`, source and check time for registry matches
+- [ ] Fee rules with source URL, effective date, last-verified date and versions
+- [ ] Country-specific migration rules
+- [ ] BOESL job circulars imported with source; "matches an official circular" check
+- [ ] Data freshness dashboard for every source
+
+**Track B**
+- [ ] Collect the latest official fee notices (PDF or link) per destination
+- [ ] Collect 5–10 recent BOESL job circulars
+- [ ] Collect embassy and helpline contacts per destination from official sites
+
+**Done when:** a real licence status change, simulated against a stored snapshot, triggers the Threat Response Engine end to end.
+
+---
+
+## Phase 3: AI depth (Day 7–10)
+
+- [ ] **Voice-assisted Bangla interface:** speech input (bn-BD), Bangla spoken answers, layered on the existing assistant
+- [ ] **RAG upgrade:** retrieval over the Phase 2 official sources, citation and date on every answer, in Bangla, Banglish and English
+- [ ] **Sensitive data masking:** passport, NID and phone numbers masked before logs, traces and LLM calls
+- [ ] **Secure document upload:** type and size limits, magic-byte checks, no raw file storage
+- [ ] **AI failure fallback:** every AI feature degrades to rules or manual input with a clear message
+
+**Done when:** each AI feature works with Gemini switched off (fallback) and on, and no unmasked identifiers reach logs or the LLM.
+
+---
+
+## Phase 4: Worker tools (Day 9–11)
+
+- [ ] **Complaint evidence pack:** downloadable PDF with findings, decision trace, payment history and the official rules cited
+- [ ] **Migration debt risk simulator:** loan, interest, salary and living costs to break-even month and debt-trap warnings
+- [ ] **Personalized safety risk timeline:** upcoming deadlines, expiries and payment risks for the worker's journey
+- [ ] **Offline safety card:** emergency contacts and embassy information available without internet (PWA cache) and printable
+- [ ] **Community fraud pattern intelligence:** cluster complaints and ledger reports (shared phone numbers, fee spikes by corridor), labelled as demo data
+
+**Done when:** each tool works on a phone and is reachable from the worker's main screens.
+
+---
+
+## Phase 5: Proof and evaluation (Day 10–13), never cut
+
+- [ ] Labeled benchmark: 150–200 messages and about 40 documents, labelled honestly (synthetic, public scam patterns, owner-collected examples)
+- [ ] Precision, recall, F1 and false positive rate for scam and fraud detection
+- [ ] Field-level document extraction accuracy
+- [ ] Rule-only vs LLM-only vs hybrid comparison table
+- [ ] Authorization matrix test: every role against every endpoint, including cross-user access
+- [ ] Prompt injection test suite
+- [ ] Journey recovery scenarios: expiry, licence suspension, concurrent requests
+- [ ] Rate limiting and abuse tests
+- [ ] Audit log redaction check
+- [ ] Database backup and recovery steps documented and tried once
+
+**Track B**
+- [ ] Collect real scam ads and messages (screenshots, personal details hidden)
+- [ ] Talk to 3–5 migrant workers, family members or NGO staff; record consented quotes
+
+**Done when:** results are written to a benchmark page with the method and its limits stated plainly.
+
+---
+
+## Phase 6: Submission (Day 13–15)
+
+- [ ] README, architecture diagram and API documentation updated
+- [ ] Benchmark results page linked from the README and Devpost
+- [ ] Live deployment and demo accounts verified the day before submission
+- [ ] 2–3 minute demo video (owner records; script prepared)
+- [ ] Devpost page: story, screenshots, links, built-with, honest limits
+- [ ] Submitted by December 25, 2026
+
+**Video story:** Rahim pastes a WhatsApp offer and it is flagged as a scam → his offer letter photo shows a fee three times the legal cap → his agency's licence is suspended in the registry and the system freezes his payment and alerts Fatema on its own → the decision trace shows why → he downloads the evidence pack → benchmark table.
+
+---
+
+## Out of scope for the hackathon
+
+- Official BMET or RAIMS API: none exists. We use the public registry page instead.
+- Retraining the fraud model on real data: no labelled real data. We measure with the benchmark instead.
+
+## Cut order if time runs short
+
+1. Community fraud pattern intelligence
+2. Voice interface
+3. Personalized safety risk timeline
+4. BOESL circular matching
+5. Data freshness dashboard
+
+**Never cut:** Threat Response Engine, Decision Trace, Scam Message Detector, RAIMS licence verification, Phase 5 evaluation, the video.

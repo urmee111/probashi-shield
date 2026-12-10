@@ -74,7 +74,7 @@ export function apiError(error, fallback = 'The request failed.') {
   if (!error?.response) {
     message = error?.code === 'ECONNABORTED'
       ? 'The server took too long to respond.'
-      : 'Cannot reach the ProbashiShield API. Check that the server is running.';
+      : 'Cannot reach the server. It may still be starting up; please try again in a moment.';
   }
   return { status, message, data };
 }
