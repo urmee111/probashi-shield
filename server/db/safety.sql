@@ -181,6 +181,16 @@ BEGIN
 END;
 $$;
 
+-- Migration history: each file and content hash applied, with when it first and last ran. The files are
+-- idempotent and always run in full, so this records which schema version a database has; it does not skip.
+CREATE TABLE IF NOT EXISTS probashi_shield.schema_migrations (
+    file TEXT NOT NULL,
+    sha256 CHAR(64) NOT NULL,
+    first_applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (file, sha256)
+);
+
 -- Sessions. Signing out records the token's id until it would have expired anyway; raising session_version
 -- ends every session of one account (for example after disabling it).
 ALTER TABLE probashi_shield.users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
@@ -251,6 +261,7 @@ BEGIN
         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA probashi_shield TO probashi_app;
         REVOKE UPDATE, DELETE ON probashi_shield.audit_logs FROM probashi_app;
         GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA probashi_shield TO probashi_app;
+        REVOKE ALL ON probashi_shield.schema_migrations FROM probashi_app;
     END IF;
 END;
 $$;

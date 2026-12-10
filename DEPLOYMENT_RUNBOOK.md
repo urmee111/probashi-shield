@@ -194,7 +194,10 @@ WHERE table_schema = 'probashi_shield' AND table_name = 'journey_steps'
   AND column_name IN ('due_at', 'overdue_alerted_for', 'validity_override_reason');      -- expect 3 rows
 SELECT tgname FROM pg_trigger
 WHERE tgrelid = 'probashi_shield.audit_logs'::regclass AND NOT tgisinternal;             -- expect 2 rows
+SELECT file, sha256, last_applied_at FROM probashi_shield.schema_migrations;               -- record these hashes
 ```
+
+Compare the recorded hashes with `sha256sum server/db/schema.sql server/db/safety.sql` on the deployed commit. If they match, the database has that commit's schema.
 
 ### 2.5 Staging API (Render)
 

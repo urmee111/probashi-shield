@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const { databaseTest, disposableUrl, ensureAppRole } = require('./helpers/database');
 
 const tables = ['agencies', 'agency_accounts', 'agency_requests', 'audit_checks', 'audit_logs', 'caseworker_notifications', 'complaints', 'corridors', 'documents',
-  'journey_consents', 'journey_steps', 'journeys', 'payment_milestones', 'revoked_tokens', 'risk_reports', 'safety_evidence', 'users'];
+  'journey_consents', 'journey_steps', 'journeys', 'payment_milestones', 'revoked_tokens', 'risk_reports', 'safety_evidence', 'schema_migrations', 'users'];
 
 test('migrations install fresh, upgrade the November production schema, and are idempotent', databaseTest, async t => {
   const { Client } = require('pg');
@@ -61,6 +61,14 @@ test('migrations install fresh, upgrade the November production schema, and are 
     await migrate(fresh, { seed: true });
     assert.deepEqual({ shape: await shape(fresh), counts: await directoryCounts(fresh) }, before);
     assert.deepEqual(await security(fresh), { policies: [], rls: [] });
+    // Each migration file is recorded once per content hash; a rerun only updates when it last ran.
+    const { createHash } = require('node:crypto');
+    const { rows: history } = await fresh.query(
+      'SELECT file, sha256, first_applied_at < last_applied_at AS rerun FROM probashi_shield.schema_migrations ORDER BY file');
+    const expected = await Promise.all(['safety.sql', 'schema.sql'].map(async file => ({
+      file, sha256: createHash('sha256').update(await readFile(path.join(__dirname, '..', 'db', file), 'utf8')).digest('hex'), rerun: true,
+    })));
+    assert.deepEqual(history, expected);
   });
 
   await t.test('November production schema upgrades in place and keeps every existing record', async () => {
@@ -212,6 +220,7 @@ test('migrations install fresh, upgrade the November production schema, and are 
       await fresh.query('SELECT count(*) FROM probashi_shield.users');
       await fresh.query("INSERT INTO probashi_shield.audit_logs (action, entity_type, entity_id) VALUES ('APP_ROLE_PROBE', 'user', 1)");
       for (const statement of [
+        'SELECT 1 FROM probashi_shield.schema_migrations',
         "UPDATE probashi_shield.audit_logs SET action = 'EDITED'",
         'DELETE FROM probashi_shield.audit_logs',
         'TRUNCATE probashi_shield.journeys CASCADE',
