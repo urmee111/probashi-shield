@@ -60,7 +60,7 @@ function CreateReport({ reload }) {
   );
 }
 
-function Report({ report, admin, reload }) {
+function Report({ report, admin, agency, reload }) {
   const { t } = useI18n();
   const action = useSafetyAction();
   const id = `outcome-${report.id}`;
@@ -85,8 +85,8 @@ function Report({ report, admin, reload }) {
       <CardContent className="space-y-3">
         <p className="break-words whitespace-pre-wrap text-sm">{report.narrative}</p>
         {admin && <p className="text-xs text-muted-foreground">{t('s.related', { count: report.related_count })}</p>}
-        <EvidenceBox path={`/risk/${report.id}/evidence`} files={report.attachments} canUpload={!admin && report.status === 'pending'}
-          canRemove={!admin} reload={reload} />
+        <EvidenceBox path={`/risk/${report.id}/evidence`} files={report.attachments} canUpload={!admin && !agency && report.status === 'pending'}
+          canRemove={!admin && !agency} reload={reload} />
         {admin && <form onSubmit={review} className="space-y-2 border-t pt-3" key={report.status}>
           <Field id={id} label={t('s.saveReview')}>
             <Choice id={id} options={['pending', 'corroborated', 'dismissed'].filter(value => value !== report.status)
@@ -107,20 +107,22 @@ export default function RiskPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const admin = user.role === 'admin';
+  const agency = user.role === 'agency';
+  const canCreate = user.role === 'worker';
   const { data, error, loading, reload } = useSafetyData('/risk');
   return (
     <>
-      <PageHeader title={t('s.risk')} description={t(admin ? 's.riskReview' : 's.riskIntro')}>
+      <PageHeader title={t('s.risk')} description={t(admin ? 's.riskReview' : agency ? 's.riskReview' : 's.riskIntro')}>
         <Button variant="outline" onClick={reload}>{t('s.refresh')}</Button>
       </PageHeader>
       <div className="space-y-6">
-        {!admin && <CreateReport reload={reload} />}
+        {canCreate && <CreateReport reload={reload} />}
         <section aria-labelledby="risk-recent" className="space-y-3">
           <h2 id="risk-recent" className="font-heading text-lg font-semibold">{t('s.reportList')}</h2>
           <SafetyFeedback loading={loading} error={error} />
           {data?.reports.length === 0 && <EmptyState title={t('s.noReports')} />}
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            {data?.reports.map(report => <Report key={report.id} report={report} admin={admin} reload={reload} />)}
+            {data?.reports.map(report => <Report key={report.id} report={{ ...report, attachments: [] }} admin={admin} agency={agency} reload={reload} />)}
           </div>
         </section>
       </div>

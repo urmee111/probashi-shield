@@ -19,7 +19,7 @@ const links = [
   { to: '/pathways', key: 'nav.pathways' },
   { to: '/journey', key: 'nav.journey', roles: ['worker', 'admin'] },
   { to: '/directory', key: 'nav.directory' },
-  { to: '/risk', key: 's.risk', roles: ['worker', 'admin'] },
+  { to: '/risk', key: 's.risk', roles: ['worker', 'admin', 'agency'] },
   { to: '/complaints', key: 's.cases', roles: ['worker', 'admin', 'caseworker'] },
   { to: '/sharing', key: 's.sharing', roles: ['worker', 'nominee'] },
   { to: '/admin', key: 'nav.admin', roles: ['admin'] },

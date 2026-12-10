@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS probashi_shield.users (
     name VARCHAR(150) NOT NULL,
     email VARCHAR(254) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role TEXT NOT NULL DEFAULT 'worker' CHECK (role IN ('worker', 'nominee', 'admin')),
+    role TEXT NOT NULL DEFAULT 'worker' CHECK (role IN ('worker', 'nominee', 'admin', 'caseworker', 'agency')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

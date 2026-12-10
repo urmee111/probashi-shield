@@ -1,7 +1,101 @@
 -- Additive migration. The legacy journeys.nominee_id column grants no access.
 ALTER TABLE probashi_shield.users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE probashi_shield.users ADD CONSTRAINT users_role_check
-    CHECK (role IN ('worker', 'nominee', 'admin', 'caseworker'));
+    CHECK (role IN ('worker', 'nominee', 'admin', 'caseworker', 'agency'));
+
+CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
+    user_id BIGINT PRIMARY KEY REFERENCES probashi_shield.users (id) ON DELETE CASCADE,
+    agency_id BIGINT NOT NULL REFERENCES probashi_shield.agencies (id) ON DELETE CASCADE,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    verified_at TIMESTAMPTZ,
+    verified_by BIGINT REFERENCES probashi_shield.users (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (agency_id, user_id)
+);
+
+-- Defensive tenant isolation for direct database/Data API access. The application
+-- remains responsible for authorization and sets app.user_id/app.role where a
+-- tenant-scoped role is used. Staff and system roles retain explicit read scopes.
+ALTER TABLE probashi_shield.documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE probashi_shield.journeys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE probashi_shield.journey_steps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE probashi_shield.risk_reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE probashi_shield.complaints ENABLE ROW LEVEL SECURITY;
+ALTER TABLE probashi_shield.safety_evidence ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    DROP POLICY IF EXISTS worker_documents ON probashi_shield.documents;
+    CREATE POLICY worker_documents ON probashi_shield.documents
+        FOR ALL USING (
+            current_setting('app.role', true) IN ('admin', 'caseworker')
+            OR worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+        );
+
+    DROP POLICY IF EXISTS worker_journeys ON probashi_shield.journeys;
+    CREATE POLICY worker_journeys ON probashi_shield.journeys
+        FOR ALL USING (
+            current_setting('app.role', true) = 'admin'
+            OR worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+        );
+
+    DROP POLICY IF EXISTS worker_journey_steps ON probashi_shield.journey_steps;
+    CREATE POLICY worker_journey_steps ON probashi_shield.journey_steps
+        FOR ALL USING (
+            current_setting('app.role', true) = 'admin'
+            OR EXISTS (
+                SELECT 1 FROM probashi_shield.journeys j
+                WHERE j.id = journey_id
+                  AND j.worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+            )
+        );
+
+    DROP POLICY IF EXISTS worker_risk_reports ON probashi_shield.risk_reports;
+    CREATE POLICY worker_risk_reports ON probashi_shield.risk_reports
+        FOR ALL USING (
+            current_setting('app.role', true) = 'admin'
+            OR reporter_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+            OR (
+                current_setting('app.role', true) = 'agency'
+                AND EXISTS (
+                    SELECT 1 FROM probashi_shield.agency_accounts aa
+                    WHERE aa.agency_id = risk_reports.agency_id
+                      AND aa.user_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+                      AND aa.verified = true
+                )
+            )
+        );
+
+    DROP POLICY IF EXISTS worker_complaints ON probashi_shield.complaints;
+    CREATE POLICY worker_complaints ON probashi_shield.complaints
+        FOR ALL USING (
+            current_setting('app.role', true) = 'admin'
+            OR worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+            OR (
+                current_setting('app.role', true) = 'caseworker'
+                AND assigned_to = nullif(current_setting('app.user_id', true), '')::BIGINT
+            )
+        );
+
+    DROP POLICY IF EXISTS worker_evidence ON probashi_shield.safety_evidence;
+    CREATE POLICY worker_evidence ON probashi_shield.safety_evidence
+        FOR ALL USING (
+            current_setting('app.role', true) = 'admin'
+            OR (report_id IS NOT NULL AND EXISTS (
+                SELECT 1 FROM probashi_shield.risk_reports r
+                WHERE r.id = report_id
+                  AND r.reporter_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+            ))
+            OR (complaint_id IS NOT NULL AND EXISTS (
+                SELECT 1 FROM probashi_shield.complaints c
+                WHERE c.id = complaint_id
+                  AND (
+                    c.worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
+                    OR c.assigned_to = nullif(current_setting('app.user_id', true), '')::BIGINT
+                  )
+            ))
+        );
+END $$;
 
 CREATE TABLE IF NOT EXISTS probashi_shield.risk_reports (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -2,6 +2,19 @@
 
 Baseline `648749b` from November 27, 2026. The initial review used the source, tests, Git history, the [repository proposal summary](PROPOSAL.md), and the November documentation export. This record also incorporates the subsequently supplied Bangla proposal, `ProbashiShield_Proposal_BN.pdf`, a three-page discussion draft dated November 23, 2026. Its earlier event rubric, demo sequence, and proposed next steps describe the original plan. The SafeSpace request defines the December delivery scope.
 
+## Continuation audit — December 10, 2026
+
+| Gap | Classification | Current result |
+| --- | --- | --- |
+| Agency reporting, evidence, review and corroboration | Fully implemented and verified | Private reports, duplicate/spam limits, corroboration threshold, evidence withdrawal and audit events remain intact. |
+| Complaint creation, assignment, timeline and evidence | Fully implemented and verified | Direct and audit-derived cases, status transitions, assigned caseworker scope, private evidence and downloads are implemented. |
+| Direct rollback alerts for assigned caseworkers | Implemented and verified in code | Journey rollback/recovery creates a complaint timeline alert for each assigned caseworker. The HTTP/PostgreSQL integration suite should exercise this after migration. |
+| Worker deadline editor for all seven stages | Implemented and verified by unit tests | The journey step UI accepts a date for every stage and the API records `expiresAt`; stage passing still enforces prerequisites and validity rules. |
+| Verified agency role | Implemented but operationally pending verification | An `agency` JWT role and verified agency-account mapping are added. Admins must create and verify the mapping outside the public registration flow. Disputes/corrections need an independent agency authorization process. |
+| Per-worker database RLS | Implemented as defensive migration, insufficiently runtime-tested | RLS policies cover worker-owned documents, journeys and steps, reports, complaints and evidence. They require a tenant-scoped database role/context and staging validation; the API server continues to enforce authorization independently. |
+
+The live frontend and backend remain untouched by this branch. Apply the additive migration to a disposable/staging database before any production rollout.
+
 | Area | Initial implementation verified in code | December delivery |
 | --- | --- | --- |
 | Agency risk | Synthetic directory labels and deterministic document checks. No worker reporting, report evidence or moderation queue. | Private reports, bounded attachments, transactional duplicate and spam limits, review reasons, audit events, deterministic grouping and reviewed indicators on three surfaces. |
@@ -19,9 +32,9 @@ Baseline `648749b` from November 27, 2026. The initial review used the source, t
 | Proposal reference | Verified delivery and remaining gap |
 | --- | --- |
 | Page 2, core features and connected modules | The agency risk ledger and complaint workflow were already part of the November design. Their implementation is December work. The ledger groups by agency, destination, visa category and fraud pattern. Pending reports stay private, and the directory publishes moderated indicators only after the corroboration threshold is met. |
-| Page 2, journey recovery | The seven-stage engine revokes flight readiness and reevaluates simulated payments after rollback. Workers and consenting nominees receive in-app updates. A worker or admin revalidates the failed stage. Caseworkers can see progress on their assigned complaints. A journey rollback alert for the assigned caseworker remains open. |
-| Page 2, stage deadlines | All seven stages have status tracking. Medical and police clearance have default validity periods. The API accepts custom expiry dates for other stages. The worker UI displays recorded dates but has no per-stage deadline editor. |
-| Page 2, five roles, row-level security, and CRUD | Worker, nominee, caseworker and admin access are implemented. The verified agency role and per-worker database row-level security remain open. Workers can withdraw attachments. Reports and complaints retain their history through moderation and case transitions, with no record-wide delete control. |
+| Page 2, journey recovery | The seven-stage engine revokes flight readiness and reevaluates simulated payments after rollback. Workers and consenting nominees receive in-app updates. Assigned caseworkers receive a complaint timeline alert. |
+| Page 2, stage deadlines | All seven stages have status tracking and worker-facing date editing. Medical and police clearance retain default validity periods; explicit dates are accepted for all stages. |
+| Page 2, five roles, row-level security, and CRUD | Worker, nominee, caseworker, admin and verified-mapping agency roles are represented. Defensive RLS migration is present but requires tenant-role staging validation. Workers can withdraw attachments. Reports and complaints retain history; record-wide deletion remains intentionally unavailable. |
 | Pages 1 and 3, rule provenance and deployment boundaries | Fee checks show the configured source and effective date. The seeded values are historical or synthetic, and current official corridor data still needs verification. The draft specifies a seeded agency registry and synthetic demo data. The delivered demo follows those boundaries. |
 
 ## Implementation order
@@ -43,4 +56,4 @@ Baseline `648749b` from November 27, 2026. The initial review used the source, t
 | Decision safety | [Forensics](server/services/forensicsEngine.js), [assistant](server/services/ragAssistant.js), [auth](server/middleware/auth.js), [rate limits](server/middleware/rateLimit.js) |
 | Verification | [API integration](server/test/safety.integration.test.js), [decision tests](server/test/decisionSafety.test.js), [authorization](server/test/security.test.js) |
 
-The company-facing agency role remains open. It requires verification that a person represents the agency and a carefully scoped dispute or correction workflow. Current database access uses the API's server identity, and public fixtures belong in a separate database. See [migration and deployment](README.md#migrate-and-deploy) and [data sources and limits](README.md#data-sources-and-limits).
+The company-facing agency role requires verification that a person represents the agency and an independent dispute/correction workflow. RLS still requires staging validation with a tenant-scoped database role because current API database access uses the API server identity. Public fixtures belong in a separate database. See [migration and deployment](README.md#migrate-and-deploy) and [data sources and limits](README.md#data-sources-and-limits).

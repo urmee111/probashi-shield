@@ -335,6 +335,8 @@ const bn = {
   'stepper.until': '{date} পর্যন্ত',
   'stepper.expired': '{date} মেয়াদ শেষ',
   'stepper.retry': 'পুনঃচেষ্টা ×{count}',
+  'stepper.deadline': 'শেষ তারিখ',
+  'stepper.deadlineSaved': 'শেষ তারিখ সংরক্ষিত হয়েছে',
   'stepper.label': 'সাত ধাপের প্রাক-বহির্গমন যাত্রা',
   'alerts.empty': 'এখনো কোনো সতর্কবার্তা নেই',
   'alerts.emptyBody': 'যাত্রার অবস্থা বদলালে সতর্কবার্তা আসবে।',

@@ -139,6 +139,31 @@ async function persistState(client, before, after, actorId, trigger) {
       reason: after.recoveryPlan.paymentFrozenReason,
     });
   }
+  if (frozenChanged || expired.length || reopened.length) {
+    const { rows: assignedCases } = await client.query(
+      `SELECT id, tracking_id, assigned_to
+       FROM probashi_shield.complaints
+       WHERE worker_id = $1 AND assigned_to IS NOT NULL`,
+      [workerId],
+    );
+    for (const complaint of assignedCases) {
+      await logAudit({
+        actorId,
+        targetUserId: workerId,
+        action: 'CASE_JOURNEY_ROLLBACK_ALERT',
+        entityType: 'complaint',
+        entityId: complaint.id,
+        details: {
+          trigger,
+          journeyId,
+          overallStatus: next.overall_status,
+          paymentFrozen: next.payment_frozen,
+          expiredSteps: expired.map(step => step.step_order),
+          reopenedSteps: reopened.map(step => step.stepOrder),
+        },
+      }, client);
+    }
+  }
   if (frozenChanged || expired.length) {
     const { rows: [consent] } = await client.query(
       `SELECT nominee_id FROM probashi_shield.journey_consents

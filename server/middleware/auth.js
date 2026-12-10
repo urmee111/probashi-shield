@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const { pool } = require('../db/pool');
 const { logAudit } = require('../services/auditLogger');
 
-const roles = new Set(['worker', 'nominee', 'admin', 'caseworker']);
+const roles = new Set(['worker', 'nominee', 'admin', 'caseworker', 'agency']);
 const publicFixtureEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com']);
 const retiredFixtureEmails = new Set(['admin@demo.com', 'caseworker@demo.com']);
 const staffRoles = new Set(['admin', 'caseworker']);
@@ -42,6 +42,15 @@ async function authenticate(req, res, next) {
   if (staffRoles.has(claims.role)) {
     const { rowCount } = await pool.query('SELECT 1 FROM probashi_shield.users WHERE id = $1 AND lower(email) = $2 AND role = $3',
       [claims.id, claims.email.toLowerCase(), claims.role]);
+    if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });
+  }
+  if (claims.role === 'agency') {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM probashi_shield.agency_accounts aa
+       JOIN probashi_shield.users u ON u.id = aa.user_id
+       WHERE aa.user_id = $1 AND aa.verified = true AND u.role = 'agency'`,
+      [claims.id],
+    );
     if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });
   }
 

@@ -6,7 +6,7 @@ const { logAudit } = require('../services/auditLogger');
 const { requestError, cleanText, evidenceLimit, parseEvidence, addEvidence, downloadEvidence } = require('../services/safetyRecords');
 
 const router = express.Router();
-router.use(authenticate, requireRole('worker', 'admin'));
+router.use(authenticate, requireRole('worker', 'admin', 'agency'));
 const visas = new Set(['work', 'visit', 'student', 'other', 'unknown']);
 const patterns = new Set(['overcharge', 'fake_documents', 'contract_switch', 'passport_retention', 'other']);
 
@@ -18,6 +18,20 @@ const joins = `FROM probashi_shield.risk_reports r JOIN probashi_shield.agencies
 
 router.get('/', async (req, res) => {
   const admin = req.user.role === 'admin';
+  if (req.user.role === 'agency') {
+    const { rows } = await pool.query(
+      `SELECT r.id, r.agency_id, r.corridor_id, r.visa_category, r.pattern, r.narrative, r.status, r.created_at,
+              a.name AS agency_name, c.country
+       FROM probashi_shield.risk_reports r
+       JOIN probashi_shield.agency_accounts aa ON aa.agency_id = r.agency_id
+       JOIN probashi_shield.agencies a ON a.id = r.agency_id
+       JOIN probashi_shield.corridors c ON c.id = r.corridor_id
+       WHERE aa.user_id = $1 AND aa.verified = true
+       ORDER BY r.id DESC LIMIT 100`,
+      [req.user.id],
+    );
+    return res.json({ reports: rows });
+  }
   const { rows } = await pool.query(
     `SELECT ${fields} ${admin ? `, (SELECT count(*)::int FROM probashi_shield.risk_reports sibling
        WHERE (sibling.agency_id, sibling.corridor_id, sibling.visa_category, sibling.pattern) =

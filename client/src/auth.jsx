@@ -14,7 +14,7 @@ function storedUser() {
 }
 
 export function homeFor(role) {
-  return { nominee: '/sharing', admin: '/admin', caseworker: '/complaints' }[role] ?? '/forensics';
+  return { nominee: '/sharing', admin: '/admin', caseworker: '/complaints', agency: '/risk' }[role] ?? '/forensics';
 }
 
 export function AuthProvider({ children }) {

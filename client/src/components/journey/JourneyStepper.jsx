@@ -40,7 +40,7 @@ function Node({ step, size }) {
   );
 }
 
-function StepDetails({ step, canEdit, busyStep, onPass, onFail, compact }) {
+function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDeadline, compact }) {
   const { t } = useI18n();
   const expired = step.expires_at && new Date(step.expires_at) < new Date();
   return (
@@ -72,6 +72,18 @@ function StepDetails({ step, canEdit, busyStep, onPass, onFail, compact }) {
             >
               {t('stepper.fail')}
             </button>
+          )}
+          {canEdit && (
+            <label className={cn('mt-2 block text-[11px] leading-snug text-muted-foreground', compact ? 'text-center' : '')}>
+              <span className="mb-1 block">{t('stepper.deadline')}</span>
+              <input
+                type="date"
+                value={step.expires_at ? step.expires_at.slice(0, 10) : ''}
+                disabled={busyStep !== null}
+                onChange={event => event.target.value && onDeadline(step, event.target.value)}
+                className="h-9 rounded-[7px] border border-foreground/20 bg-card px-2 text-[12px] text-foreground disabled:opacity-50"
+              />
+            </label>
           )}
         </div>
       )}

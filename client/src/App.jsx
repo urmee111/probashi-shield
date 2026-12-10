@@ -26,6 +26,7 @@ function Shell() {
 
   const home = homeFor(user.role);
   const canUseJourney = ['worker', 'admin'].includes(user.role);
+  const canViewRisk = ['worker', 'admin', 'agency'].includes(user.role);
   const canShare = ['worker', 'nominee'].includes(user.role);
   const canViewCases = ['worker', 'caseworker', 'admin'].includes(user.role);
   const fallback = <Navigate to={home} replace />;
@@ -42,7 +43,7 @@ function Shell() {
             <Route path="/forensics" element={user.role === 'worker' ? <ForensicsPage /> : fallback} />
             <Route path="/pathways" element={<PathwaysPage />} />
             <Route path="/journey" element={canUseJourney ? <JourneyPage /> : fallback} />
-            <Route path="/risk" element={canUseJourney ? <RiskPage /> : fallback} />
+            <Route path="/risk" element={canViewRisk ? <RiskPage /> : fallback} />
             <Route path="/complaints" element={canViewCases ? <ComplaintsPage /> : fallback} />
             <Route path="/complaints/:tracking" element={canViewCases ? <ComplaintsPage /> : fallback} />
             <Route path="/sharing" element={canShare ? <SharingPage /> : fallback} />

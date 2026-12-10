@@ -335,6 +335,8 @@ const en = {
   'stepper.until': 'Until {date}',
   'stepper.expired': 'Expired {date}',
   'stepper.retry': 'Retry ×{count}',
+  'stepper.deadline': 'Deadline',
+  'stepper.deadlineSaved': 'Deadline saved',
   'stepper.label': 'Seven-stage pre-departure journey',
   'alerts.empty': 'No alerts yet',
   'alerts.emptyBody': 'Alerts appear when the journey changes state.',

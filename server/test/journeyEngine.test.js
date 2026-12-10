@@ -99,6 +99,15 @@ test('notes edits preserve deadlines; an explicit validity period overrides the 
   assert.throws(() => patch(state, 2, { status: 'pending' }), { status: 409 });
 });
 
+test('worker-facing deadlines can be set independently on all seven stages', () => {
+  let state = initialState();
+  for (let order = 1; order <= STAGES.length; order += 1) {
+    const date = `2027-0${order}-15`;
+    state = patch(state, order, { expiresAt: date });
+    assert.equal(state.steps[order - 1].expires_at, `${date}T00:00:00.000Z`);
+  }
+});
+
 test('once the worker has flown, a clearance lapsing later does not roll the journey back', () => {
   const completed = passThrough(7);
   assert.equal(completed.journey.overall_status, 'completed');

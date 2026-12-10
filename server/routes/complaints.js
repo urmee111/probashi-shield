@@ -14,7 +14,7 @@ const transitions = new Map([
   ['action_required', ['under_review', 'resolved', 'rejected']], ['resolved', []], ['rejected', []],
 ]);
 const timelineActions = ['CASE_SUBMITTED', 'CASE_ASSIGNED', 'CASE_STATUS_CHANGED', 'CASE_WORKER_RESPONSE',
-  'CASE_EVIDENCE_ADDED', 'CASE_EVIDENCE_REMOVED'];
+  'CASE_EVIDENCE_ADDED', 'CASE_EVIDENCE_REMOVED', 'CASE_JOURNEY_ROLLBACK_ALERT'];
 const fields = 'id, tracking_id, subject, description, findings, status, assigned_to, created_at';
 const scope = `($2 = 'admin' OR ($2 = 'caseworker' AND assigned_to = $1) OR ($2 = 'worker' AND worker_id = $1))`;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

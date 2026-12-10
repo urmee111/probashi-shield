@@ -42,6 +42,7 @@ const messages = {
   CASE_STATUS_CHANGED: ['Status changed', 'অবস্থা পরিবর্তন হয়েছে'], CASE_WORKER_RESPONSE: ['Worker responded', 'কর্মী উত্তর দিয়েছেন'],
   CASE_EVIDENCE_ADDED: ['Evidence attached', 'প্রমাণ যুক্ত করা হয়েছে'],
   CASE_EVIDENCE_REMOVED: ['Evidence removed', 'প্রমাণ সরানো হয়েছে'],
+  CASE_JOURNEY_ROLLBACK_ALERT: ['Journey rollback alert sent', 'যাত্রা রোলব্যাক সতর্কতা পাঠানো হয়েছে'],
   removeFile: ['Remove file {id}', 'ফাইল {id} সরান'], confirmRemoveFile: ['Confirm removal', 'সরানো নিশ্চিত করুন'],
   removedFile: ['Evidence removed.', 'প্রমাণ সরানো হয়েছে।'],
   updateStatus: ['Update status', 'অবস্থা পরিবর্তন করুন'], message: ['Message to the worker', 'কর্মীর জন্য বার্তা'], statusSaved: ['Update recorded.', 'পরিবর্তন সংরক্ষিত হয়েছে।'],
