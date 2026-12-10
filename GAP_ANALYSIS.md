@@ -4,6 +4,28 @@
 
 **Legend.** ✅ verified to work · 🟡 works but untested or partial · 🔴 missing or incorrect · ⛔ blocked by an external dependency. *Origin* records who last shaped the behaviour: **Nov** (original build), **Codex** (committed December work), **Copilot** (uncommitted).
 
+## Status after remediation (added after the audit)
+
+The analysis below is the gap analysis as written for the audited tree. On branch `fix/security-and-proposal-completion` the rows that were 🔴 or 🟡 now stand as follows. Nothing has been deployed.
+
+| Proposal § | Requirement | Now | Evidence |
+|---|---|---|---|
+| 3ক | Agency name vs. licence; employer and job title consistency | ✅ Compared, with name normalization so spelling variants are not flagged as fraud | `forensicsComparisons.test.js` |
+| 3গ | Deadline tracking for each stage | ✅ Target dates are separate from validity, with overdue alerts and no rollback | Unit and integration tests |
+| 3গ | Notify worker, nominee and caseworker | ✅ In-app for all three (caseworker inbox); no email or SMS (⛔ needs a paid service) | Integration and browser tests |
+| 3ঘ | Admin review with evidence | ✅ | Integration test; browser step 14 |
+| 3ঘ / 8 | Agencies never see unmoderated allegations | ✅ Aggregates only | Integration test; browser step 13 |
+| 4 | Agency role onboarding | ✅ Admin-reviewed representation, audited, with disputes and corrections | Integration test |
+| 5 M01 | End-to-end flow | ✅ Playwright covers the 14-step demo (desktop English light, mobile Bangla dark) | `client/e2e/demo.spec.js` |
+| 5 M02 | Full CRUD | 🟡 Unchanged: no profile edit, account deletion or journey deletion (FIX_PLAN P3-8) | — |
+| 5 M03 | Row-level security, session security | Sessions ✅ (revalidation, sign-out revocation). RLS 🔴 **not provided**: the ineffective policies were removed, and a row-only database role is offered instead, which is not tenant isolation | Migration and integration tests |
+| 5 M05 | Search, filter, sort, overcharge aggregation | ✅ Tested; `risk_score` is still unpopulated (P3-6) | Integration test |
+| 5 M06 | Duplicate documents | ✅ Tested | Integration test |
+| 5 M07 | Mobile, BN/EN, keyboard | 🟡 Browser tests cover mobile Bangla and keyboard skip link; axe findings are listed in HANDOVER.md | Browser test |
+| 5 M08 | Live deployment | 🔴 Unchanged until the owner acts: the November build and its public administrator are still live | DEPLOYMENT_RUNBOOK.md |
+| 6 | Audit log integrity | ✅ Append-only trigger; the app role cannot modify it | Migration test |
+| 7 | Journey only with a verified agency | ✅ | Integration test |
+
 ---
 
 ## 1. Proposal requirement → verified state

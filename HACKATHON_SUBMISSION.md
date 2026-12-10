@@ -13,7 +13,7 @@ Recruitment information can arrive in fragments. An offer letter names one agenc
 - Compares a worker’s confirmed offer, receipt and contract against documented rules and the app’s agency directory.
 - Lets workers raise a concern privately. Reviewers group reports by agency, destination, visa category and pattern, and corroborated evidence can appear alongside a directory listing.
 - Finds feasible pathways under the worker’s fee, salary and risk constraints and explains which combination failed when there is a conflict.
-- Tracks a seven-stage journey. Dependent stages reopen when a clearance lapses, and affected simulated payments lose their approval.
+- Tracks a seven-stage journey. Agency verification comes from the directory, not from the worker. Dependent stages reopen when a clearance lapses, affected simulated payments lose their approval, and the consenting family member and the caseworker on the worker's open complaint are alerted in the app.
 - Lets a worker grant and revoke read-only access for one journey and file a complaint directly or from the document audit.
 
 ## How we built it
@@ -64,8 +64,8 @@ Before recording, set up the [isolated synthetic demo](README.md#run-locally). C
 
 ## Devpost draft, credits and timing
 
-The [source repository](https://github.com/urmee111/probashi-shield), [setup instructions](README.md#run-locally) and [implementation record](PROGRESS.md) document the project. The public hosting links currently point to the November revision. Use a staging link or a recorded walkthrough of the locally verified December revision when the organizer permits. Add the actual contributor names and screenshots to the Devpost form. The prior demo video shows the November build. [Historical walkthrough](https://www.youtube.com/watch?v=qk1U-5-u_j8)
+The [source repository](https://github.com/urmee111/probashi-shield), [setup instructions](README.md#run-locally) and [implementation record](PROGRESS.md) document the project. The public hosting links currently point to the November revision, which still exposes a published demo administrator login. Close it with [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) Part 1 before sharing any hosted link. Use a staging link or a recorded walkthrough of the locally verified December revision when the organizer permits. Add the actual contributor names and screenshots to the Devpost form. The prior demo video shows the November build. [Historical walkthrough](https://www.youtube.com/watch?v=qk1U-5-u_j8)
 
-Credit the original project author, React and its UI ecosystem, Node and Express dependencies, Postgres, Gemini for opt-in extraction, and OpenAI Codex for assistance on this follow-up. Source and data credits are in the [README](README.md).
+Credit the original project author, React and its UI ecosystem, Node and Express dependencies, Postgres, and Gemini for opt-in extraction. AI assistants helped under the author's direction: OpenAI Codex with the December follow-up, GitHub Copilot with draft safety changes, and Claude Code (Anthropic) with the independent audit and remediation. Source and data credits are in the [README](README.md).
 
 The baseline commits date from November 23–27 and the follow-up commits date from December 10 in Dhaka. Devpost’s schedule shows December 10 at 4:00 a.m. Dhaka time as the submission cutoff. The rules prose separately gives a November 22 Eastern build-window end. This draft discloses those dates without claiming either development period as event-window work. Confirm eligibility with the organizer before presenting it as a competing entry. [Devpost schedule](https://safespace-hacks.devpost.com/details/dates) · [Rules](https://safespace-hacks.devpost.com/rules)

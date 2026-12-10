@@ -8,6 +8,31 @@
 
 Companion documents: [GAP_ANALYSIS.md](GAP_ANALYSIS.md) and [FIX_PLAN.md](FIX_PLAN.md).
 
+## Remediation status (added after the audit)
+
+The report below is the audit as written. Each finding has since been addressed, or not, on branch `fix/security-and-proposal-completion` as follows. Nothing has been pushed, merged or deployed. Evidence for each item is in [FIX_PLAN.md](FIX_PLAN.md#remediation-status), and [HANDOVER.md](HANDOVER.md) has the overall summary.
+
+| Finding | Status | Commit(s) |
+|---|---|---|
+| F-01 migration order | Fixed; fresh, November-upgrade, idempotency and rollback tests | `3351fc5` |
+| F-02 live demo administrator | Code safeguards done. **The live November deployment still needs the owner's action** ([DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) Part 1) | `d8f93e7`, `c68a3e5` |
+| F-03 validity bypass | Fixed: target dates are a separate column; workers cannot extend validity; administrator override is audited | `704ed55` |
+| F-04 agency narrative leak | Fixed: agencies get published aggregates only | `5b373be` |
+| F-05 ineffective RLS | Policies removed and no RLS is claimed. A row-only `probashi_app` role is added and tested; it is not tenant isolation | `3351fc5`, `9556b23` |
+| F-06 evidence hidden from reviewers | Fixed | `5b373be` |
+| F-07 agency stage self-attested | Fixed: derived from the directory; flagged and revoked agencies cannot start a journey | `14cf3ea` |
+| F-08 rate-limit keys behind proxy | Code fixed; Render's hop count must be confirmed on staging | `a1fc146` |
+| F-09 contradictory documentation | Reconciled in this documentation pass | (docs commit) |
+| F-10 forensics comparisons | Fixed: agency name, employer, job title and salary range | `35ca6ea` |
+| F-11 "fraud probability" label | Fixed: illustrative score out of 100, not a probability | `484bb11` |
+| F-12 passive caseworker alert | Fixed: inbox for open, assigned cases | `6398f6d` |
+| F-13 pathway accreditation and salary | Open (FIX_PLAN P3-2, P3-3) | — |
+| F-14 worker tokens not revalidated; no logout | Fixed: every token re-checked; sign-out revokes the token; per-account session version | `b64c824`, `d97a7b4` |
+| F-15 `shadcn` in production dependencies | Fixed; `npm audit` clean | `3dff5b0` |
+| F-16 evidence checks, scanning, retention | Open: needs a malware scanner and a retention policy (external service and legal input) | — |
+| F-17 read lock on case view | Fixed, with a regression test | `9556b23` |
+| F-18 reads write, attributed to the reader | Attribution fixed; reads still persist a lapse they find, by design until the sweep is scheduled | `2fdfc6c` |
+
 ---
 
 ## 1. Executive summary
