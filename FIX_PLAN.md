@@ -1,0 +1,148 @@
+# ProbashiShield — Prioritized Fix Plan
+
+**Date:** December 10, 2026 · Findings: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Gaps: [GAP_ANALYSIS.md](GAP_ANALYSIS.md)
+
+**Status: proposed. Nothing in this plan has been implemented.** Every task waits for the owner's approval.
+
+**Effort:** S = under 2 h · M = half a day · L = 1–2 days · XL = more than 2 days.
+
+**Ground rules for every task.** Work on a branch made from `feat/safety-enhancements`, and commit Copilot's current work first as a separate commit so its history is preserved. Do not touch production until P0-2 and P0-7 are done. Every task must leave `npm test` **with** `SAFETY_TEST_DATABASE_URL` set and passing.
+
+---
+
+## P0 — Critical security and data-integrity blockers
+
+### P0-1 Repair the migration order in `safety.sql` (F-01)
+- **Description.** Move the `agency_accounts` table to just after the role constraint. Move every `ENABLE ROW LEVEL SECURITY` statement and the policy `DO $$` block to **after** the `CREATE TABLE` statements for `risk_reports`, `complaints`, `safety_evidence`, `journey_consents` and `payment_milestones`, or delete them, depending on the P0-3 decision.
+- **Reason.** `db:init` fails on every database that lacks the new tables, including production.
+- **Files.** `server/db/safety.sql`
+- **Dependencies.** Decide P0-3 first, or keep the block and move it.
+- **Acceptance criteria.** `npm run db:init -- --schema-only` succeeds (1) on an empty database, (2) on a database restored from the **production November schema**, and (3) when run a second time (idempotent).
+- **Effort.** S
+- **Validation.** Integration suite 5/5 on a fresh `probashi_shield_test`. Add a test that applies `schema.sql` and `safety.sql` twice.
+
+### P0-2 Close the live demo-admin exposure (F-02) — operational, no deploy needed
+- **Description.** In the production Supabase database, delete or disable `admin@demo.com` (change its role to `worker` or reset the password to a long random value), and the same for `caseworker@demo.com` if it exists. Rotate `JWT_SECRET` on Render so that issued tokens stop working. Remove the credentials table from the public README on `main`. Review `audit_logs` for `CORRIDOR_RULE_UPDATED` and `DOCUMENT_DELETED` entries by that account, and restore any tampered corridor values.
+- **Reason.** A public admin account can change fee caps and delete worker data on the live site.
+- **Files.** Production database (manual), Render environment, `README.md` on `main`.
+- **Dependencies.** None. Can be done today.
+- **Acceptance criteria.** Logging in with the published credentials fails. Old tokens get 401. Corridor values match the seeds or a documented edit.
+- **Effort.** S
+- **Validation.** One login attempt with the old credentials returns 401. A `SELECT` on corridors and the audit log matches expectations.
+
+### P0-3 Decide and correct the RLS approach (F-05)
+- **Description.** Pick one option.
+  - **Option A (recommended for now).** Remove the policies, keep RLS out of the claims, and document that the API is the isolation boundary. Keep `REVOKE ALL ON SCHEMA … FROM PUBLIC` and keep the schema out of the Supabase Data API.
+  - **Option B.** Implement RLS properly:
+    1. Create a dedicated `probashi_app` role with `NOSUPERUSER NOBYPASSRLS` that does not own the tables.
+    2. `FORCE ROW LEVEL SECURITY` on every tenant table, including `users`, `audit_logs`, `journey_consents`, `payment_milestones` and `audit_checks`.
+    3. Pass identity through `SET LOCAL app.user_id/app.role` inside `inTransaction` for **every** request. Never use session-level `set_config` on pooled connections.
+    4. Make the context unforgeable: either a `SECURITY DEFINER` function that verifies a signed claim, or accept that RLS only defends against application bugs, not hostile SQL.
+    5. Give the sweep and the migrations a separate `BYPASSRLS` service role.
+- **Reason.** The policies currently give false assurance, and any session can elevate itself.
+- **Files.** `server/db/safety.sql`, `server/db/pool.js`, `server/db/transaction.js`, every route that uses `pool.query` directly (Option B), README, PROGRESS.
+- **Dependencies.** P0-1.
+- **Acceptance criteria.** Option A: no policies remain and the docs state the API boundary. Option B: an automated test under the app role shows (1) worker A sees 0 of worker B's rows in every tenant table, (2) `SET app.role='admin'` from the app role does **not** elevate, (3) a pooled connection reused after a request carries no identity, and (4) the full integration suite passes under the app role.
+- **Effort.** A: S · B: XL
+- **Validation.** Option B needs the tenant-role test from AUDIT_REPORT §6, turned into a committed test.
+
+### P0-4 Separate stage deadlines from clearance validity (F-03)
+- **Description.**
+  - Add `journey_steps.due_at` (the worker-editable target date) and keep `expires_at` for validity only.
+  - Workers may set `due_at`. `expires_at` for medical and police clearances is derived from `completed_at` plus the rule, or from a document-backed date that is capped at the rule maximum. Workers may not set it in the future beyond that cap.
+  - Admin overrides must give a reason and are audited.
+  - Add overdue detection: a pending step past its `due_at` produces an `OVERDUE` alert to the worker and nominee, without rolling back.
+  - Fix the comment at `journeyEngine.js:137-138`. Rewrite `journeyEngine.test.js:90, 102` so they assert the **rejection** of a validity extension.
+  - Change the UI label and the PATCH payload to `dueAt`, and save on blur or with a button instead of on every change.
+- **Reason.** The A07 guarantee and the payment freeze can currently be defeated.
+- **Files.** `server/services/journeyEngine.js`, `server/routes/journeys.js`, `server/db/safety.sql` (additive column), `client/src/components/journey/JourneyStepper.jsx`, `client/src/pages/JourneyPage.jsx`, i18n, tests.
+- **Dependencies.** P0-1.
+- **Acceptance criteria.** Every row of the probe table in AUDIT_REPORT §5 C now returns 400 or 409, or keeps the rule-derived expiry. An overdue pending step creates exactly one alert. Existing rollback tests still pass.
+- **Effort.** M
+- **Validation.** Unit tests for each bypass vector. An integration test of overdue detection, including through the sweep.
+
+### P0-5 Remove the agency narrative leak and the evidence UI regression (F-04, F-06)
+- **Description.** Until a moderated right-of-reply design exists, either remove `agency` from `risk.js`, or limit its `GET /` to **corroborated** groups returned as aggregates only: agency, corridor, visa, pattern and count, with no narrative and no dates. Restore attachments for workers and admins in `RiskPage.jsx:125` by overriding only for `agency`. Give the agency view its own description text.
+- **Reason.** Retaliation and defamation risk; admins currently can't review evidence.
+- **Files.** `server/routes/risk.js`, `client/src/pages/RiskPage.jsx`, `client/src/i18n/safety.js`
+- **Dependencies.** None.
+- **Acceptance criteria.** A verified agency never receives the text or exact timestamp of any pending or dismissed report. A worker sees and can withdraw their own files. An admin can download evidence from the UI before corroborating.
+- **Effort.** S–M
+- **Validation.** Integration tests for agency scoping. A manual UI check of all three roles.
+
+### P0-6 Make the PostgreSQL suite mandatory
+- **Description.** Add a CI workflow (GitHub Actions with a `postgres` service) that sets `SAFETY_TEST_DATABASE_URL` and fails if any test is **skipped**. Add an upgrade test that loads the production-shaped schema (`git show 648749b:server/db/schema.sql`) before applying the new migration.
+- **Reason.** The skipped suite hid F-01.
+- **Files.** `.github/workflows/test.yml` (new), `server/test/*`
+- **Dependencies.** P0-1.
+- **Acceptance criteria.** CI fails on a deliberately broken migration and passes on `main`.
+- **Effort.** M
+- **Validation.** Push a branch and observe CI. **Pushing requires your approval.**
+
+### P0-7 Safe deployment runbook
+- **Description.** Back up the production database. Restore the backup to a staging Supabase project. Apply the fixed migration there. Deploy the API to a staging Render service with `CLIENT_ORIGINS`, `TRUST_PROXY_HOPS`, `DEMO_MODE=false` and a new `JWT_SECRET`. Run README §Migrate step 4. Only then apply the same steps to production, in this order: migration → API → client.
+- **Reason.** The new API breaks journeys if the tables are missing, and the strict CORS breaks the frontend if `CLIENT_ORIGINS` is unset.
+- **Files.** README (runbook), environment configuration.
+- **Dependencies.** P0-1 to P0-6.
+- **Acceptance criteria.** The staging smoke checklist passes, and there is a written rollback: restore the backup and redeploy `648749b`.
+- **Effort.** M
+- **Validation.** Recorded staging run.
+
+---
+
+## P1 — Missing core requirements, broken workflows, serious bugs
+
+| ID | Task | Reason | Files | Depends | Acceptance criteria | Effort | Validation |
+|---|---|---|---|---|---|---|---|
+| P1-1 | Agency onboarding: an admin API and UI to create, verify and revoke `agency_accounts`, with a recorded representation proof (licence document and contact verification), audit events, and a dispute or correction request type | Proposal §4 role; currently direct SQL only | `server/routes/admin.js`, `server/db/safety.sql`, `client/src/pages/AdminPage.jsx` | P0-5 | Mapping lifecycle is audited; unverified accounts get 401 | L | Integration test |
+| P1-2 | Caseworker notifications: a caseworker inbox (`GET /complaints/alerts`) of rollback alerts for open assigned cases only, with read state; skip resolved and rejected complaints; add an integration test | §3গ "notify caseworker"; currently a passive row, untested | `server/routes/journeys.js:142-166`, `server/routes/complaints.js`, `ComplaintsPage.jsx` | P0-1 | An alert appears once per transition; closed cases get none | M | Integration test of sweep → inbox |
+| P1-3 | Agency verification stage: block journey creation for `flagged` agencies (or require an explicit acknowledgement), and derive stage 1 from directory status instead of a worker click | Proposal §7.4; F-07 | `server/routes/journeys.js:248-305`, `server/services/journeyEngine.js` | — | A flagged agency cannot reach `passed` on stage 1 | S–M | Unit and integration tests |
+| P1-4 | Forensics: compare agency name against the registry licence; cross-check employer and job title; add the mismatch codes to the UI and i18n | §3ক example; F-10 | `server/services/forensicsEngine.js`, `AuditResultCard.jsx`, i18n | — | A receipt with a valid licence and the wrong name produces `AGENCY_NAME_MISMATCH` | M | Unit tests |
+| P1-5 | Honest labelling: rename "Fraud probability" to "Illustrative risk score (synthetic model)"; rename "RAG assistant" to "source-based assistant" in UI and docs; add the model caveat next to the gauge | Responsible AI; F-11 | `client/src/i18n/en.js:131`, `bn.js`, `README.md`, `HACKATHON_SUBMISSION.md` | — | No user-facing "probability" claim remains | S | Text search |
+| P1-6 | Rate-limit keys behind the proxy: confirm the `X-Forwarded-For` hop count on Render, set `TRUST_PROXY_HOPS`, and key login by account plus IP and registration by IP plus a captcha-free global ceiling | F-08 | `server/index.js`, `server/routes/auth.js`, Render environment | P0-7 | Two clients from different IPs don't share buckets | S | Staging test |
+| P1-7 | Documentation reconciliation: fix `README.md:97, 120`; update PROGRESS from this audit; write `HANDOVER.md`; credit Copilot; retarget `HACKATHON_SUBMISSION.md` to GenHacks after checking its rules | F-09 | README, PROGRESS, HACKATHON_SUBMISSION, HANDOVER (new) | P0 items | Docs match verified behaviour; no unverifiable test counts | S | Review |
+| P1-8 | Directory, aggregation and duplicate-document tests | M05 and M06 untested | `server/test/` | P0-6 | Search, filter, sort, `overchargeByCountry` and the duplicate 409 are covered | M | CI |
+| P1-9 | Deploy the December revision to staging and record a new demo video | M08: the live site is the November build | Environment, docs | P0-7 | The public demo matches the docs | M | Manual walkthrough |
+
+---
+
+## P2 — Reliability, integration testing, accessibility, maintainability
+
+| ID | Task | Files | Acceptance criteria | Effort |
+|---|---|---|---|---|
+| P2-1 | Browser end-to-end tests (Playwright) of the five-step proposal demo, including the cross-user 403, in English and Bangla, at 390 px and desktop | `client/` (new e2e) | Runs in CI against the staging API | L |
+| P2-2 | Accessibility pass with axe: colour contrast in both themes, focus order on the stepper, labelled date input, error announcements | `client/src/**` | No serious axe violations on any page | M |
+| P2-3 | Revalidate worker and nominee tokens against the database (or keep a short-lived denylist); add server-side logout | `server/middleware/auth.js` | A deleted or demoted user gets 401 on the next request | S |
+| P2-4 | Move the sweep to a dedicated scheduler (Render cron or Supabase `pg_cron`) so it runs while the web instance sleeps | `server/index.js`, deployment config | Expiry rollback happens with the web process stopped | M |
+| P2-5 | Evidence hardening: malware scanning (e.g. ClamAV sidecar), a retention policy with a scheduled purge, and object storage instead of `bytea` | `server/services/safetyRecords.js`, schema | Infected test file rejected; purge job tested | L |
+| P2-6 | Make the audit log append-only in the database: revoke UPDATE and DELETE from the app role and add a trigger that rejects modification | `server/db/safety.sql` | UPDATE on `audit_logs` fails under the app role | S |
+| P2-7 | Unify error helpers and authorization style (a single `requestError`; express the agency scope in the shared `scope` SQL) | `server/routes/*`, `server/services/safetyRecords.js` | One helper; no duplicated scope queries | M |
+| P2-8 | Remove write side effects from GET routes; read-time evaluation becomes view-only and the sweep or PATCH persists | `server/routes/journeys.js:76-80, 307-340` | A GET never inserts audit rows | M |
+| P2-9 | Replace the read lock in `GET /complaints/:tracking` with a plain `SELECT` | `server/routes/complaints.js:106-107` | Concurrent reads don't block | S |
+| P2-10 | Introduce migration versioning (a `schema_migrations` table and numbered files); remove `migrateMysql.js` and `mysql2` once the MySQL import is retired | `server/db/` | Applied migrations are recorded and replayable | M |
+| P2-11 | Fix lint warnings (purity in `JourneyStepper.jsx:45`; set-state-in-effect) | `client/src/**` | 0 lint warnings | S |
+| P2-12 | Move `shadcn` to `devDependencies` and update `cross-spawn` and `minimatch` | `client/package.json` | `npm audit --omit=dev` is clean | S |
+
+## P3 — Optional enhancements and optimisation
+
+| ID | Task | Effort |
+|---|---|---|
+| P3-1 | Out-of-app notifications (email or SMS) for nominee and caseworker alerts, with opt-in | L |
+| P3-2 | Show agency-corridor accreditation in pathways once a source exists; otherwise label the agency card "Directory-verified, corridor not checked" | S |
+| P3-3 | Use the salary floor consistently in pathway feasibility, or show the range explicitly | S |
+| P3-4 | Cache `reviewedSignals` (materialised view refreshed on review) | M |
+| P3-5 | Semantic retrieval for the assistant over a cited government corpus, keeping numeric answers template-rendered (a GovSync prerequisite) | XL |
+| P3-6 | Populate or remove `agencies.risk_score` and its sort option | S |
+| P3-7 | Allow several job categories per country (drop the `country_code` uniqueness and key by corridor ID) | M |
+| P3-8 | User data export and account deletion (M02 full CRUD; privacy) | M |
+
+---
+
+## Suggested sequence
+
+1. **Today:** P0-2 (production exposure).
+2. **Next:** P0-1 → P0-3 (Option A) → P0-5 → P0-4 → P0-6.
+3. **Then:** P1-7, P1-3, P1-2, P1-4, P1-5 → P0-7 (staging deployment) → P1-9 (deploy and record the demo).
+4. **After that:** P1-1, P1-6, P1-8, then P2 by risk, then P3.
+
+Awaiting approval before any implementation.
