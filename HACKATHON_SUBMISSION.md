@@ -1,71 +1,105 @@
 # ProbashiShield · Check the offer. Protect the journey. Keep the evidence.
 
+Submission draft for **GenHacks Open** on Devpost. Each section below matches a Devpost project field and can be pasted as is. Items marked **Check** depend on GenHacks Open's rules, which this draft could not read automatically. Confirm them on the event's Rules page before you submit.
+
+## Links
+
+| | |
+|---|---|
+| Live app | https://probashi-shield-two.vercel.app/ |
+| API health | https://probashi-shield.onrender.com/api/health |
+| Source code | https://github.com/urmee111/probashi-shield |
+| Video | Record a walkthrough of the current build (script below) and add the link here. |
+
+## Try it
+
+The live app runs the current build against a migrated, verified production database (December 10, 2026).
+
+- **One-click demo:** with demo mode on, the login page offers synthetic accounts. Rahim and Karim are workers and Fatema is a family nominee. They share the published password `Password123!` and hold only synthetic data.
+- **Your own account:** **Register** always creates a worker account. The role is set on the server.
+- **Staff views (admin, caseworker, agency):** these are not public. Give judges a private account through Devpost's testing-instructions field if the event provides one. Otherwise show the staff views in the video. **Check** whether judges must be able to sign in as staff.
+
 ## Short pitch
 
-ProbashiShield helps Bangladeshi migrant workers spot inconsistencies in a recruitment offer, check recorded fees, and act before handing over money. Workers can record a concern, see reviewed community evidence, protect a simulated payment when a clearance lapses, and track a complaint they can take to the relevant authority.
+ProbashiShield helps Bangladeshi migrant workers spot inconsistencies in a recruitment offer, check recorded fees, and act before handing over money. Workers can follow their migration step by step, protect simulated payments when a clearance lapses, let a family member follow along by consent, and file a complaint they can track.
 
 ## Inspiration
 
-Recruitment information can arrive in fragments. An offer letter names one agency, a receipt names another, and the worker has to decide whether to pay before those claims are reconciled. We wanted the worker to see which claim needs checking and have a place to keep the evidence without giving up control of who sees it.
+Recruitment information can arrive in fragments. An offer letter names one agency, a receipt names another, and the worker has to decide whether to pay before those claims are reconciled. Investigators have reported fees of up to five times the approved Malaysia cost, and many complaints take months to resolve. We wanted the worker to see which claim needs checking, and to keep the evidence without giving up control of who sees it.
 
 ## What it does
 
-- Compares a worker’s confirmed offer, receipt and contract against documented rules and the app’s agency directory.
-- Lets workers raise a concern privately. Reviewers group reports by agency, destination, visa category and pattern, and corroborated evidence can appear alongside a directory listing.
-- Finds feasible pathways under the worker’s fee, salary and risk constraints and explains which combination failed when there is a conflict.
-- Tracks a seven-stage journey. Agency verification comes from the directory, not from the worker. Dependent stages reopen when a clearance lapses, affected simulated payments lose their approval, and the consenting family member and the caseworker on the worker's open complaint are alerted in the app.
-- Lets a worker grant and revoke read-only access for one journey and file a complaint directly or from the document audit.
+- **Document forensics.** Reads the employer, agency licence, salary, fee, destination and job title from a photo (Gemini, after the worker agrees) or from manual entry. The worker confirms every extracted field. Versioned rules then compare the documents with each other and with the agency directory: licence holder against agency name, employer, job title, salary range and missing salary clause. Unclear images are never guessed.
+- **Cost fairness and pathways.** Rates the fee against the corridor cap as Green, Amber or Red, and shows the rule, its source and its effective date. Finds legal pathways that meet the worker's country, salary and fee constraints. When none exists, it names the conflicting constraints and what to change.
+- **Journey orchestrator.** Seven stages, from agency verification to flight, each with a target date and status. A stage starts only with a registry-verified agency. If a clearance lapses after later stages passed, the dependent stages reopen, flight readiness is withdrawn and the next payment milestone is blocked. The worker, the consenting family member and the assigned caseworker are alerted in the app.
+- **Agency risk ledger.** Workers report patterns by agency, destination, visa category and concern. Administrators review each report, and every decision is audited. Agencies see only reviewed, aggregate indicators, never the reporters or their narratives. Nobody is labelled a fraud.
+- **Complaints.** Filed directly or from an audit, with a tracking ID, evidence uploads, caseworker assignment and a timeline.
+- **Five roles:** worker, family nominee (read-only, by the worker's invitation), caseworker, agency representative (admin-approved) and administrator. A worker sees only their own records, and attempts to open someone else's are refused and logged.
 
 ## How we built it
 
-React, Vite and Tailwind provide the Bangla and English web UI. Express and PostgreSQL provide authentication, role and ownership checks, transactional workflows and audit events. Gemini optionally reads document fields. Workers confirm each extraction before the rule engine uses it. The assistant returns source-based explanations in Bangla, Banglish and English. Vercel, Render and Supabase are the original hosting stack.
+React, Vite and Tailwind provide a mobile-first web app in Bangla and English, with light and dark themes. Express and PostgreSQL (Supabase) provide authentication, role and ownership checks on every request, transactional workflows, and an append-only audit log. Gemini only reads documents. Deterministic, testable rules make every decision. A source-based assistant answers in Bangla, Banglish and English. Hosting is Vercel (client), Render (API) and Supabase (database).
 
 ## Challenges we faced
 
-We had to make agency concerns visible without exposing the person who reported them or letting one allegation change the directory. We also had to keep consent and simulated approvals consistent when a clearance expires or a worker revokes access between requests. We use a separate moderation record, a small shared data projection and a locked journey transaction for eligibility decisions.
+- Making agency concerns visible without exposing who reported them, and without letting one allegation change the directory.
+- Keeping consent, payments and flight readiness consistent when a clearance expires or a worker revokes access between two requests.
+- Separating a worker's target dates from the validity of a clearance, so a worker cannot extend a clearance by editing a date.
+- An independent audit found that our first row-level-security policies gave no real protection. We removed them rather than claim them; isolation is enforced and tested in the API.
 
 ## Accomplishments
 
-A worker can go from a synthetic suspicious offer to a reviewable complaint while preserving a chronological account of what happened. The application can show reviewer-confirmed patterns without publishing reporter identities. Family members can accept and lose access through a workflow the worker controls. The scheduled expiry sweep can block an affected approval even when the worker is offline.
+- One worker can go from a synthetic suspicious offer to a tracked complaint, keeping a chronological record throughout.
+- A clearance lapse reopens the right stages and blocks the right payment, even when the worker is offline.
+- Tested end to end: 86 server tests on PostgreSQL, a browser test of the full 14-step demo on desktop in English and on mobile in Bangla, automated accessibility checks with no violations, and green CI.
+- The production database was migrated with backups, a staging rehearsal and a dry run, and no existing record changed.
 
 ## What we learned
 
-The safest thing a system can say may be that the available evidence is incomplete. Two documents that name different destinations need a worker to reconcile them before a fee rule can help. We learned to present report review, directory status, model scores and official citations in ways a reviewer can verify individually.
+The safest thing a system can say may be that the evidence is incomplete. Two documents naming different destinations need the worker to reconcile them before a fee rule can help. Security claims have to be tested: a protection that looks right in code can do nothing in production.
 
 ## What's next
 
-Work with migrant worker organizations to test the interface, verify current corridor data, design retention and escalation workflows, and measure where workers can act earlier. Add a reviewed source of agency-to-corridor accreditation, a verified agency portal and jurisdiction-specific referral options as partnerships become available.
+- Test the interface with migrant worker organisations.
+- Verify corridor fee caps against official sources.
+- Add email or SMS alerts and a retention policy for evidence.
+- Add a reviewed source of agency-to-corridor accreditation.
+- Connect to government systems (BMET) once partnerships allow; the API already has seams for this.
 
-## Safety benefit and responsible design
+## Built with
 
-**Example outcome.** In a synthetic Malaysia case, an offer and receipt name different licences, and the quoted `450,000 BDT` exceeds the recorded historical cap. The worker can document the discrepancy and create a tracked complaint with the audit findings. If medical clearance later expires, the affected simulated payment is blocked and the worker can see which requirement must be completed.
+`react` `vite` `tailwindcss` `node.js` `express` `postgresql` `supabase` `gemini` `playwright` `vercel` `render`
 
-**Limitations.** The fee dataset mixes historical and synthetic records, and predictions are based on synthetic examples. Complaints remain in the app until the worker takes the summary to an authority. Payment approval is a simulation. Forensics uses redacted synthetic files in the demo. The verified helpline and directions to BMET are in the [README](README.md#data-sources-and-limits).
+## Responsible design and limits
+
+- **Synthetic data only in the demo.** No real passports or documents are used.
+- **Fee caps are sample data.** The caps and salary ranges are historical or synthetic sample values, each shown with its source and date. They are not verified official figures.
+- **The directory is a seeded demonstration dataset.** It has no live BMET connection.
+- **The risk score is illustrative.** It comes from a model trained on synthetic cases, and the app labels it that way. It is not a probability.
+- **Payments are simulated.** Alerts appear in the app only; there is no email or SMS.
+- **Row-level security is not provided.** Access control is server-side and covered by tests.
+- **A helper, not a replacement.** ProbashiShield supports the worker's own decision and does not replace official verification. The BMET contacts and the helpline are in the [README](README.md#data-sources-and-limits).
 
 ## Suggested screenshots
 
-1. A Bangla mobile document audit with the conflicting licence, recorded fee comparison and “Start a complaint” action.
-2. A reviewer’s evidence queue beside a public directory entry showing a corroborated community indicator.
-3. The journey screen with Medical expired, a blocked simulated payment and a separate earlier eligible or approved stage.
-4. The trusted person’s limited view and the worker’s revoke control. Hide invitation codes, passwords and email addresses.
-5. The complaint timeline with tracking ID and summary download controls using a synthetic complaint.
+1. Bangla mobile document audit with the licence mismatch, the fee comparison and "Start a complaint".
+2. Journey screen with Medical expired, dependent stages reopened and a blocked payment.
+3. The family nominee's read-only view and the worker's revoke control.
+4. Reviewer queue and the agency's aggregate-only view.
+5. Complaint timeline with a tracking ID. Hide invitation codes, emails and passwords in every screenshot.
 
-## Three-minute demo
-
-Before recording, set up the [isolated synthetic demo](README.md#run-locally). Create private admin and caseworker accounts. Prepare two redacted reports on Demo Padma for Malaysia with the same visa category and concern, distinct test attachments and one review already recorded. Start a worker journey and pass Agency Verification and Medical. Set up a planned Medical milestone and an accepted invitation for Fatema using a separate browser session.
+## Three-minute demo script
 
 | Time | Show |
-| --- | --- |
-| 0:00–0:40 | Sign in as Rahim. Load the synthetic Malaysia documents and run the audit. Show the licence discrepancy and historical fee source. |
-| 0:40–1:10 | Show how the directory indicates reviewed evidence after the moderator corroborates the second matching report. Open Pathways and show the same indicator on that agency’s Malaysia route. |
-| 1:10–1:55 | Show the Medical payment milestone and simulate expiry. The milestone blocks. Revalidate Medical and show that approval is eligible again. Refresh Fatema’s view, then revoke access and show the journey disappear. |
-| 1:55–2:40 | Start a complaint from the audit and capture its tracking ID. In the staff view, assign it and request more information. Return to the worker’s timeline, reply and download the summary. |
-| 2:40–3:00 | Switch to Bangla. Close with what the worker can do earlier and the limits of simulated payments and historical fee data. |
+|---|---|
+| 0:00–0:35 | Sign in as Rahim. Load the synthetic Malaysia documents and run the audit: the fee is many times the cap, the licence does not match the agency, and the contract has no salary clause. |
+| 0:35–1:05 | Open Pathways with Rahim's constraints. Show a ranked legal option, then an impossible combination and the explanation of what conflicts. |
+| 1:05–1:50 | Start a journey with a verified agency, pass Medical and add a payment milestone. Simulate Medical expiring: the stages reopen and the payment is blocked. Show Fatema's alert in a second window. |
+| 1:50–2:30 | File a complaint and keep the tracking ID. In the staff view, assign a caseworker and show their alert and the evidence. |
+| 2:30–3:00 | As Karim, try to open Rahim's journey: refused. Switch to Bangla. Close with the limits: synthetic data, simulated payments, sample fee caps. |
 
-## Devpost draft, credits and timing
+## Credits and timeline
 
-The [source repository](https://github.com/urmee111/probashi-shield), [setup instructions](README.md#run-locally) and [implementation record](PROGRESS.md) document the project. The public hosting links currently point to the November revision, which still exposes a published demo administrator login. Close it with [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) Part 1 before sharing any hosted link. Use a staging link or a recorded walkthrough of the locally verified December revision when the organizer permits. Add the actual contributor names and screenshots to the Devpost form. The prior demo video shows the November build. [Historical walkthrough](https://www.youtube.com/watch?v=qk1U-5-u_j8)
+The original author designed and built ProbashiShield. AI assistants helped under the author's direction: OpenAI Codex with the December follow-up, GitHub Copilot with draft safety changes, and Claude Code (Anthropic) with the independent audit, remediation, testing and production migration. Open-source credits and data sources are in the [README](README.md).
 
-Credit the original project author, React and its UI ecosystem, Node and Express dependencies, Postgres, and Gemini for opt-in extraction. AI assistants helped under the author's direction: OpenAI Codex with the December follow-up, GitHub Copilot with draft safety changes, and Claude Code (Anthropic) with the independent audit and remediation. Source and data credits are in the [README](README.md).
-
-The baseline commits date from November 23–27 and the follow-up commits date from December 10 in Dhaka. Devpost’s schedule shows December 10 at 4:00 a.m. Dhaka time as the submission cutoff. The rules prose separately gives a November 22 Eastern build-window end. This draft discloses those dates without claiming either development period as event-window work. Confirm eligibility with the organizer before presenting it as a competing entry. [Devpost schedule](https://safespace-hacks.devpost.com/details/dates) · [Rules](https://safespace-hacks.devpost.com/rules)
+**Timeline.** Development started on November 23, 2026, and the current build dates from December 10, 2026. Both fall within the GenHacks Open submission period (November 1 – December 26, 2026).

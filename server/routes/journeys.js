@@ -229,7 +229,7 @@ function syncJourney(journeyId, actorId, trigger = 'auto_evaluation', now = new 
   });
 }
 
-// Scheduled sweep (A07 event source): finds journeys where a passed clearance has lapsed (by its recorded date or,
+// Scheduled sweep (rollback event source): finds journeys where a passed clearance has lapsed (by its recorded date or,
 // without an administrator override, by its validity rule) or an open stage has passed its target date without a
 // reminder, and runs the same locked evaluation a read would, so the payment freeze, the overdue reminder and
 // the nominee alert happen even if nobody opens the app.

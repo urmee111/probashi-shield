@@ -165,7 +165,7 @@
     letter-spacing: -0.01em;
     }
 }
-/* ProbashiShield: A07 frozen-payment and blocked-step pulse */
+/* ProbashiShield: frozen-payment and blocked-step pulse */
 @keyframes ps-pulse {
     0%, 100% { box-shadow: 0 0 0 0 rgb(154 58 48 / 0.5); }
     50% { box-shadow: 0 0 0 10px rgb(220 38 38 / 0); }

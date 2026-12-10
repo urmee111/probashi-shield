@@ -30,7 +30,7 @@ export const DEMO_PASSWORD = 'Password123!';
 export const DEMO_ACCOUNTS = import.meta.env.VITE_DEMO_MODE === 'true' ? [
   {
     email: 'rahim@demo.com', name: 'Rahim Mia', role: 'worker', key: 'worker', label: 'Worker',
-    blurb: 'Owns the Malaysia scam demo case and journey #1. Upload documents, run audits, and trigger the A07 rollback.',
+    blurb: 'Owns the Malaysia scam demo case and journey #1. Upload documents, run audits, and trigger the clearance rollback.',
   },
   {
     email: 'karim@demo.com', name: 'Karim Uddin', role: 'worker', key: 'worker2', label: 'Second worker',
