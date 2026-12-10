@@ -197,7 +197,7 @@ WHERE tgrelid = 'probashi_shield.audit_logs'::regclass AND NOT tgisinternal;    
 SELECT file, sha256, last_applied_at FROM probashi_shield.schema_migrations;               -- record these hashes
 ```
 
-Compare the recorded hashes with `sha256sum server/db/schema.sql server/db/safety.sql` on the deployed commit. If they match, the database has that commit's schema.
+Compare the recorded hashes with `git show <commit>:server/db/schema.sql | sha256sum` and the same for `safety.sql`, where `<commit>` is the deployed commit. Hashes use Git's LF line endings. If they match, the database has that commit's schema.
 
 ### 2.5 Staging API (Render)
 

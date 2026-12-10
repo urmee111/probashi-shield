@@ -66,7 +66,7 @@ test('migrations install fresh, upgrade the November production schema, and are 
     const { rows: history } = await fresh.query(
       'SELECT file, sha256, first_applied_at < last_applied_at AS rerun FROM probashi_shield.schema_migrations ORDER BY file');
     const expected = await Promise.all(['safety.sql', 'schema.sql'].map(async file => ({
-      file, sha256: createHash('sha256').update(await readFile(path.join(__dirname, '..', 'db', file), 'utf8')).digest('hex'), rerun: true,
+      file, sha256: createHash('sha256').update((await readFile(path.join(__dirname, '..', 'db', file), 'utf8')).replace(/\r\n/g, '\n')).digest('hex'), rerun: true,
     })));
     assert.deepEqual(history, expected);
   });
