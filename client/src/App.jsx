@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from '@/i18n';
 import { ThemeProvider } from '@/theme';
 import AppNavbar from '@/components/AppNavbar';
 import RagChatbot from '@/components/RagChatbot';
+import ServerWakeNotice from '@/components/ServerWakeNotice';
 import { Spinner } from '@/components/shared';
 import { Toaster } from '@/components/ui/sonner';
 import LoginPage from '@/pages/LoginPage';
@@ -68,6 +69,7 @@ export default function App() {
     <I18nProvider>
       {/* The router wraps auth so login and logout can reset the URL. */}
       <BrowserRouter>
+        <ServerWakeNotice />
         <AuthProvider>
           <Shell />
           <Toaster position="bottom-left" richColors closeButton visibleToasts={2} />
