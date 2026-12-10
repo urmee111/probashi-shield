@@ -15,6 +15,13 @@ const fallbackStyle = { icon: AlertTriangle, className: 'bg-muted text-foregroun
 
 function describeMismatch(mismatch, t) {
   const title = t(`mismatch.${mismatch.code}`, {}, mismatch.code);
+  if (mismatch.registryName) {
+    return [title, t('mismatch.agencyName', { document: mismatch.claims[0].value, license: mismatch.license, registry: mismatch.registryName })];
+  }
+  if (mismatch.range) {
+    return [title, t('mismatch.salaryRange', { offered: mismatch.claims.map(claim => claim.value).join(', '),
+      min: formatBdt(mismatch.range.min), max: formatBdt(mismatch.range.max) })];
+  }
   if (mismatch.claims) return [title, mismatch.claims.map(claim => claim.value).join(' vs ')];
   if (mismatch.documentIds) return [title, t('mismatch.document', { ids: mismatch.documentIds.join(', ') })];
   return [title, ''];
@@ -132,12 +139,14 @@ export default function AuditResultCard({ report }) {
               <h4 className="mb-2 text-sm font-semibold">{t('audit.discrepancies', { count: mismatches.length })}</h4>
               {mismatches.length ? (
                 <ul className="space-y-2">
-                  {mismatches.map(mismatch => {
+                  {mismatches.map((mismatch, index) => {
                     const [title, detail] = describeMismatch(mismatch, t);
+                    const review = mismatch.severity === 'review';
                     return (
-                      <li key={mismatch.code} className="rounded-md border-l-2 border-brick bg-brick/6 px-3 py-1.5 text-sm">
+                      <li key={`${mismatch.code}-${index}`} className={cn('rounded-md border-l-2 px-3 py-1.5 text-sm', review ? 'border-gold bg-gold/8' : 'border-brick bg-brick/6')}>
                         <p className="font-medium">{title}</p>
                         {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+                        {review && <p className="text-xs text-amber-fg">{t('mismatch.review')}</p>}
                       </li>
                     );
                   })}
