@@ -8,7 +8,7 @@ ProbashiShield helps Bangladeshi migrant workers review recruitment documents, c
 - **Trusted people** can accept a private invitation to see the destination and stage progress of the selected journey.
 - **Reviewers and caseworkers** can moderate reports, manage assigned complaints and give workers a visible next step.
 
-[Gap analysis and Bangla proposal reconciliation](PROGRESS.md) · [SafeSpace Hacks draft and demo script](HACKATHON_SUBMISSION.md) · [Repository proposal summary](PROPOSAL.md)
+**[Live app](https://probashi-shield-two.vercel.app/)** · [GenHacks Open submission and demo script](HACKATHON_SUBMISSION.md) · [Deployment and operations runbook](DEPLOYMENT_RUNBOOK.md)
 
 ## From offer to resolution
 
@@ -88,7 +88,7 @@ WHERE lower(email) = 'caseworker@example.test' AND role = 'worker';
 3. Set the Vercel root to `client`, framework to Vite, output to `dist` and `VITE_API_URL` to the Render URL followed by `/api`. The [SPA rewrite](client/vercel.json) allows direct visits to complaint and sharing URLs. Set both demo flags only for a separate synthetic environment. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 4. On staging verify sign-in, document audit, report review, case assignment, invitation revocation and an expiry rollback. Check that the hosted app's origin is allowed and an invited user only sees the shared projection. Rotate the signing secret if retiring the old deployment or known shared credentials. Keep recovery builds on the consent-enforcing API when reusing the same database.
 
-The [existing Vercel app](https://probashi-shield-two.vercel.app/) and [Render health endpoint](https://probashi-shield.onrender.com/api/health) responded on December 10, 2026. They serve the previously deployed revision. The changes documented here were verified locally. The live hosts and production database were left untouched.
+The [live app](https://probashi-shield-two.vercel.app/) and its [API health endpoint](https://probashi-shield.onrender.com/api/health) run the current `main`. The production database was migrated and verified on December 10, 2026 ([record](DEPLOYMENT_RUNBOOK.md#production-migration-record--december-10-2026)).
 
 ## Test results
 
@@ -100,7 +100,8 @@ The [existing Vercel app](https://probashi-shield-two.vercel.app/) and [Render h
 | Browser `npm run test:e2e` (Playwright, installed Chrome) | 2 passed: the 14-step proposal demo on desktop in English with the light theme, and on a Pixel 7 viewport in Bangla with the dark theme |
 | Accessibility (axe, WCAG 2 A/AA) during the browser run | No violations on any of the 11 scanned pages in either project (22 scans). The suite fails on any serious or critical violation. axe is automated: it does not replace a manual screen-reader or real-device check |
 | `npm audit` (client and server) | 0 vulnerabilities |
-| Hosted deployment | Existing web and health endpoints returned HTTP 200. New revision still requires a migration and staging rollout. |
+| Hosted deployment | Live app and API respond. Production database migrated with backups, a staging rehearsal and a dry run; existing records unchanged; 28 live workflow checks passed |
+| GitHub CI | Client, server (PostgreSQL) and browser jobs pass |
 
 For the complete run, create a disposable loopback PostgreSQL database called `probashi_shield_test` and set `SAFETY_TEST_DATABASE_URL` before `npm test` (server) or `npm run test:e2e` (client). Tests refuse any other host or database name; with `REQUIRE_DB_TESTS=true` a missing database fails instead of skipping. CI runs the same suites against a `postgres:16` service. The decision tests also cover unavailable Gemini credentials, a mismatched file signature, conflicting document destinations, exact fee boundaries and assistant retrieval failure.
 
@@ -108,7 +109,7 @@ For the complete run, create a disposable loopback PostgreSQL database called `p
 
 - Workers control access to their records. Sharing uses hashed, single-use codes with a two-day acceptance window. PostgreSQL row locks serialize invitations, revocation, case transitions, evidence limits and milestone approval. The legacy nominee field no longer grants access.
 - Caseworkers see assigned cases, and administrators moderate reports and assign cases. Reports have five submissions per account per day and one report for the same group per 24 hours. Evidence is delivered as an authenticated attachment with file type and size checks. Workers can remove their files. If corroborated report evidence is withdrawn, the report returns to review and any dependent community indicator is recalculated.
-- Any `@demo.com` account is refused administrator, caseworker and agency roles, and a privileged account using the published demo password cannot sign in. The previously deployed November build still has a public demo administrator until the owner completes [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) Part 1. Synthetic worker accounts and the manual expiry button require a demo API. The old reset utility requires two explicit flags and clears synthetic activity, so use it only in a disposable database.
+- Any `@demo.com` account is refused administrator, caseworker and agency roles, and a privileged account using the published demo password cannot sign in. Synthetic worker accounts and the manual expiry button require a demo API. The old reset utility requires two explicit flags and clears synthetic activity, so use it only in a disposable database.
 - Workers can check inconsistencies before paying, keep their evidence together and see who has access. These outcomes are shown in the demo. Impact on recruitment losses and complaint resolution time has yet to be measured.
 
 ## Data sources and limits
@@ -119,17 +120,17 @@ For the complete run, create a disposable loopback PostgreSQL database called `p
 - Retention of identity documents is a warning sign included in the ILO indicators. [ILO indicators of forced labour](https://www.ilo.org/publications/ilo-indicators-forced-labour-1)
 - Tenant isolation is enforced by the API: roles, record ownership, caseworker assignment, nominee consent and the agency scope are checked on every request, and every token is re-checked against the current account. The database has **no row-level security**. Policies added in an earlier draft were removed because the API connects as the table owner, which bypasses them. The API can run as a row-only `probashi_app` role (no schema changes; insert and read only on the append-only audit log). That limits what a compromised API could change, but it does not isolate one worker's rows from another's. Agency staff become representatives only after an administrator reviews and records how they were confirmed; that is a ProbashiShield decision, not a government verification. Remaining operational gaps include malware scanning, a retention policy for case and audit records, verified email delivery, and external complaint or payment integrations. Attachment samples and descriptions should have identifiers redacted. Public launch with sensitive evidence requires those operational controls and a privacy review.
 - The optimizer pairs eligible corridors with directory agencies. It has no verified agency-to-corridor accreditation feed. Case progress, nominee updates and alerts are in-app. The in-process sweep runs only while the API is awake; `npm run sweep` lets an external scheduler run it (a paid Render cron job, for example). Request rate limits are per instance, except for the database-backed report and complaint quotas.
-- Journey rollback updates reach workers and consenting nominees. The caseworker assigned to each of the worker's open complaints gets an inbox notification for each rollback and recovery. Workers set target dates for open stages; those are separate from clearance validity, which only the stage rules (or an audited administrator override) decide. All alerts are in-app; there is no email or SMS delivery. [Bangla proposal reconciliation](PROGRESS.md#reconciliation-with-the-bangla-proposal)
+- Journey rollback updates reach workers and consenting nominees. The caseworker assigned to each of the worker's open complaints gets an inbox notification for each rollback and recovery. Workers set target dates for open stages; those are separate from clearance validity, which only the stage rules (or an audited administrator override) decide. All alerts are in-app; there is no email or SMS delivery.
 
 The product starts with Bangladesh. A deployment for another sending country would need local authoritative rules, agency verification, language templates, currency support and the right complaint channels. The stage graph and scoped consent model can be reused after those changes.
 
 ## Development timeline and credits
 
 - **November 23–27, 2026** · The visible Git history records the original web app, document forensics, synthetic risk model, pathway optimizer, journey rollback, assistant, admin tools and deployment documentation.
-- **December 10, 2026 in Dhaka** · The follow-up adds the ledger, complaints, caseworker workflows, explicit consent, payment milestones and safety hardening. The official schedule shows a submission cutoff of December 10 at 4:00 a.m. Dhaka time. The rules text names a November 22 build-window end in Eastern Time. Both development periods are outside that written build window. Eligibility is subject to the organizer's interpretation. [Devpost schedule](https://safespace-hacks.devpost.com/details/dates) · [Rules](https://safespace-hacks.devpost.com/rules)
+- **December 10, 2026 in Dhaka** · The follow-up adds the ledger, complaints, caseworker workflows, explicit consent, payment milestones and safety hardening. It then added an independent security audit, remediation, an end-to-end browser test suite, CI and the production database migration.
 
 Credit to the original project author and the open-source dependencies declared in `client/package.json` and `server/package.json`. Gemini is used for opt-in document extraction. AI assistants contributed under the author's direction:
 
 - **OpenAI Codex** assisted with the December follow-up implementation, tests and submission draft (commits `fc76faf` to `caec092`).
 - **GitHub Copilot** drafted further safety changes: target dates, an agency view and RLS policies. They were preserved unreviewed in checkpoint `52bb76a`. The audit found several defects in them, which have since been fixed.
-- **Claude Code** (Anthropic) wrote the independent audit and the remediation on branch `fix/security-and-proposal-completion`. See [AUDIT_REPORT.md](AUDIT_REPORT.md), [FIX_PLAN.md](FIX_PLAN.md) and [HANDOVER.md](HANDOVER.md).
+- **Claude Code** (Anthropic) carried out the independent security audit, the remediation, the browser tests and CI, and the production database migration (merged in PR #6).

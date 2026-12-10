@@ -228,7 +228,7 @@ The API needs only to read and write rows. It runs no migrations at start-up. By
 
 **Tested:** the whole HTTP integration suite runs as `probashi_app` against local PostgreSQL, and `migration.integration.test.js` checks every refusal above. **Not yet tried:** Supabase's pooler with a custom role. Do steps 1–5 on staging before production.
 
-This is a privilege boundary for the application. It is not row-level security, and it does not isolate one tenant's rows from another's. Server-side authorization still does that (FIX_PLAN P0-3).
+This is a privilege boundary for the application. It is not row-level security, and it does not isolate one tenant's rows from another's. Server-side authorization still does that.
 
 ### 2.6 Staging client (Vercel)
 
@@ -330,5 +330,13 @@ One limit of the rollback: while the November API is live, it ignores the new co
    It must return exactly one row. If it returns none, check the email.
 3. Sign in again. The account now opens the admin pages.
 
-**Still to do on the live site:** see [HANDOVER.md](HANDOVER.md) §5.
+**Still to do on the live site**
+
+1. Rotate `JWT_SECRET` on Render (this signs everyone out once).
+2. Reset the Supabase database password, then update `DATABASE_URL` on Render and in the local `server/.env`.
+3. Set `TRUST_PROXY_HOPS=1` on Render, so sign-in limits see each visitor's own address.
+4. Create a permanent administrator (above).
+5. Keep the one-click demo for judges: set `DEMO_MODE=true` on Render and `VITE_DEMO_MODE=true` on Vercel, then redeploy Vercel. Only the worker and nominee demo accounts return; privileged `@demo.com` accounts stay blocked.
+6. Decide on a scheduler for `npm run sweep` (for example, a Render cron job, which is billed).
+7. Optional: try the `probashi_app` least-privilege role (§2.5a).
 
