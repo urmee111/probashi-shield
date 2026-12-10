@@ -85,10 +85,12 @@ function stateChanged(before, after) {
 }
 
 // Reads are lock-free; only a journey whose evaluation changes (expiry, rollback) takes the locked write path.
-async function currentState(before, actorId, now = new Date()) {
+// That write is the system's, like the scheduled sweep's (actor null): whoever happened to open the journey,
+// a nominee or an administrator, did not cause the lapse and is not recorded as its actor.
+async function currentState(before, now = new Date()) {
   const after = evaluateJourneyState(before.journey, before.steps, now);
   if (!stateChanged(before, after)) return { state: view(after), changed: false };
-  return { state: await syncJourney(before.journey.id, actorId, 'auto_evaluation', now), changed: true };
+  return { state: await syncJourney(before.journey.id, null, 'auto_evaluation', now), changed: true };
 }
 
 function view({ journey, steps, recoveryPlan }) {
@@ -375,7 +377,7 @@ router.get('/', requireRole('worker', 'admin'), async (req, res) => {
   }[req.user.role];
   const journeys = [];
   for (const before of await loadJourneys(...scope)) {
-    const { state } = await currentState(before, req.user.id);
+    const { state } = await currentState(before);
     if (state) journeys.push(state);
   }
   return res.json({ journeys });
@@ -397,7 +399,7 @@ router.get('/:id', ...journeyAccess, async (req, res) => {
     loadAlerts(req.params.id),
   ]);
   if (!before) return res.status(404).json({ error: 'Not Found' });
-  const { state, changed } = await currentState(before, req.user.id);
+  const { state, changed } = await currentState(before);
   if (!state) return res.status(404).json({ error: 'Not Found' });
   const alerts = changed ? await loadAlerts(req.params.id) : earlyAlerts;
   return res.json({ ...state, alerts });

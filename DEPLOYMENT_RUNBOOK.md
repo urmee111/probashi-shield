@@ -272,7 +272,7 @@ Use synthetic accounts.
 
 `server/test/rateLimit.test.js` covers the logic with one hop: separate buckets per address, the account-wide ceiling, the registration ceiling, and that a forged header is ignored without a trusted hop. It cannot confirm Render's real hop count; only the staging check can.
 
-**Sweep.** The sweep runs inside the web process. On a Render plan that sleeps when idle, expiry rollback waits until the next request wakes the service (FIX_PLAN P2-4).
+**Sweep.** The sweep runs inside the web process at start-up and then every `JOURNEY_SWEEP_INTERVAL_MS`. On a Render plan that sleeps when idle, lapses wait until the next request wakes the service. `npm run sweep` (from `server/`, with the API's `DATABASE_URL`) runs one sweep and exits; it is safe alongside the web service and exits 1 if a journey must be retried. To process lapses while the service sleeps, schedule it, for example as a Render cron job every 5 minutes (`npm ci` then `npm run sweep`). Cron jobs are billed separately from the web service; check Render's current pricing. Verified locally: one run processed 9 lapsed journeys and a second run found none.
 
 ### 2.9 Production
 

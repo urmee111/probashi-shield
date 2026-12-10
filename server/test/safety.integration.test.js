@@ -494,6 +494,15 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     const { data: recovered } = await call(worker, 'GET', payments, 200);
     assert.deepEqual(recovered.milestones.map(row => row.status), ['approved', 'eligible']);
     await call(worker, 'POST', secondApproval, 200);
+
+    // A lapse found while an administrator reads the journey is recorded as the system's, not the reader's.
+    await pool.query(`UPDATE probashi_shield.journey_steps SET expires_at = now() - interval '1 minute'
+      WHERE journey_id = $1 AND step_order = 2`, [id]);
+    assert.equal((await call(admin, 'GET', `/journeys/${id}`, 200)).data.journey.overall_status, 'blocked_recovery');
+    const { rows: rollbacks } = await pool.query(
+      `SELECT actor_id, details->>'trigger' AS trigger FROM probashi_shield.audit_logs
+       WHERE entity_type = 'journey' AND entity_id = $1 AND action = 'STEP_EXPIRED_ROLLBACK' ORDER BY id`, [id]);
+    assert.deepEqual(rollbacks.map(row => row.actor_id), [null, null]);
   });
 
   await t.test('target dates stay separate from clearance validity; overdue stages alert once without rollback', async () => {
