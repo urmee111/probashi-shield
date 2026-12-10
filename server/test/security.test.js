@@ -104,6 +104,12 @@ describe('authentication', () => {
     assert.equal((await call('GET', '/admin/overview', { token: tokenFor(users.admin, undefined, { email: 'admin@demo.com' }) })).status, 401);
     assert.equal((await call('GET', '/admin/overview', { token: tokenFor(users.admin, undefined, { id: 100 }) })).status, 401);
   });
+  test('worker and nominee tokens are revalidated: a changed role or a deleted account ends the session', async () => {
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim) })).status, 200, 'control: current claims');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { role: 'nominee' }) })).status, 401, 'stale role');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.fatema, undefined, { role: 'worker' }) })).status, 401, 'stale role');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor({ id: 77, email: 'gone@example.test', role: 'worker' }) })).status, 401, 'deleted account');
+  });
   test('missing, forged, tampered and unknown-role tokens are rejected with 401', async () => {
     assert.equal((await call('GET', '/journeys/1')).status, 401, 'no token');
     assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.admin, 'wrong-secret') })).status, 401, 'wrong signing secret');

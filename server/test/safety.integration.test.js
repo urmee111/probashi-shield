@@ -163,8 +163,8 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     const unverified = await user('agency-unverified', 'agency');
     const elsewhere = await user('agency-other', 'agency');
     await pool.query(
-      `INSERT INTO probashi_shield.agency_accounts (user_id, agency_id, verified, verified_at, verified_by)
-       VALUES ($1, $2, true, now(), $5), ($3, $2, false, NULL, NULL), ($4, $6, true, now(), $5)`,
+      `INSERT INTO probashi_shield.agency_accounts (user_id, agency_id, verified, verified_at, verified_by, status)
+       VALUES ($1, $2, true, now(), $5, 'approved'), ($3, $2, false, NULL, NULL, 'pending'), ($4, $6, true, now(), $5, 'approved')`,
       [representative.id, own.id, unverified.id, elsewhere.id, admin.id, agency.id]);
     await call(unverified, 'GET', '/risk', 401);
 
@@ -201,6 +201,73 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     const { data: queue } = await call(admin, 'GET', '/risk', 200);
     assert.deepEqual(queue.reports.find(report => report.id === first.id).attachments.map(String), [String(file.id)]);
     await call(admin, 'GET', `/risk/${first.id}/evidence/${file.id}`, 200);
+  });
+
+  await t.test('agency representation is requested, reviewed by an administrator, audited and revocable', async () => {
+    const { rows: [represented] } = await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Synthetic onboarding agency', $1, 'verified')
+       RETURNING id`, [`${fixture}-onboarding`]);
+    const applicant = await user('agency-applicant', 'worker');
+    const statement = 'I manage compliance for this agency and can show the licence.';
+    // Accounts with worker records cannot represent an agency; neither can an unknown agency or a short statement.
+    await call(worker, 'POST', '/agency-accounts/request', 409, { agencyId: represented.id, statement });
+    await call(applicant, 'POST', '/agency-accounts/request', 400, { agencyId: represented.id, statement: 'short' });
+    await call(applicant, 'POST', '/agency-accounts/request', 422, { agencyId: 999999999, statement });
+    await call(applicant, 'POST', '/agency-accounts/request', 201, { agencyId: represented.id, statement });
+    await call(applicant, 'POST', '/agency-accounts/request', 409, { agencyId: represented.id, statement });
+    assert.equal((await call(applicant, 'GET', '/agency-accounts/me', 200)).data.account.status, 'pending');
+    // A pending request grants nothing.
+    await call({ ...applicant, role: 'agency' }, 'GET', '/risk', 401);
+    await call(applicant, 'GET', '/agency-accounts', 403);
+    await call(caseworker, 'POST', `/agency-accounts/${applicant.id}/approve`, 403, { method: 'in_person', notes: 'Caseworker attempt.' });
+
+    // Administrators decide, with a recorded method, and never on their own account.
+    await call(admin, 'POST', `/agency-accounts/${applicant.id}/approve`, 400, { method: 'trust_me', notes: 'Looks fine to me.' });
+    await call(admin, 'POST', `/agency-accounts/${admin.id}/approve`, 403, { method: 'in_person', notes: 'Approving myself.' });
+    const { data: queue } = await call(admin, 'GET', '/agency-accounts', 200);
+    assert.equal(queue.accounts.find(row => row.user_id === applicant.id).statement, statement);
+    await call(admin, 'POST', `/agency-accounts/${applicant.id}/approve`, 200,
+      { method: 'licence_document', notes: 'Licence copy matches the directory; called the listed number.' });
+    const representative = { ...applicant, role: 'agency' };
+    // The applicant's worker session ends when the role changes, so it cannot create worker records afterwards.
+    await call(applicant, 'GET', '/agency-accounts/me', 401);
+    assert.equal((await pool.query('SELECT role FROM probashi_shield.users WHERE id = $1', [applicant.id])).rows[0].role, 'agency');
+    assert.equal((await call(representative, 'GET', '/risk', 200)).data.agency.name, 'Synthetic onboarding agency');
+    const { rows: decisions } = await pool.query(
+      `SELECT action, actor_id, details FROM probashi_shield.audit_logs WHERE target_user_id = $1 AND entity_type = 'agency' ORDER BY id`,
+      [applicant.id]);
+    assert.deepEqual(decisions.map(row => row.action), ['AGENCY_REPRESENTATION_REQUESTED', 'AGENCY_REPRESENTATION_APPROVED']);
+    assert.equal(decisions[1].actor_id, admin.id);
+    assert.equal(decisions[1].details.method, 'licence_document');
+
+    // Disputes and corrections: the agency's own messages and the administrator's reply, nothing more.
+    await call(representative, 'POST', '/agency-accounts/requests', 400, { kind: 'complaint', message: 'Please remove the reports.' });
+    const { data: filed } = await call(representative, 'POST', '/agency-accounts/requests', 201,
+      { kind: 'correction', message: 'Our licence number in the directory has a typo.' });
+    await call(worker, 'POST', '/agency-accounts/requests', 403, { kind: 'dispute', message: 'Worker trying to file.' });
+    await call(representative, 'PATCH', `/agency-accounts/requests/${filed.id}`, 403, { response: 'Self-answer.' });
+    await call(admin, 'PATCH', `/agency-accounts/requests/${filed.id}`, 200, { response: 'Checked and corrected.' });
+    await call(admin, 'PATCH', `/agency-accounts/requests/${filed.id}`, 404, { response: 'Second answer.' });
+    const { data: mine } = await call(representative, 'GET', '/agency-accounts/requests', 200);
+    assert.deepEqual(mine.requests.map(row => [row.kind, row.status, row.response]), [['correction', 'answered', 'Checked and corrected.']]);
+    // Another agency's representative sees none of it.
+    const outsider = await pool.query("SELECT user_id FROM probashi_shield.agency_accounts WHERE status = 'approved' AND user_id <> $1 LIMIT 1", [applicant.id]);
+    const { rows: [outsiderUser] } = await pool.query('SELECT id, email, role FROM probashi_shield.users WHERE id = $1', [outsider.rows[0].user_id]);
+    assert.deepEqual((await call(outsiderUser, 'GET', '/agency-accounts/requests', 200)).data.requests, []);
+    // Agencies never reach complaints or case data.
+    await call(representative, 'GET', '/complaints', 403);
+
+    // Revocation is immediate: the old agency token stops working and the account returns to a standard role.
+    await call(admin, 'POST', `/agency-accounts/${applicant.id}/revoke`, 400, { reason: 'no' });
+    await call(admin, 'POST', `/agency-accounts/${applicant.id}/revoke`, 200, { reason: 'Representative left the agency.' });
+    await call(representative, 'GET', '/risk', 401);
+    assert.equal((await call(applicant, 'GET', '/agency-accounts/me', 200)).data.account.status, 'revoked');
+    await call(applicant, 'POST', '/agency-accounts/request', 201, { agencyId: represented.id, statement });
+    await call(admin, 'POST', `/agency-accounts/${applicant.id}/reject`, 200, { reason: 'Could not reach the listed number.' });
+    await call(admin, 'POST', `/agency-accounts/${applicant.id}/revoke`, 409, { reason: 'Revoking a second time.' });
+    // The database itself keeps verified and status in step.
+    await assert.rejects(pool.query("UPDATE probashi_shield.agency_accounts SET verified = true WHERE user_id = $1", [applicant.id]),
+      { code: '23514' });
   });
 
   await t.test('audit-derived complaint, evidence, caseworker scopes and worker progress', async () => {

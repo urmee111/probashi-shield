@@ -12,6 +12,7 @@ const assistantRoutes = require('./routes/assistant');
 const riskRoutes = require('./routes/risk');
 const complaintRoutes = require('./routes/complaints');
 const sharingRoutes = require('./routes/sharing');
+const agencyAccountRoutes = require('./routes/agencyAccounts');
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use('/api/assistant', assistantRoutes);
 app.use('/api/risk', riskRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/sharing', sharingRoutes);
+app.use('/api/agency-accounts', agencyAccountRoutes);
 app.use(['/api/directory', '/api'], directoryRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: 'Not Found' }));

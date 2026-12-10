@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
 import { useI18n } from '@/i18n';
 import { initials } from '@/components/AppNavbar';
+import { RepresentationRequest } from '@/components/AgencyRepresentation';
 import { Field, PageHeader, RoleBadge, SwitchRow } from '@/components/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -132,6 +133,8 @@ export default function ProfilePage() {
             </form>
           </CardContent>
         </Card>
+
+        {['worker', 'agency'].includes(user.role) && <RepresentationRequest />}
       </div>
     </>
   );

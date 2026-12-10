@@ -102,6 +102,49 @@ CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
     UNIQUE (agency_id, user_id)
 );
 
+-- Agency representation workflow. A person asks to represent a registry agency from an account with no worker
+-- records; an administrator approves (recording how representation was verified), rejects or later revokes.
+-- verified stays the flag the API checks, and always equals status = 'approved'. This is ProbashiShield's own
+-- review of who speaks for an agency, not a government verification of the agency.
+ALTER TABLE probashi_shield.agency_accounts
+    ADD COLUMN IF NOT EXISTS status TEXT,
+    ADD COLUMN IF NOT EXISTS statement TEXT,
+    ADD COLUMN IF NOT EXISTS representation_method TEXT,
+    ADD COLUMN IF NOT EXISTS representation_notes TEXT,
+    ADD COLUMN IF NOT EXISTS decision_reason TEXT,
+    ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
+UPDATE probashi_shield.agency_accounts SET status = CASE WHEN verified THEN 'approved' ELSE 'pending' END WHERE status IS NULL;
+ALTER TABLE probashi_shield.agency_accounts ALTER COLUMN status SET DEFAULT 'pending', ALTER COLUMN status SET NOT NULL;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'probashi_shield.agency_accounts'::regclass
+                   AND conname = 'ck_agency_accounts_status') THEN
+        ALTER TABLE probashi_shield.agency_accounts
+            ADD CONSTRAINT ck_agency_accounts_status
+                CHECK (status IN ('pending', 'approved', 'rejected', 'revoked') AND verified = (status = 'approved')),
+            ADD CONSTRAINT ck_agency_accounts_method
+                CHECK (representation_method IS NULL
+                       OR representation_method IN ('licence_document', 'registered_phone', 'registered_email', 'in_person'));
+    END IF;
+END;
+$$;
+
+-- Dispute and correction requests from a verified agency to the administrators. They carry only the agency's
+-- own message and the administrator's reply; no report, reporter, evidence or complaint is linked.
+CREATE TABLE IF NOT EXISTS probashi_shield.agency_requests (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    agency_id BIGINT NOT NULL REFERENCES probashi_shield.agencies (id) ON DELETE CASCADE,
+    requested_by BIGINT REFERENCES probashi_shield.users (id) ON DELETE SET NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('dispute', 'correction')),
+    message TEXT NOT NULL CHECK (char_length(message) BETWEEN 10 AND 2000),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'answered')),
+    response TEXT CHECK (response IS NULL OR char_length(response) BETWEEN 5 AND 2000),
+    responded_by BIGINT REFERENCES probashi_shield.users (id) ON DELETE SET NULL,
+    responded_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_agency_requests_agency ON probashi_shield.agency_requests (agency_id, id DESC);
+
 -- In-app inbox for caseworkers. One row per assigned open complaint per journey transition: the
 -- journey_event_id is the audit row of the rollback or recovery, and the unique key makes a repeat
 -- delivery of the same transition impossible.

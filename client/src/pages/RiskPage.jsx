@@ -3,6 +3,7 @@ import api from '@/api';
 import { useAuth } from '@/auth';
 import { useI18n } from '@/i18n';
 import { Choice, EvidenceBox, SafetyFeedback, SafetyStatus, TextArea, useSafetyAction, useSafetyData } from '@/components/safety';
+import { AgencyRequests } from '@/components/AgencyRepresentation';
 import { EmptyState, Field, PageHeader } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -147,6 +148,7 @@ export default function RiskPage() {
           <>
             <SafetyFeedback loading={loading} error={error} />
             {data?.signals && <AgencySignals data={data} />}
+            <AgencyRequests />
           </>
         ) : (
           <section aria-labelledby="risk-recent" className="space-y-3">

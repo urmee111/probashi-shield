@@ -4,7 +4,6 @@ const { logAudit } = require('../services/auditLogger');
 
 const roles = new Set(['worker', 'nominee', 'admin', 'caseworker', 'agency']);
 const publicFixtureEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com']);
-const staffRoles = new Set(['admin', 'caseworker']);
 // Roles that can see or change other people's data. None may ever belong to a published demo identity.
 const privilegedRoles = new Set(['admin', 'caseworker', 'agency']);
 const demoDomain = '@demo.com';
@@ -44,7 +43,10 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   if (!demoAccountAllowed(claims.email, claims.role)) return res.status(401).json({ error: 'Unauthorized' });
-  if (staffRoles.has(claims.role)) {
+  // Every token is checked against the current account, so a deleted account, a changed email or a changed
+  // role (for example a worker approved as an agency representative, or a revoked caseworker) ends the
+  // old session at once instead of when the token expires.
+  {
     const { rowCount } = await pool.query('SELECT 1 FROM probashi_shield.users WHERE id = $1 AND lower(email) = $2 AND role = $3',
       [claims.id, claims.email.toLowerCase(), claims.role]);
     if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });

@@ -5,6 +5,7 @@ import api, { apiError } from '@/api';
 import { formatDate, formatNumber, titleCase } from '@/format';
 import { useI18n } from '@/i18n';
 import FeeRulesCard from '@/components/admin/FeeRulesCard';
+import { AgencyAccountsAdmin, AgencyRequests } from '@/components/AgencyRepresentation';
 import { ErrorAlert, KpiCard, PageHeader, Spinner, SwitchRow, Tone, VerdictBadge } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -124,6 +125,11 @@ export default function AdminPage() {
       {overview ? <Overview overview={overview} /> : !error && <div className="flex justify-center py-10"><Spinner className="size-6" /></div>}
 
       <FeeRulesCard onSaved={refresh} />
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <AgencyAccountsAdmin />
+        <AgencyRequests admin />
+      </div>
 
       <Card className="mt-6">
         <CardHeader>

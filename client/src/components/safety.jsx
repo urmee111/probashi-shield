@@ -60,7 +60,7 @@ export function SafetyFeedback({ loading, error, notice }) {
 export function SafetyStatus({ value }) {
   const { t } = useI18n();
   const tones = { corroborated: 'green', accepted: 'green', resolved: 'green', rejected: 'red', action_required: 'amber',
-    pending: 'amber', blocked: 'red', waiting: 'amber', eligible: 'green', approved: 'green' };
+    pending: 'amber', blocked: 'red', waiting: 'amber', eligible: 'green', approved: 'green', revoked: 'red', answered: 'green' };
   return <Tone tone={tones[value]}>{t(`s.${value}`)}</Tone>;
 }
 
