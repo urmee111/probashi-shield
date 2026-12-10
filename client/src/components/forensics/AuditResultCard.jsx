@@ -62,7 +62,7 @@ function banglaExplanation(report, t) {
   }
   if (fraudRisk?.fraudProbability != null) {
     const tier = fraudRisk.riskTier ? ` (${t(`tier.${fraudRisk.riskTier}`, {}, fraudRisk.riskTier)})` : '';
-    parts.push(`নমুনা তথ্যের মডেলে প্রতারণার ঝুঁকির স্কোর ${bnDigits(formatNumber(fraudRisk.fraudProbability, 1))}%${tier}।`);
+    parts.push(`কৃত্রিম উদাহরণে প্রশিক্ষিত মডেলের দৃষ্টান্তমূলক ঝুঁকি স্কোর ১০০-এর মধ্যে ${bnDigits(formatNumber(fraudRisk.fraudProbability, 1))}${tier}। এটি সম্ভাবনা নয়।`);
   }
   if (report.feeVerdict === 'Red' || report.feeVerdict === 'Amber') {
     parts.push('টাকা দেওয়ার আগে প্রবাসী কল্যাণ হেল্পলাইন ১৬১৩৫-এ যোগাযোগ করুন।');

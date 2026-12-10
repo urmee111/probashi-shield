@@ -27,7 +27,7 @@ function Overview({ overview }) {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={t('admin.users')} value={totalUsers} hint={Object.entries(overview.users).map(([role, count]) => `${count} ${t(`role.${role}`, {}, role)}`).join(' · ')} />
         <KpiCard label={t('admin.agenciesReview')} value={`${overview.agencies.flagged ?? 0} / ${overview.agencies.revoked ?? 0}`} hint={t('admin.flaggedRevoked')} tone="amber" />
-        <KpiCard label={t('admin.avgFraud')} value={overview.audits.avgMlFraudProbability == null ? '—' : `${formatNumber(overview.audits.avgMlFraudProbability, 1)}%`} hint={t('admin.auditCount', { count: overview.audits.total })} tone="red" />
+        <KpiCard label={t('admin.avgFraud')} value={overview.audits.avgMlFraudProbability == null ? '—' : `${formatNumber(overview.audits.avgMlFraudProbability, 1)} / 100`} hint={t('admin.auditCount', { count: overview.audits.total })} tone="red" />
         <KpiCard label={t('admin.security')} value={overview.security.unauthorizedAccessAttempts} hint={overview.security.latestAttemptAt ? t('admin.latest', { date: formatDate(overview.security.latestAttemptAt, true) }) : t('common.none')} tone="red" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">

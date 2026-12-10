@@ -485,7 +485,8 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
   const needsConfirmation = observed.some(document => document.requiresConfirmation);
   if (needsConfirmation) explanation.push('Documents awaiting confirmation were excluded from this result.');
   if (observed.some(document => document.extractionUnavailable)) explanation.push('Pending or failed extractions were excluded from this result.');
-  explanation.push(`The synthetic-data model estimates ${fraudRisk.riskTier.toLowerCase()} risk at ${fraudRisk.fraudProbability.toFixed(2)}%.`);
+  // fraudProbability keeps its API name for compatibility; it is an illustrative score, not a probability.
+  explanation.push(`An illustrative model trained on synthetic cases scores this ${fraudRisk.fraudProbability.toFixed(1)} out of 100 (${fraudRisk.riskTier.toLowerCase()}). It is not a probability and does not decide the verdict.`);
 
   return {
     chargedFeeBdt,
