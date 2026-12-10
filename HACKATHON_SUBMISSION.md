@@ -9,7 +9,7 @@ Submission draft for **GenHacks Open** on Devpost. Each section below matches a 
 | Live app | https://probashi-shield-two.vercel.app/ |
 | API health | https://probashi-shield.onrender.com/api/health |
 | Source code | https://github.com/urmee111/probashi-shield |
-| Video | Record a new walkthrough of the current build (script below). The [earlier video](https://www.youtube.com/watch?v=qk1U-5-u_j8) shows the November build. |
+| Video | Record a walkthrough of the current build (script below) and add the link here. |
 
 ## Try it
 
