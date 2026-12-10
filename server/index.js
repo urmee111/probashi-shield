@@ -19,6 +19,10 @@ const app = express();
 app.disable('x-powered-by');
 const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
 if (Number.isSafeInteger(trustProxyHops) && trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
+else if (process.env.NODE_ENV === 'production') {
+  // Behind a hosting proxy every request would share the proxy's address and one rate-limit bucket.
+  console.warn('TRUST_PROXY_HOPS is not set: rate limits will treat all clients behind the proxy as one address.');
+}
 const origins = new Set((process.env.CLIENT_ORIGINS || 'http://localhost:5173').split(',').map(value => value.trim()));
 app.use(cors({ origin: (origin, callback) => callback(null, origins.has(origin)), exposedHeaders: ['Content-Disposition'] }));
 app.use('/api', (_req, res, next) => {

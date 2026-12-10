@@ -124,6 +124,90 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal(ownReports.reports.find(report => report.id === first.id).status, 'pending');
   });
 
+  await t.test('directory search, filter, sort and validation; corridor filters; overcharge aggregation; duplicate documents', async () => {
+    const token = `dir-${fixture}`;
+    await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status, risk_score) VALUES
+         ($1, $2, 'verified', 10), ($3, $4, 'flagged', 80), ($5, $6, 'revoked', NULL)`,
+      [`Beta ${token}`, `${token}-1`, `alpha ${token}`, `${token}-2`, `Gamma ${token}`, `${token}-3`]);
+    const agencies = async query => (await call(null, 'GET', `/agencies?${new URLSearchParams(query)}`, 200)).data.agencies;
+    // Search matches name or licence, ignoring case; name sort ignores case too.
+    assert.deepEqual((await agencies({ search: token.toUpperCase() })).map(row => row.name),
+      [`alpha ${token}`, `Beta ${token}`, `Gamma ${token}`]);
+    assert.deepEqual((await agencies({ search: `${token}-2` })).map(row => row.license_no), [`${token}-2`]);
+    assert.deepEqual((await agencies({ search: token, order: 'desc' })).map(row => row.name),
+      [`Gamma ${token}`, `Beta ${token}`, `alpha ${token}`]);
+    // LIKE wildcards in a search are literal characters.
+    for (const wildcard of ['%', '_', '!']) {
+      assert.ok((await agencies({ search: wildcard })).every(row => `${row.name}${row.license_no}`.includes(wildcard)), wildcard);
+    }
+    assert.deepEqual((await agencies({ search: token, status: 'flagged' })).map(row => row.status), ['flagged']);
+    assert.deepEqual((await agencies({ search: token, status: 'revoked' })).map(row => row.license_no), [`${token}-3`]);
+    // Risk sort: unscored agencies come first ascending and last descending.
+    assert.deepEqual((await agencies({ search: token, sortBy: 'risk_score' })).map(row => row.risk_score), [null, 10, 80]);
+    assert.deepEqual((await agencies({ search: token, sortBy: 'risk_score', order: 'desc' })).map(row => row.risk_score), [80, 10, null]);
+    for (const query of ['status=pending', 'sortBy=id', 'order=up', 'search=', `search=${'x'.repeat(201)}`, 'page=2', 'search=a&search=b']) {
+      await call(null, 'GET', `/agencies?${query}`, 400);
+    }
+
+    // Corridors: country ignores case; fee and salary filters are inclusive; the stats describe the filtered rows.
+    const corridors = async query => (await call(null, 'GET', `/corridors?${new URLSearchParams(query)}`, 200)).data;
+    const all = await corridors({});
+    assert.equal(all.stats.totalCorridors, all.corridors.length);
+    // Corridors without a published cap are left out of the average rather than counted as zero.
+    const caps = all.corridors.map(row => row.max_legal_fee_bdt).filter(value => value !== null).map(Number);
+    assert.ok(Math.abs(all.stats.averageLegalFeeCapBdt - caps.reduce((sum, value) => sum + value, 0) / caps.length) < 0.01);
+    const malaysia = await corridors({ country: 'MALAYSIA' });
+    assert.ok(malaysia.corridors.length > 0 && malaysia.corridors.every(row => row.country === 'Malaysia'));
+    const cap = Number(malaysia.corridors[0].max_legal_fee_bdt);
+    assert.ok((await corridors({ maxFee: String(cap) })).corridors.some(row => row.id === malaysia.corridors[0].id));
+    assert.ok((await corridors({ maxFee: String(cap) })).corridors.every(row => Number(row.max_legal_fee_bdt) <= cap));
+    const floor = Number(malaysia.corridors[0].min_expected_salary_bdt);
+    assert.ok((await corridors({ minSalary: String(floor) })).corridors.every(row => Number(row.min_expected_salary_bdt) >= floor));
+    const none = await corridors({ country: `Nowhere ${fixture}` });
+    assert.deepEqual(none, { corridors: [], stats: { totalCorridors: 0, averageLegalFeeCapBdt: null } });
+    for (const query of ['maxFee=-1', 'maxFee=1e5', 'minSalary=12.345', 'country=', 'sort=fee']) {
+      await call(null, 'GET', `/corridors?${query}`, 400);
+    }
+
+    // Duplicate documents: the same content twice is refused for that worker only, for typed fields and files alike.
+    const fields = { employer_name: 'Synthetic Duplicate Works', agency_name: 'Synthetic test agency', agency_license: fixture,
+      destination_country: 'Malaysia', job_title: 'Factory worker', has_salary_clause: true, is_blurry_or_unclear: false };
+    const { data: stored } = await call(other, 'POST', '/documents/upload', 201, { doc_type: 'job_offer', manualData: fields });
+    await call(other, 'POST', '/documents/upload', 409, { doc_type: 'job_offer', manualData: { ...fields } });
+    // Key order does not make a different document.
+    await call(other, 'POST', '/documents/upload', 409,
+      { doc_type: 'job_offer', manualData: Object.fromEntries(Object.entries(fields).reverse()) });
+    await call(other, 'POST', '/documents/upload', 201, { doc_type: 'job_offer', manualData: { ...fields, job_title: 'Machine operator' } });
+    const scan = () => {
+      const form = new FormData();
+      form.set('doc_type', 'receipt');
+      form.set('manualData', JSON.stringify({ agency_name: 'Synthetic test agency', total_fee_bdt: 150000 }));
+      form.set('file', new Blob([`%PDF-1.4 receipt ${fixture}`], { type: 'application/pdf' }), 'receipt.pdf');
+      return form;
+    };
+    await call(other, 'POST', '/documents/upload', 201, scan());
+    await call(other, 'POST', '/documents/upload', 409, scan());
+    await call(nominee, 'POST', '/documents/upload', 201, scan());
+    const { rows: [{ count: duplicates }] } = await pool.query(
+      'SELECT count(*)::int FROM probashi_shield.documents WHERE worker_id = $1', [other.id]);
+    assert.equal(duplicates, 3);
+
+    // Overcharge by country: averages and maxima use numeric multiples only, and every audit is counted.
+    const country = `Testland ${fixture}`;
+    await pool.query(
+      `INSERT INTO probashi_shield.audit_checks (document_id, check_type, rule_version, result, details) VALUES
+         ($1, 'document_forensics', 'test', 'failed', jsonb_build_object('destinationCountry', $2::text, 'overchargeMultiple', 2)),
+         ($1, 'document_forensics', 'test', 'failed', jsonb_build_object('destinationCountry', $2::text, 'overchargeMultiple', 4.5)),
+         ($1, 'document_forensics', 'test', 'needs_review', jsonb_build_object('destinationCountry', $2::text, 'overchargeMultiple', 'n/a')),
+         ($1, 'other_check', 'test', 'failed', jsonb_build_object('destinationCountry', $2::text, 'overchargeMultiple', 99))`,
+      [stored.document.id, country]);
+    const { data: overview } = await call(admin, 'GET', '/admin/overview', 200);
+    assert.deepEqual(overview.audits.overchargeByCountry.find(row => row.country === country),
+      { country, audits: 3, avgOverchargeMultiple: 3.25, maxOverchargeMultiple: 4.5 });
+    await call(worker, 'GET', '/admin/overview', 403);
+  });
+
   await t.test('published demo identities and the demo password never unlock a privileged role', async () => {
     const bcrypt = require('bcryptjs');
     const demoHash = await bcrypt.hash('Password123!', 4);

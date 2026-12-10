@@ -234,7 +234,14 @@ Use synthetic accounts.
 | `VITE_API_URL` | Client | `https://<api-host>/api` |
 | `VITE_DEMO_MODE` | Client | Matches the API's `DEMO_MODE` |
 
-**`TRUST_PROXY_HOPS`.** The sign-up and sign-in rate limits key on the client IP. Behind Render's proxy with `0`, every visitor may share one bucket, so one person could lock everyone out (audit finding F-08). On staging, set it to `1`. Make 41 failed sign-ins from one network, then confirm a different network can still sign in. If it can, keep `1`. If it cannot, return to `0` and record the issue.
+**`TRUST_PROXY_HOPS`.** The sign-up and sign-in limits key on the client address (audit finding F-08). Failed sign-ins lock one account from one address after 10 attempts, and one account from all addresses after 100. Registration allows 12 an hour per address and 300 an hour in total. With `0` behind Render's proxy, every visitor shares the proxy's address, and the API logs a warning at start-up when `NODE_ENV=production`. To verify on staging:
+
+1. Set `TRUST_PROXY_HOPS=1` and redeploy.
+2. From network A (for example, a phone on mobile data), make 11 failed sign-ins to a staging test account. The 11th returns 429.
+3. From network B (for example, home broadband), sign in to the same account with the right password. It must succeed. If it does, keep `1`.
+4. If network B is also locked, the app is still seeing a proxy address. Find out how many proxies sit in front of the API (for example, a CDN in front of Render), set the hop count to match, and repeat. Never set a number higher than the real proxy count: each extra hop lets a client forge its address with an `X-Forwarded-For` header.
+
+`server/test/rateLimit.test.js` covers the logic with one hop: separate buckets per address, the account-wide ceiling, the registration ceiling, and that a forged header is ignored without a trusted hop. It cannot confirm Render's real hop count; only the staging check can.
 
 **Sweep.** The sweep runs inside the web process. On a Render plan that sleeps when idle, expiry rollback waits until the next request wakes the service (FIX_PLAN P2-4).
 
