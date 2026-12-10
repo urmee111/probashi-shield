@@ -124,6 +124,54 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal(ownReports.reports.find(report => report.id === first.id).status, 'pending');
   });
 
+  await t.test('agency accounts see only corroborated aggregate signals about their own agency', async () => {
+    const { rows: [own] } = await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Synthetic represented agency', $1, 'verified')
+       RETURNING id`, [`${fixture}-represented`]);
+    const representative = await user('agency-rep', 'agency');
+    const unverified = await user('agency-unverified', 'agency');
+    const elsewhere = await user('agency-other', 'agency');
+    await pool.query(
+      `INSERT INTO probashi_shield.agency_accounts (user_id, agency_id, verified, verified_at, verified_by)
+       VALUES ($1, $2, true, now(), $5), ($3, $2, false, NULL, NULL), ($4, $6, true, now(), $5)`,
+      [representative.id, own.id, unverified.id, elsewhere.id, admin.id, agency.id]);
+    await call(unverified, 'GET', '/risk', 401);
+
+    const secret = 'Reporter Shirin Akter, phone 01700000000, paid the broker in cash.';
+    const input = { agencyId: own.id, corridorId: corridor.id, visaCategory: 'work', pattern: 'passport_retention', narrative: secret };
+    const { data: first } = await call(worker, 'POST', '/risk', 201, input);
+    const { data: second } = await call(other, 'POST', '/risk', 201, input);
+    const { data: dismissed } = await call(worker, 'POST', '/risk', 201, { ...input, pattern: 'fake_documents' });
+    const { data: file } = await call(worker, 'POST', `/risk/${first.id}/evidence`, 201, attachment('%PDF-1.4 represented A'));
+    await call(other, 'POST', `/risk/${second.id}/evidence`, 201, attachment('%PDF-1.4 represented B'));
+    await call(admin, 'PATCH', `/risk/${dismissed.id}`, 200, { status: 'dismissed', reason: 'Synthetic dismissal for the agency scope test.' });
+
+    const identity = { name: 'Synthetic represented agency', licenseNo: `${fixture}-represented`, registryStatus: 'verified' };
+    assert.deepEqual((await call(representative, 'GET', '/risk', 200)).data, { agency: identity, signals: [] });
+    await call(representative, 'GET', `/risk/${first.id}/evidence/${file.id}`, 403);
+    await call(representative, 'DELETE', `/risk/${first.id}/evidence/${file.id}`, 403);
+    await call(representative, 'POST', '/risk', 403, input);
+    await call(representative, 'PATCH', `/risk/${first.id}`, 403, { status: 'dismissed', reason: 'Agency trying to dismiss a report.' });
+
+    for (const id of [first.id, second.id]) {
+      await call(admin, 'PATCH', `/risk/${id}`, 200, { status: 'corroborated', reason: 'Compared the two synthetic receipts.' });
+    }
+    const { data: published } = await call(representative, 'GET', '/risk', 200);
+    assert.deepEqual(published.signals, [{ country: 'Malaysia', visaCategory: 'work', pattern: 'passport_retention', reportCount: 2 }]);
+    const text = JSON.stringify(published);
+    for (const leak of ['Shirin', '01700000000', 'broker', 'narrative', 'reporter', 'created_at', '"id"', 'attachments']) {
+      assert.ok(!text.includes(leak), `agency response must not contain ${leak}`);
+    }
+    // An account for a different agency learns nothing about this one.
+    assert.deepEqual((await call(elsewhere, 'GET', '/risk', 200)).data.signals, []);
+    // Workers and administrators still see and handle evidence.
+    const { data: mine } = await call(worker, 'GET', '/risk', 200);
+    assert.deepEqual(mine.reports.find(report => report.id === first.id).attachments.map(String), [String(file.id)]);
+    const { data: queue } = await call(admin, 'GET', '/risk', 200);
+    assert.deepEqual(queue.reports.find(report => report.id === first.id).attachments.map(String), [String(file.id)]);
+    await call(admin, 'GET', `/risk/${first.id}/evidence/${file.id}`, 200);
+  });
+
   await t.test('audit-derived complaint, evidence, caseworker scopes and worker progress', async () => {
     const body = { subject: 'Recruitment fee request', description: 'Help me review this synthetic recruitment payment.' };
     await call(worker, 'POST', '/complaints', 400, { subject: 'x' });

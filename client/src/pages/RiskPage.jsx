@@ -60,7 +60,33 @@ function CreateReport({ reload }) {
   );
 }
 
-function Report({ report, admin, agency, reload }) {
+// Agency accounts receive only published, corroborated pattern counts about their own agency.
+function AgencySignals({ data }) {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="agency-signals" className="space-y-3">
+      <h2 id="agency-signals" className="font-heading text-lg font-semibold">{t('s.agencySignals')}</h2>
+      <p className="text-sm text-muted-foreground">
+        {data.agency.name} · {data.agency.licenseNo} · {t('s.registryStatus', { status: t(`s.${data.agency.registryStatus}`, {}, data.agency.registryStatus) })}
+      </p>
+      {data.signals.length === 0 ? <EmptyState title={t('s.noAgencySignals')} /> : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {data.signals.map(signal => (
+            <li key={`${signal.country}-${signal.visaCategory}-${signal.pattern}`}>
+              <Card size="sm"><CardContent className="space-y-1 text-sm">
+                <p className="font-semibold">{t(`s.${signal.pattern}`)}</p>
+                <p className="text-muted-foreground">{signal.country} · {t(`s.${signal.visaCategory}`)}</p>
+                <p>{t('s.signalCount', { count: signal.reportCount })}</p>
+              </CardContent></Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Report({ report, admin, reload }) {
   const { t } = useI18n();
   const action = useSafetyAction();
   const id = `outcome-${report.id}`;
@@ -85,8 +111,8 @@ function Report({ report, admin, agency, reload }) {
       <CardContent className="space-y-3">
         <p className="break-words whitespace-pre-wrap text-sm">{report.narrative}</p>
         {admin && <p className="text-xs text-muted-foreground">{t('s.related', { count: report.related_count })}</p>}
-        <EvidenceBox path={`/risk/${report.id}/evidence`} files={report.attachments} canUpload={!admin && !agency && report.status === 'pending'}
-          canRemove={!admin && !agency} reload={reload} />
+        <EvidenceBox path={`/risk/${report.id}/evidence`} files={report.attachments} canUpload={!admin && report.status === 'pending'}
+          canRemove={!admin} reload={reload} />
         {admin && <form onSubmit={review} className="space-y-2 border-t pt-3" key={report.status}>
           <Field id={id} label={t('s.saveReview')}>
             <Choice id={id} options={['pending', 'corroborated', 'dismissed'].filter(value => value !== report.status)
@@ -112,19 +138,26 @@ export default function RiskPage() {
   const { data, error, loading, reload } = useSafetyData('/risk');
   return (
     <>
-      <PageHeader title={t('s.risk')} description={t(admin ? 's.riskReview' : agency ? 's.riskReview' : 's.riskIntro')}>
+      <PageHeader title={t('s.risk')} description={t(admin ? 's.riskReview' : agency ? 's.riskAgency' : 's.riskIntro')}>
         <Button variant="outline" onClick={reload}>{t('s.refresh')}</Button>
       </PageHeader>
       <div className="space-y-6">
         {canCreate && <CreateReport reload={reload} />}
-        <section aria-labelledby="risk-recent" className="space-y-3">
-          <h2 id="risk-recent" className="font-heading text-lg font-semibold">{t('s.reportList')}</h2>
-          <SafetyFeedback loading={loading} error={error} />
-          {data?.reports.length === 0 && <EmptyState title={t('s.noReports')} />}
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            {data?.reports.map(report => <Report key={report.id} report={{ ...report, attachments: [] }} admin={admin} agency={agency} reload={reload} />)}
-          </div>
-        </section>
+        {agency ? (
+          <>
+            <SafetyFeedback loading={loading} error={error} />
+            {data?.signals && <AgencySignals data={data} />}
+          </>
+        ) : (
+          <section aria-labelledby="risk-recent" className="space-y-3">
+            <h2 id="risk-recent" className="font-heading text-lg font-semibold">{t('s.reportList')}</h2>
+            <SafetyFeedback loading={loading} error={error} />
+            {data?.reports?.length === 0 && <EmptyState title={t('s.noReports')} />}
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              {data?.reports?.map(report => <Report key={report.id} report={report} admin={admin} reload={reload} />)}
+            </div>
+          </section>
+        )}
       </div>
     </>
   );

@@ -4,6 +4,7 @@ const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
 const { requestError, cleanText, evidenceLimit, parseEvidence, addEvidence, downloadEvidence } = require('../services/safetyRecords');
+const { reviewedSignals } = require('../services/agencyRisk');
 
 const router = express.Router();
 router.use(authenticate, requireRole('worker', 'admin', 'agency'));
@@ -16,22 +17,27 @@ const fields = `r.id, r.agency_id, r.corridor_id, r.visa_category, r.pattern, r.
 const joins = `FROM probashi_shield.risk_reports r JOIN probashi_shield.agencies a ON a.id = r.agency_id
    JOIN probashi_shield.corridors c ON c.id = r.corridor_id`;
 
+// A verified agency account sees only what the public directory already publishes about its own agency:
+// corroborated patterns that passed the two-reporter, two-file threshold, as counts. It never receives a
+// report, narrative, reporter, timestamp, identifier or evidence file, whatever the report's status.
+async function agencySignals(userId) {
+  const { rows: [account] } = await pool.query(
+    `SELECT a.id, a.name, a.license_no, a.status FROM probashi_shield.agency_accounts aa
+     JOIN probashi_shield.agencies a ON a.id = aa.agency_id WHERE aa.user_id = $1 AND aa.verified = true`,
+    [userId],
+  );
+  if (!account) throw requestError(404, 'Agency account unavailable.', 'recordUnavailable');
+  const signals = (await reviewedSignals(pool))
+    .filter(signal => String(signal.agency_id) === String(account.id))
+    .map(({ country, visa_category: visaCategory, pattern, report_count: reportCount }) => ({
+      country, visaCategory, pattern, reportCount,
+    }));
+  return { agency: { name: account.name, licenseNo: account.license_no, registryStatus: account.status }, signals };
+}
+
 router.get('/', async (req, res) => {
   const admin = req.user.role === 'admin';
-  if (req.user.role === 'agency') {
-    const { rows } = await pool.query(
-      `SELECT r.id, r.agency_id, r.corridor_id, r.visa_category, r.pattern, r.narrative, r.status, r.created_at,
-              a.name AS agency_name, c.country
-       FROM probashi_shield.risk_reports r
-       JOIN probashi_shield.agency_accounts aa ON aa.agency_id = r.agency_id
-       JOIN probashi_shield.agencies a ON a.id = r.agency_id
-       JOIN probashi_shield.corridors c ON c.id = r.corridor_id
-       WHERE aa.user_id = $1 AND aa.verified = true
-       ORDER BY r.id DESC LIMIT 100`,
-      [req.user.id],
-    );
-    return res.json({ reports: rows });
-  }
+  if (req.user.role === 'agency') return res.json(await agencySignals(req.user.id));
   const { rows } = await pool.query(
     `SELECT ${fields} ${admin ? `, (SELECT count(*)::int FROM probashi_shield.risk_reports sibling
        WHERE (sibling.agency_id, sibling.corridor_id, sibling.visa_category, sibling.pattern) =
@@ -116,7 +122,7 @@ router.post('/:id/evidence', requireRole('worker'), evidenceLimit, parseEvidence
   return res.status(201).json(evidence);
 });
 
-router.get('/:id/evidence/:fileId', async (req, res) => {
+router.get('/:id/evidence/:fileId', requireRole('worker', 'admin'), async (req, res) => {
   if (!isRecordId(req.params.fileId)) throw requestError(400, 'Invalid evidence identifier.');
   const evidence = await inTransaction(async client => {
     const report = await reportFor(client, req, true);
