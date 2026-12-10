@@ -52,6 +52,15 @@ test('a licence suspension reaches the worker, and restoring it recovers the jou
     await expect(notice.getByRole('link', { name: t('licence.noticeComplaint') })).toBeVisible();
     await expect(rahim.getByRole('heading', { name: t('s.journeyBlocked') })).toBeVisible();
     await expect(rahim.getByText(t('action.AGENCY_LICENCE_ALERT')).first()).toBeVisible();
+    // The decision trace explains it: the newest decision is open and walks from detection to action.
+    const trace = rahim.locator('[data-slot="card"]').filter({ has: rahim.getByText(t('trace.title'), { exact: true }) });
+    const newest = trace.locator('details').first();
+    await expect(newest.locator('summary')).toContainText(t('trace.kind.agency_licence'));
+    for (const stage of ['detect', 'verify', 'rule', 'decide', 'act']) {
+      await expect(newest.getByText(t(`trace.stage.${stage}`), { exact: true }).first()).toBeVisible();
+    }
+    await expect(newest).toContainText(t('trace.stage1Failed'));
+    await expect(newest).toContainText(t('trace.paymentsFrozen'));
     await axe(rahim, 'journey with a suspended agency');
   });
 

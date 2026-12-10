@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n';
 import AlertFeed from '@/components/journey/AlertFeed';
 import JourneyBanner from '@/components/journey/JourneyBanner';
 import LicenceNotice from '@/components/journey/LicenceNotice';
+import { JourneyTrace } from '@/components/DecisionTrace';
 import JourneyStepper from '@/components/journey/JourneyStepper';
 import StartJourneyForm from '@/components/journey/StartJourneyForm';
 import PaymentMilestones from '@/components/journey/PaymentMilestones';
@@ -263,6 +264,7 @@ export default function JourneyPage() {
               </Card>
               <PaymentMilestones key={journey.id} journeyId={journey.id} steps={view.steps}
                 canEdit={user.role === 'worker' && canEdit} />
+              <JourneyTrace journeyId={journey.id} refreshKey={`${view.alerts?.[0]?.id ?? ''}-${journey.overall_status}-${journey.payment_frozen}`} />
             </>
           )}
         </div>

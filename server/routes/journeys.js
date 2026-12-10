@@ -7,6 +7,7 @@ const { STAGES, validityDays, openStatuses, registryStage, evaluateJourneyState,
 const { addMilestone, approveMilestone, paymentHistory, reconcileMilestones } = require('../services/paymentMilestones');
 const { requestError: safetyError } = require('../services/safetyRecords');
 const { checkAgency } = require('../services/agencyRegistry');
+const { buildJourneyTrace } = require('../services/decisionTrace');
 
 const router = express.Router();
 router.use(authenticate);
@@ -406,6 +407,29 @@ router.get('/:id', ...journeyAccess, async (req, res) => {
   if (!state) return res.status(404).json({ error: 'Not Found' });
   const alerts = changed ? await loadAlerts(req.params.id) : earlyAlerts;
   return res.json({ ...state, alerts });
+});
+
+// Decision trace: the journey's automated decisions as detect, verify, rule, decide and act steps, newest first.
+// Same access as the journey itself (its worker and administrators; nominees use journey sharing). Actors appear
+// only as a role ("system", "worker", "administrator").
+router.get('/:id/trace', ...journeyAccess, async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT l.id, l.action, l.details, l.created_at, l.actor_id, u.role AS actor_role
+     FROM probashi_shield.audit_logs l
+     LEFT JOIN probashi_shield.users u ON u.id = l.actor_id
+     WHERE (l.entity_type = 'journey' AND l.entity_id = $1)
+        OR (l.entity_type = 'payment_milestone'
+            AND l.entity_id IN (SELECT id FROM probashi_shield.payment_milestones WHERE journey_id = $1))
+     ORDER BY l.id LIMIT 1000`,
+    [req.params.id],
+  );
+  const { rows: alerts } = await pool.query(
+    `SELECT journey_event_id, count(*)::int AS count FROM probashi_shield.caseworker_notifications
+     WHERE journey_event_id = ANY($1::bigint[]) GROUP BY journey_event_id`,
+    [rows.map(row => row.id)],
+  );
+  const caseworkerAlerts = new Map(alerts.map(row => [String(row.journey_event_id), row.count]));
+  return res.json({ decisions: buildJourneyTrace(rows, caseworkerAlerts) });
 });
 
 function withPaymentState(req, action) {

@@ -6,6 +6,8 @@ import { useAuth } from '@/auth';
 import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
 import { notify } from '@/lib/notify';
+import { pathwayTrace } from '@/lib/trace';
+import { TraceDetails } from '@/components/DecisionTrace';
 import { useI18n } from '@/i18n';
 import { AgencyStatusBadge, ErrorAlert, Field, PageHeader, RiskLevelBadge, Spinner, SwitchRow, Tone } from '@/components/shared';
 import { Button } from '@/components/ui/button';
@@ -225,6 +227,7 @@ export default function PathwaysPage() {
   const [countries, setCountries] = useState([]);
   const [form, setForm] = useState(INITIAL);
   const [result, setResult] = useState(null);
+  const [request, setRequest] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [showAll, setShowAll] = useState(false);
@@ -253,6 +256,7 @@ export default function PathwaysPage() {
     try {
       const { data } = await api.post('/pathways/recommend', toRequest(values));
       setResult(data);
+      setRequest(values);
       if (data.feasible) setFiltersOpen(false);
       return data;
     } catch (failure) {
@@ -352,6 +356,7 @@ export default function PathwaysPage() {
                 </Button>
               )}
               <SourceNote pathways={pathways} />
+              <TraceDetails steps={pathwayTrace(result, request)} className="rounded-[18px] border border-foreground/8 bg-card p-5" />
             </>
           )}
 
@@ -394,6 +399,7 @@ export default function PathwaysPage() {
                   ))}
                 </div>
               )}
+              <TraceDetails steps={pathwayTrace(result, request)} className="rounded-[18px] border border-foreground/8 bg-card p-5" />
             </>
           )}
         </div>

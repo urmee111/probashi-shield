@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, Scale, ShieldX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { auditTrace } from '@/lib/trace';
+import { TraceDetails } from '@/components/DecisionTrace';
 import { formatBdt, formatDate, formatNumber } from '@/format';
 import { useI18n } from '@/i18n';
 import { AgencyStatusBadge, FactorBars, RiskGauge, TierBadge, VerdictBadge } from '@/components/shared';
@@ -172,6 +174,7 @@ export default function AuditResultCard({ report }) {
           </section>
         </div>
 
+        <TraceDetails steps={auditTrace(report)} />
         <details className="text-sm">
           <summary className="cursor-pointer font-medium">{t('audit.explanation')}</summary>
           <p className="mt-2 text-muted-foreground">{lang === 'bn' ? banglaExplanation(report, t) : report.explanationText}</p>

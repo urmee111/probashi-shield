@@ -770,5 +770,25 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
       { from_status: 'verified', to_status: 'suspended', source: 'administrator', journeys_affected: 1 },
       { from_status: 'suspended', to_status: 'verified', source: 'administrator', journeys_affected: 1 },
     ]);
+
+    // The decision trace explains both responses, newest first, to the worker (and administrators) only: a nominee
+    // keeps the minimized view of journey sharing.
+    await call(other, 'GET', `/journeys/${id}/trace`, 403);
+    await call(kin, 'GET', `/journeys/${id}/trace`, 403);
+    const { data: { decisions } } = await call(owner, 'GET', `/journeys/${id}/trace`, 200);
+    const [restoredDecision, suspendedDecision] = decisions;
+    assert.equal(restoredDecision.kind, 'agency_licence');
+    assert.equal(restoredDecision.actor, 'administrator');
+    assert.equal(restoredDecision.steps.find(entry => entry.stage === 'decide').code, 'stage1Restored');
+    assert.deepEqual(suspendedDecision.steps.map(entry => entry.stage).slice(0, 4), ['detect', 'verify', 'rule', 'decide']);
+    assert.deepEqual(suspendedDecision.steps[0].params,
+      { agency: 'Synthetic threat agency', from: 'verified', to: 'suspended', source: 'administrator', reason });
+    assert.equal(suspendedDecision.steps[1].params.status, 'suspended');
+    assert.equal(suspendedDecision.steps[1].params.passed, false);
+    const acts = suspendedDecision.steps.filter(entry => entry.stage === 'act').map(entry => entry.code);
+    for (const code of ['stagesReopened', 'paymentsFrozen', 'nomineeAlerted', 'milestonesChanged', 'caseworkersAlerted']) {
+      assert.ok(acts.includes(code), `${code} in ${acts}`);
+    }
+    assert.equal(decisions.at(-1).kind, 'created');
   });
 });
