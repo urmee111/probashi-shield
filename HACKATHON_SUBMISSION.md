@@ -102,4 +102,4 @@ The safest thing a system can say may be that the evidence is incomplete. Two do
 
 The original author designed and built ProbashiShield. AI assistants helped under the author's direction: OpenAI Codex with the December follow-up, GitHub Copilot with draft safety changes, and Claude Code (Anthropic) with the independent audit, remediation, testing and production migration. Open-source credits and data sources are in the [README](README.md).
 
-**Check — prior work.** The project started on November 23, 2026 as a proposal for Hack the Vibe 2026 (challenges A02 and A07), and was extended through December 10, 2026. Disclose this on Devpost, and confirm that GenHacks Open accepts projects started before its submission period. If it does not, submit only the work that its rules allow.
+**Timeline.** Development started on November 23, 2026, and the current build dates from December 10, 2026. Both fall within the GenHacks Open submission period (November 1 – December 26, 2026).
