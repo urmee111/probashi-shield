@@ -3,10 +3,20 @@ const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const jwt = require('jsonwebtoken');
 
-const { databaseTest, disposableUrl } = require('./helpers/database');
+const { databaseTest, disposableUrl, ensureAppRole, appRoleUrl } = require('./helpers/database');
 
 test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
-  process.env.DATABASE_URL = disposableUrl();
+  // Migrations run as the schema owner; the API and every fixture query below run as the least-privilege
+  // probashi_app role, so a route that needs more than row access fails this suite.
+  const { Client } = require('pg');
+  const { migrate } = require('../db/migrate');
+  const owner = new Client({ connectionString: disposableUrl() });
+  await owner.connect();
+  t.after(() => owner.end());
+  await ensureAppRole(owner);
+  const migrateDatabase = options => migrate(owner, options);
+  await migrateDatabase({ seed: true });
+  process.env.DATABASE_URL = appRoleUrl();
   process.env.JWT_SECRET = 'local-safety-integration-fixture-signing-secret';
   process.env.DEMO_MODE = 'true';
   delete process.env.GEMINI_API_KEY;
@@ -20,16 +30,6 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
   const origin = `http://127.0.0.1:${server.address().port}/api`;
   const fixture = randomUUID();
 
-  const { migrate } = require('../db/migrate');
-  async function migrateDatabase(options) {
-    const client = await pool.connect();
-    try {
-      await migrate(client, options);
-    } finally {
-      client.release();
-    }
-  }
-  await migrateDatabase({ seed: true });
 
   async function user(name, role) {
     const { rows: [record] } = await pool.query(
@@ -372,6 +372,20 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     const { data: file } = await call(worker, 'POST', `${record}/evidence`, 201, attachment('%PDF-1.4 complaint'));
     await call(anotherCaseworker, 'GET', `${record}/evidence/${file.id}`, 404);
     await call(caseworker, 'GET', `${record}/evidence/${file.id}`, 200);
+    // Viewing a case or its evidence takes no row lock: both return while another transaction holds the case.
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT id FROM probashi_shield.complaints WHERE tracking_id = $1 FOR UPDATE', [created.trackingId]);
+      for (const [who, url] of [[worker, record], [caseworker, `${record}/evidence/${file.id}`]]) {
+        let timer;
+        const waited = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${url} waited on a row lock`)), 3000); });
+        await Promise.race([call(who, 'GET', url, 200), waited]).finally(() => clearTimeout(timer));
+      }
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
     await call(worker, 'PATCH', `${record}/status`, 403, { status: 'resolved' });
     const update = (status, expected = 200) => call(caseworker, 'PATCH', `${record}/status`, expected, { status, message: 'Synthetic caseworker progress message.' });
     await update('resolved', 409);

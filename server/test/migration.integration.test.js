@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
 const { test } = require('node:test');
-const { databaseTest, disposableUrl } = require('./helpers/database');
+const { databaseTest, disposableUrl, ensureAppRole } = require('./helpers/database');
 
 const tables = ['agencies', 'agency_accounts', 'agency_requests', 'audit_checks', 'audit_logs', 'caseworker_notifications', 'complaints', 'corridors', 'documents',
   'journey_consents', 'journey_steps', 'journeys', 'payment_milestones', 'risk_reports', 'safety_evidence', 'users'];
@@ -181,5 +181,48 @@ test('migrations install fresh, upgrade the November production schema, and are 
     await fresh.query('ALTER TABLE probashi_shield.users DROP COLUMN migration_probe');
     await migrate(fresh);
     assert.deepEqual(await shape(fresh), before);
+  });
+
+  await t.test('the audit log is append-only, and the probashi_app role is limited to rows', async () => {
+    const { rows: [person] } = await fresh.query(
+      "INSERT INTO probashi_shield.users (name, email, password_hash, role) VALUES ('Leaver', 'leaver@example.test', 'x', 'worker') RETURNING id");
+    const { rows: [entry] } = await fresh.query(
+      `INSERT INTO probashi_shield.audit_logs (actor_id, target_user_id, action, entity_type, entity_id, details)
+       VALUES ($1, $1, 'FIXTURE', 'user', $1, '{"kept":true}') RETURNING id`, [person.id]);
+    const refused = { code: '42501', message: /append-only/ };
+    await assert.rejects(fresh.query("UPDATE probashi_shield.audit_logs SET action = 'EDITED' WHERE id = $1", [entry.id]), refused);
+    await assert.rejects(fresh.query('UPDATE probashi_shield.audit_logs SET actor_id = NULL WHERE id = $1', [entry.id]), refused);
+    await assert.rejects(fresh.query('DELETE FROM probashi_shield.audit_logs WHERE id = $1', [entry.id]), refused);
+    await assert.rejects(fresh.query('TRUNCATE probashi_shield.audit_logs CASCADE'), refused);
+    // Deleting a user keeps their audit entries and only removes the link to the account.
+    await fresh.query('DELETE FROM probashi_shield.users WHERE id = $1', [person.id]);
+    const { rows: [kept] } = await fresh.query('SELECT actor_id, target_user_id, action, details FROM probashi_shield.audit_logs WHERE id = $1', [entry.id]);
+    assert.deepEqual(kept, { actor_id: null, target_user_id: null, action: 'FIXTURE', details: { kept: true } });
+    // The demo reset's explicit opt-in is the only way to clear it (rolled back here).
+    await fresh.query('BEGIN');
+    await fresh.query("SET LOCAL probashi_shield.allow_audit_reset = 'on'");
+    await fresh.query('TRUNCATE probashi_shield.audit_logs CASCADE');
+    await fresh.query('ROLLBACK');
+    assert.equal((await fresh.query('SELECT count(*)::int AS n FROM probashi_shield.audit_logs WHERE id = $1', [entry.id])).rows[0].n, 1);
+
+    await ensureAppRole(server);
+    await migrate(fresh);
+    await fresh.query('SET ROLE probashi_app');
+    try {
+      await fresh.query('SELECT count(*) FROM probashi_shield.users');
+      await fresh.query("INSERT INTO probashi_shield.audit_logs (action, entity_type, entity_id) VALUES ('APP_ROLE_PROBE', 'user', 1)");
+      for (const statement of [
+        "UPDATE probashi_shield.audit_logs SET action = 'EDITED'",
+        'DELETE FROM probashi_shield.audit_logs',
+        'TRUNCATE probashi_shield.journeys CASCADE',
+        'CREATE TABLE probashi_shield.app_role_probe (id int)',
+        'ALTER TABLE probashi_shield.users ADD COLUMN app_role_probe int',
+        'DROP TRIGGER audit_logs_append_only_rows ON probashi_shield.audit_logs',
+      ]) {
+        await assert.rejects(fresh.query(statement), { code: '42501' }, statement);
+      }
+    } finally {
+      await fresh.query('RESET ROLE');
+    }
   });
 });

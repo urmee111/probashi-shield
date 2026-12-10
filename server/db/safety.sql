@@ -196,3 +196,51 @@ BEGIN
     END LOOP;
 END;
 $$;
+
+-- The audit log is append-only. Rows can be inserted and read, never changed or removed, with two narrow
+-- exceptions: deleting a user nulls their id in old entries (the ON DELETE SET NULL foreign key, which runs
+-- inside a referential trigger), and the synthetic demo reset may truncate the table after opting in with
+-- SET LOCAL probashi_shield.allow_audit_reset = 'on'. A database owner or superuser can still drop the
+-- trigger; running the API as the probashi_app role below removes that ability from the application.
+CREATE OR REPLACE FUNCTION probashi_shield.audit_logs_append_only() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'TRUNCATE' THEN
+        IF current_setting('probashi_shield.allow_audit_reset', true) = 'on' THEN
+            RETURN NULL;
+        END IF;
+    ELSIF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1
+        AND NEW.id = OLD.id AND NEW.action = OLD.action AND NEW.entity_type = OLD.entity_type
+        AND NEW.entity_id = OLD.entity_id AND NEW.created_at = OLD.created_at
+        AND NEW.details IS NOT DISTINCT FROM OLD.details
+        AND (NEW.actor_id IS NOT DISTINCT FROM OLD.actor_id OR NEW.actor_id IS NULL)
+        AND (NEW.target_user_id IS NOT DISTINCT FROM OLD.target_user_id OR NEW.target_user_id IS NULL) THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'probashi_shield.audit_logs is append-only (% refused)', TG_OP USING ERRCODE = 'insufficient_privilege';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS audit_logs_append_only_rows ON probashi_shield.audit_logs;
+CREATE TRIGGER audit_logs_append_only_rows BEFORE UPDATE OR DELETE ON probashi_shield.audit_logs
+    FOR EACH ROW EXECUTE FUNCTION probashi_shield.audit_logs_append_only();
+DROP TRIGGER IF EXISTS audit_logs_append_only_truncate ON probashi_shield.audit_logs;
+CREATE TRIGGER audit_logs_append_only_truncate BEFORE TRUNCATE ON probashi_shield.audit_logs
+    FOR EACH STATEMENT EXECUTE FUNCTION probashi_shield.audit_logs_append_only();
+
+-- Least-privilege application role. When an operator has created a login role named probashi_app, every
+-- migration keeps its grants in step: rows only (no DDL, no TRUNCATE), and insert and read only on the
+-- audit log. Migrations themselves keep running as the schema owner. Nothing happens if the role is absent.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'probashi_app') THEN
+        REVOKE ALL ON SCHEMA probashi_shield FROM probashi_app;
+        REVOKE ALL ON ALL TABLES IN SCHEMA probashi_shield FROM probashi_app;
+        REVOKE ALL ON ALL SEQUENCES IN SCHEMA probashi_shield FROM probashi_app;
+        GRANT USAGE ON SCHEMA probashi_shield TO probashi_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA probashi_shield TO probashi_app;
+        REVOKE UPDATE, DELETE ON probashi_shield.audit_logs FROM probashi_app;
+        GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA probashi_shield TO probashi_app;
+    END IF;
+END;
+$$;

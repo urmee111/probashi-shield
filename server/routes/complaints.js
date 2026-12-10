@@ -144,9 +144,10 @@ async function timeline(db, id, privateAssignments) {
   return rows;
 }
 
+// Reads take no row lock, so viewing a case never waits on (or blocks) an update to it.
 router.get('/:tracking', async (req, res) => {
   const result = await inTransaction(async client => {
-    const { id, worker_id: _worker, ...complaint } = await caseFor(client, req, true);
+    const { id, worker_id: _worker, ...complaint } = await caseFor(client, req);
     const { rows: evidence } = await client.query(
       'SELECT id, extension, created_at FROM probashi_shield.safety_evidence WHERE complaint_id = $1 ORDER BY id', [id],
     );
@@ -212,7 +213,7 @@ router.post('/:tracking/evidence', requireRole('worker'), evidenceLimit, parseEv
 router.get('/:tracking/evidence/:fileId', async (req, res) => {
   if (!isRecordId(req.params.fileId)) throw requestError(400, 'Invalid evidence identifier.');
   const evidence = await inTransaction(async client => {
-    const record = await caseFor(client, req, true);
+    const record = await caseFor(client, req);
     const { rows: [evidence] } = await client.query(
       'SELECT id, extension, content FROM probashi_shield.safety_evidence WHERE id = $1 AND complaint_id = $2',
       [req.params.fileId, record.id],

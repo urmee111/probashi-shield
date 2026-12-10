@@ -21,4 +21,22 @@ function disposableUrl(name = 'probashi_shield_test') {
   return url.toString();
 }
 
-module.exports = { databaseTest, disposableUrl };
+// The least-privilege login the API is meant to use (see the probashi_app block in safety.sql). Roles belong
+// to the whole server, so test files running in parallel may race to create it; the loser's error is ignored.
+const appRolePassword = 'disposable-test-app-role';
+async function ensureAppRole(client) {
+  try {
+    await client.query(`CREATE ROLE probashi_app LOGIN PASSWORD '${appRolePassword}'`);
+  } catch (error) {
+    if (!['42710', '23505'].includes(error.code)) throw error;
+  }
+}
+
+function appRoleUrl(name) {
+  const url = new URL(disposableUrl(name));
+  url.username = 'probashi_app';
+  url.password = appRolePassword;
+  return url.toString();
+}
+
+module.exports = { databaseTest, disposableUrl, ensureAppRole, appRoleUrl };

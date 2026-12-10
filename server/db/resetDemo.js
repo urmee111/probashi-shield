@@ -8,8 +8,8 @@ const { pool } = require('./pool');
 const { STAGES, applyStepPatch } = require('../services/journeyEngine');
 
 const expiringInMs = 2 * 60 * 1000;
-const activityTables = ['safety_evidence', 'risk_reports', 'complaints', 'payment_milestones', 'journey_consents',
-  'audit_logs', 'audit_checks', 'journey_steps', 'journeys', 'documents']
+const activityTables = ['caseworker_notifications', 'agency_requests', 'safety_evidence', 'risk_reports', 'complaints',
+  'payment_milestones', 'journey_consents', 'audit_logs', 'audit_checks', 'journey_steps', 'journeys', 'documents']
   .map(table => `probashi_shield.${table}`).join(', ');
 
 async function one(client, sql, params, label) {
@@ -35,7 +35,9 @@ async function resetDemo() {
     const corridor = await one(client, "SELECT id FROM probashi_shield.corridors WHERE country_code = 'MY' ORDER BY id LIMIT 1", [], 'The Malaysia corridor');
     const agency = await one(client, "SELECT id FROM probashi_shield.agencies WHERE license_no = 'DEMO-RL-001'", [], 'Agency DEMO-RL-001');
 
-    // RESTART IDENTITY makes the new journey #1 again, which the cross-user 403 test targets.
+    // RESTART IDENTITY makes the new journey #1 again, which the cross-user 403 test targets. The audit log is
+    // append-only; this disposable-database reset is the one caller allowed to clear it.
+    await client.query("SET LOCAL probashi_shield.allow_audit_reset = 'on'");
     await client.query(`TRUNCATE ${activityTables} RESTART IDENTITY`);
 
     const { rows: [journey] } = await client.query(

@@ -147,6 +147,8 @@ Never let judges use the production database.
 - A widened role constraint.
 - Removal of the policies created by commit `52bb76a`, if present.
 - Revocation of Supabase's `anon` and `authenticated` roles from the private schema.
+- An append-only trigger on `audit_logs`: rows can be added and read, never edited or deleted. Deleting a user still nulls their id in old entries. A database owner can drop the trigger, so it protects against the application and against mistakes, not against the owner.
+- Row-only grants for a `probashi_app` role, if one exists (§2.5a).
 - Existing records are kept.
 
 The automated test upgrades the November production schema and checks that every record survives and that the result is identical to a fresh install.
@@ -188,6 +190,8 @@ SELECT count(*) FROM pg_policies WHERE schemaname = 'probashi_shield';   -- expe
 SELECT column_name FROM information_schema.columns
 WHERE table_schema = 'probashi_shield' AND table_name = 'journey_steps'
   AND column_name IN ('due_at', 'overdue_alerted_for', 'validity_override_reason');      -- expect 3 rows
+SELECT tgname FROM pg_trigger
+WHERE tgrelid = 'probashi_shield.audit_logs'::regclass AND NOT tgisinternal;             -- expect 2 rows
 ```
 
 ### 2.5 Staging API (Render)
@@ -197,6 +201,29 @@ Create a new Render web service from the branch, with root directory `server`, b
 ```bash
 curl -s https://<staging-api>/api/health   # {"status":"ok","database":"up"}
 ```
+
+### 2.5a Least-privilege API role (recommended; try on staging first)
+
+The API needs only to read and write rows. It runs no migrations at start-up. By default it connects as the schema owner, which could also alter tables or drop the audit trigger. To remove those abilities:
+
+1. In the Supabase SQL editor (signed in as the project owner), create the role with a newly generated password:
+   ```sql
+   CREATE ROLE probashi_app LOGIN PASSWORD '<generated, 32+ characters>';
+   ```
+2. From `server/`, with `DATABASE_URL` set to the **owner** connection, run `npm run db:init -- --schema-only` again. The migration sees the role and grants it row access to every table, insert and read only on `audit_logs`, and nothing else.
+3. Set the staging API's `DATABASE_URL` to the same pooler URL with the user `probashi_app.<project-ref>` and the new password. Keep the owner URL off Render; use it only from the operator's machine for migrations.
+4. Check the role from the SQL editor:
+   ```sql
+   SET ROLE probashi_app;
+   UPDATE probashi_shield.audit_logs SET action = action WHERE false;   -- expect: permission denied
+   CREATE TABLE probashi_shield.probe (id int);                          -- expect: permission denied
+   RESET ROLE;
+   ```
+5. Run the smoke test in §2.7. Each later migration re-applies the grants, so new tables are covered.
+
+**Tested:** the whole HTTP integration suite runs as `probashi_app` against local PostgreSQL, and `migration.integration.test.js` checks every refusal above. **Not yet tried:** Supabase's pooler with a custom role. Do steps 1–5 on staging before production.
+
+This is a privilege boundary for the application. It is not row-level security, and it does not isolate one tenant's rows from another's. Server-side authorization still does that (FIX_PLAN P0-3).
 
 ### 2.6 Staging client (Vercel)
 
@@ -224,7 +251,7 @@ Use synthetic accounts.
 
 | Variable | Where | Value |
 |---|---|---|
-| `DATABASE_URL` | API | Supabase session pooler URL; percent-encode the password |
+| `DATABASE_URL` | API | Supabase session pooler URL; percent-encode the password. Preferably the `probashi_app` role (§2.5a); the owner URL is only for migrations |
 | `JWT_SECRET` | API | 48+ random bytes, different per environment |
 | `CLIENT_ORIGINS` | API | Exact frontend origins, comma-separated, no trailing slash |
 | `TRUST_PROXY_HOPS` | API | `0` until verified (see below) |
