@@ -4,8 +4,10 @@ const { logAudit } = require('../services/auditLogger');
 
 const roles = new Set(['worker', 'nominee', 'admin', 'caseworker', 'agency']);
 const publicFixtureEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com']);
-const retiredFixtureEmails = new Set(['admin@demo.com', 'caseworker@demo.com']);
 const staffRoles = new Set(['admin', 'caseworker']);
+// Roles that can see or change other people's data. None may ever belong to a published demo identity.
+const privilegedRoles = new Set(['admin', 'caseworker', 'agency']);
+const demoDomain = '@demo.com';
 const maxId = 9223372036854775807n;
 const resourceOwner = Symbol('resourceOwner');
 const tokenIssuer = 'probashi-shield';
@@ -15,10 +17,13 @@ function isRecordId(id) {
   return typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id) && BigInt(id) <= maxId;
 }
 
+// Demo identities are published with their password, so they are treated as public. Any @demo.com
+// account is refused every privileged role (this retires the former admin@demo.com and
+// caseworker@demo.com), and the three published worker/nominee fixtures work only when DEMO_MODE=true.
 function demoAccountAllowed(email, role) {
   const key = email.toLowerCase();
-  if (retiredFixtureEmails.has(key)) return false;
-  return !publicFixtureEmails.has(key) || (process.env.DEMO_MODE === 'true' && !staffRoles.has(role));
+  if (key.endsWith(demoDomain) && privilegedRoles.has(role)) return false;
+  return !publicFixtureEmails.has(key) || process.env.DEMO_MODE === 'true';
 }
 
 async function authenticate(req, res, next) {
@@ -116,4 +121,4 @@ function verifyResourceAccess(getOwnerIds) {
   };
 }
 
-module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId, demoAccountAllowed };
+module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId, demoAccountAllowed, privilegedRoles };

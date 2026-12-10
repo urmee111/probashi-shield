@@ -124,6 +124,37 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal(ownReports.reports.find(report => report.id === first.id).status, 'pending');
   });
 
+  await t.test('published demo identities and the demo password never unlock a privileged role', async () => {
+    const bcrypt = require('bcryptjs');
+    const demoHash = await bcrypt.hash('Password123!', 4);
+    const strongHash = await bcrypt.hash('a-long-unpublished-passphrase', 4);
+    const account = async (email, role, hash) => (await pool.query(
+      `INSERT INTO probashi_shield.users (name, email, password_hash, role) VALUES ('Fixture', $1, $2, $3) RETURNING id`,
+      [email, hash, role])).rows[0];
+    const login = (email, password, expected) => call(null, 'POST', '/auth/login', expected, { email, password });
+    for (const role of ['admin', 'caseworker', 'agency']) {
+      const email = `${role}-demo-password+${fixture}@example.test`;
+      const { id } = await account(email, role, demoHash);
+      const { data } = await login(email, 'Password123!', 403);
+      assert.equal(data.token, undefined);
+      const { rows } = await pool.query(
+        "SELECT details FROM probashi_shield.audit_logs WHERE action = 'PRIVILEGED_DEMO_PASSWORD_REFUSED' AND target_user_id = $1", [id]);
+      assert.deepEqual(rows.map(row => row.details.role), [role]);
+    }
+    // Any @demo.com identity is refused privileged roles, even with a strong password and a valid token.
+    const demoAdmin = `admin-${fixture.slice(0, 8)}@demo.com`;
+    const { id: demoAdminId } = await account(demoAdmin, 'admin', strongHash);
+    await login(demoAdmin, 'a-long-unpublished-passphrase', 401);
+    await call({ id: demoAdminId, email: demoAdmin, role: 'admin' }, 'GET', '/admin/overview', 401);
+    // Controls: a privileged account with its own password, and a synthetic worker with the demo password.
+    const realAdmin = `admin-strong+${fixture}@example.test`;
+    await account(realAdmin, 'admin', strongHash);
+    assert.ok((await login(realAdmin, 'a-long-unpublished-passphrase', 200)).data.token);
+    const demoWorker = `worker-${fixture.slice(0, 8)}@demo.com`;
+    await account(demoWorker, 'worker', demoHash);
+    assert.equal((await login(demoWorker, 'Password123!', 200)).data.user.role, 'worker');
+  });
+
   await t.test('agency accounts see only corroborated aggregate signals about their own agency', async () => {
     const { rows: [own] } = await pool.query(
       `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Synthetic represented agency', $1, 'verified')

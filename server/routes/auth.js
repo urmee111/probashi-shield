@@ -2,8 +2,12 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../db/pool');
-const { authenticate, tokenIssuer, demoAccountAllowed } = require('../middleware/auth');
+const { authenticate, tokenIssuer, demoAccountAllowed, privilegedRoles } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
+const { logAudit } = require('../services/auditLogger');
+
+// Published in the README and on the login page for the synthetic worker and nominee demo accounts.
+const publishedDemoPassword = 'Password123!';
 
 const router = express.Router();
 const passwordHashRounds = 12;
@@ -103,6 +107,17 @@ router.post('/login', rateLimit({ limit: 40, windowMs: failureWindowMs }), async
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
   failures.delete(email);
+  // A privileged account protected only by the published demo password is effectively public. Refuse it
+  // and record the attempt so an operator rotates the password.
+  if (privilegedRoles.has(account.role) && password === publishedDemoPassword) {
+    await logAudit({
+      actorId: null, targetUserId: account.id, action: 'PRIVILEGED_DEMO_PASSWORD_REFUSED',
+      entityType: 'user', entityId: account.id, details: { role: account.role },
+    }).catch(() => {});
+    return res.status(403).json({
+      error: 'This account uses the published demo password and cannot sign in. An operator must set a new password.',
+    });
+  }
 
   const { id, name, role } = account;
   const user = { id, name, email: account.email, role };
