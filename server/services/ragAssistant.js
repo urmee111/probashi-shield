@@ -12,6 +12,7 @@ const statusLabels = {
   verified: { en: 'Verified', banglish: 'Verified', bn: 'যাচাইকৃত (Verified)' },
   flagged: { en: 'Under Audit Review', banglish: 'Under Audit Review', bn: 'অডিট পর্যালোচনাধীন (Under Audit Review)' },
   revoked: { en: 'Licence Revoked (per registry)', banglish: 'Licence Revoked (registry onujayi)', bn: 'লাইসেন্স বাতিল (রেজিস্ট্রি অনুযায়ী)' },
+  suspended: { en: 'Licence Suspended (per registry)', banglish: 'Licence Suspended (registry onujayi)', bn: 'লাইসেন্স স্থগিত (রেজিস্ট্রি অনুযায়ী)' },
 };
 const countryAliases = {
   malaysia: ['malaysia', 'malayshia', 'malaysiya', 'মালয়েশিয়া', 'মালয়েশিয়া'],

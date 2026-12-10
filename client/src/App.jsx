@@ -19,6 +19,7 @@ const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
 const RiskPage = lazy(() => import('@/pages/RiskPage'));
 const ComplaintsPage = lazy(() => import('@/pages/ComplaintsPage'));
 const SharingPage = lazy(() => import('@/pages/SharingPage'));
+const ScamCheckPage = lazy(() => import('@/pages/ScamCheckPage'));
 
 function Shell() {
   const { user } = useAuth();
@@ -48,6 +49,7 @@ function Shell() {
             <Route path="/complaints" element={canViewCases ? <ComplaintsPage /> : fallback} />
             <Route path="/complaints/:tracking" element={canViewCases ? <ComplaintsPage /> : fallback} />
             <Route path="/sharing" element={canShare ? <SharingPage /> : fallback} />
+            <Route path="/scam-check" element={<ScamCheckPage />} />
             <Route path="/directory" element={<DirectoryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/admin" element={user.role === 'admin' ? <AdminPage /> : <Navigate to={home} replace />} />

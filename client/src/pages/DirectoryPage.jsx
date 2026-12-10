@@ -63,6 +63,7 @@ function AgencyDirectory() {
             <NativeSelectOption value="">{t('dir.allStatuses')}</NativeSelectOption>
             <NativeSelectOption value="verified">{t('agency.verified')}</NativeSelectOption>
             <NativeSelectOption value="flagged">{t('agency.flagged')}</NativeSelectOption>
+            <NativeSelectOption value="suspended">{t('agency.suspended')}</NativeSelectOption>
             <NativeSelectOption value="revoked">{t('agency.revoked')}</NativeSelectOption>
           </NativeSelect>
           <NativeSelect aria-label={t('dir.sort')} className="w-full" value={sort} onChange={event => setSort(event.target.value)}>

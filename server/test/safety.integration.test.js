@@ -690,4 +690,126 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     await assign(open, anotherCaseworker.id);
     assert.deepEqual((await inbox()).notifications, []);
   });
+
+  await t.test('a licence suspension rolls back active journeys, freezes payments and alerts everyone; restoring recovers', async () => {
+    const { rows: [licensed] } = await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ($1, $2, 'verified') RETURNING id`,
+      ['Synthetic threat agency', `${fixture}-threat`]);
+    const owner = await user('threat-worker', 'worker');
+    const departed = await user('threat-departed', 'worker');
+    const kin = await user('threat-kin', 'nominee');
+    const { data: created } = await call(owner, 'POST', '/journeys', 201, { agencyId: licensed.id, corridorId: corridor.id });
+    const id = created.journey.id;
+    for (const order of [2, 3]) await call(owner, 'PATCH', `/journeys/${id}/steps/${order}`, 200, { status: 'passed' });
+    await pool.query(
+      `INSERT INTO probashi_shield.journey_consents (journey_id, invite_email, expires_at, nominee_id, accepted_at)
+       VALUES ($1, $2, now() + interval '1 day', $3, now())`, [id, kin.email, kin.id]);
+    const { data: { milestone } } = await call(owner, 'POST', `/journeys/${id}/payments`, 201, { stepOrder: 3, amountBdt: '5000' });
+    await call(owner, 'POST', `/journeys/${id}/payments/${milestone.id}/approve`, 200);
+    const { data: { trackingId } } = await call(owner, 'POST', '/complaints', 201,
+      { subject: 'Synthetic licence case', description: 'A synthetic complaint for the licence threat test.' });
+    await call(admin, 'PATCH', `/complaints/${trackingId}/assignment`, 200, { assignee: caseworker.id });
+    // A worker who has already flown is out of reach of a later licence change.
+    const { data: flown } = await call(departed, 'POST', '/journeys', 201, { agencyId: licensed.id, corridorId: corridor.id });
+    await pool.query(`UPDATE probashi_shield.journey_steps SET status = 'passed', completed_at = now() WHERE journey_id = $1`, [flown.journey.id]);
+    await pool.query("UPDATE probashi_shield.journeys SET overall_status = 'completed', flight_ready = true WHERE id = $1", [flown.journey.id]);
+
+    const route = `/admin/agencies/${licensed.id}/status`;
+    const reason = 'Synthetic registry notice: licence suspended pending inquiry.';
+    await call(owner, 'PATCH', route, 403, { status: 'suspended', reason });
+    await call(caseworker, 'PATCH', route, 403, { status: 'suspended', reason });
+    await call(admin, 'PATCH', route, 400, { status: 'closed', reason });
+    await call(admin, 'PATCH', route, 400, { status: 'suspended', reason: 'short' });
+    await call(admin, 'PATCH', route, 400, { status: 'suspended', reason, source: 'registry_sync' });
+    await call(admin, 'PATCH', '/admin/agencies/999999999/status', 404, { status: 'suspended', reason });
+    const listed = async () => (await call(admin, 'GET', '/admin/agencies', 200)).data.agencies
+      .find(row => String(row.id) === String(licensed.id));
+    assert.equal((await listed()).active_journeys, 1);
+
+    const { data: suspended } = await call(admin, 'PATCH', route, 200, { status: 'suspended', reason });
+    assert.equal(suspended.event.from, 'verified');
+    assert.equal(suspended.event.to, 'suspended');
+    assert.equal(suspended.event.journeysAffected, 1);
+    assert.deepEqual(suspended.journeys, [{ journeyId: String(id), response: 'rolled_back', overallStatus: 'blocked_recovery', paymentFrozen: true }]);
+    await call(admin, 'PATCH', route, 409, { status: 'suspended', reason });
+    assert.equal((await listed()).last_change.to, 'suspended');
+
+    const { data: state } = await call(owner, 'GET', `/journeys/${id}`, 200);
+    assert.deepEqual(state.steps.slice(0, 3).map(step => step.status), ['failed', 'reopened', 'reopened']);
+    assert.equal(state.journey.payment_frozen, true);
+    assert.equal(state.journey.agency_status, 'suspended');
+    const alert = state.alerts.find(row => row.action === 'AGENCY_LICENCE_ALERT');
+    assert.equal(alert.details.reason, reason);
+    assert.equal(alert.details.source, 'administrator');
+    assert.equal(alert.details.response, 'rolled_back');
+    const { data: payments } = await call(owner, 'GET', `/journeys/${id}/payments`, 200);
+    assert.equal(payments.milestones[0].status, 'blocked');
+    const nomineeAlerts = async () => (await pool.query(
+      `SELECT details->>'reason' AS reason FROM probashi_shield.audit_logs
+       WHERE action = 'NOMINEE_ALERT_DISPATCHED' AND entity_id = $1 AND target_user_id = $2 ORDER BY id`, [id, kin.id])).rows.map(row => row.reason);
+    assert.deepEqual(await nomineeAlerts(), ['agency_licence']);
+    const inbox = (await call(caseworker, 'GET', '/complaints/notifications', 200)).data.notifications
+      .filter(row => row.tracking_id === trackingId);
+    assert.deepEqual(inbox.map(row => row.kind), ['agency_licence_change']);
+    assert.equal(inbox[0].details.to, 'suspended');
+    // The departed worker's journey is untouched, and nobody can start a new journey with this agency.
+    const { rows: [untouched] } = await pool.query('SELECT overall_status, payment_frozen FROM probashi_shield.journeys WHERE id = $1', [flown.journey.id]);
+    assert.deepEqual(untouched, { overall_status: 'completed', payment_frozen: false });
+    assert.equal((await call(other, 'POST', '/journeys', 422, { agencyId: licensed.id, corridorId: corridor.id })).data.code, 'agencyNotVerified');
+
+    const { data: restored } = await call(admin, 'PATCH', route, 200, { status: 'verified', reason: 'Synthetic registry notice: suspension lifted.' });
+    assert.equal(restored.journeys[0].response, 'restored');
+    assert.equal(restored.journeys[0].paymentFrozen, false);
+    const { data: after } = await call(owner, 'GET', `/journeys/${id}`, 200);
+    assert.equal(after.steps[0].status, 'passed');
+    assert.equal(after.journey.payment_frozen, false);
+    assert.deepEqual(await nomineeAlerts(), ['agency_licence', 'agency_restored']);
+    const { rows: events } = await pool.query(
+      'SELECT from_status, to_status, source, journeys_affected FROM probashi_shield.agency_status_events WHERE agency_id = $1 ORDER BY id', [licensed.id]);
+    assert.deepEqual(events, [
+      { from_status: 'verified', to_status: 'suspended', source: 'administrator', journeys_affected: 1 },
+      { from_status: 'suspended', to_status: 'verified', source: 'administrator', journeys_affected: 1 },
+    ]);
+
+    // The decision trace explains both responses, newest first, to the worker (and administrators) only: a nominee
+    // keeps the minimized view of journey sharing.
+    await call(other, 'GET', `/journeys/${id}/trace`, 403);
+    await call(kin, 'GET', `/journeys/${id}/trace`, 403);
+    const { data: { decisions } } = await call(owner, 'GET', `/journeys/${id}/trace`, 200);
+    const [restoredDecision, suspendedDecision] = decisions;
+    assert.equal(restoredDecision.kind, 'agency_licence');
+    assert.equal(restoredDecision.actor, 'administrator');
+    assert.equal(restoredDecision.steps.find(entry => entry.stage === 'decide').code, 'stage1Restored');
+    assert.deepEqual(suspendedDecision.steps.map(entry => entry.stage).slice(0, 4), ['detect', 'verify', 'rule', 'decide']);
+    assert.deepEqual(suspendedDecision.steps[0].params,
+      { agency: 'Synthetic threat agency', from: 'verified', to: 'suspended', source: 'administrator', reason });
+    assert.equal(suspendedDecision.steps[1].params.status, 'suspended');
+    assert.equal(suspendedDecision.steps[1].params.passed, false);
+    const acts = suspendedDecision.steps.filter(entry => entry.stage === 'act').map(entry => entry.code);
+    for (const code of ['stagesReopened', 'paymentsFrozen', 'nomineeAlerted', 'milestonesChanged', 'caseworkersAlerted']) {
+      assert.ok(acts.includes(code), `${code} in ${acts}`);
+    }
+    assert.equal(decisions.at(-1).kind, 'created');
+  });
+
+  await t.test('the scam check answers from the rules and the registry, and stores nothing but the outcome', async () => {
+    const message = 'Malaysia factory job, 100% visa guarantee. Khoroch 3 lakh, advance 50k bkash e 01712345678. Licence RL-0000.';
+    await call(null, 'POST', '/scam/check', 401, { text: message });
+    await call(worker, 'POST', '/scam/check', 400, { text: 'short' });
+    await call(worker, 'POST', '/scam/check', 400, { text: message, useAi: 'yes' });
+    await call(worker, 'POST', '/scam/check', 400, { text: message, store: true });
+    const { data } = await call(worker, 'POST', '/scam/check', 200, { text: message, useAi: true });
+    assert.equal(data.level, 'high');
+    assert.equal(data.stored, false);
+    assert.equal(data.ai.status, 'unavailable');
+    assert.ok(data.indicators.some(item => item.code === 'licenceNotFound'));
+    assert.ok(data.indicators.some(item => item.code === 'feeAboveCap'));
+    assert.ok(!data.maskedText.includes('01712345678'));
+    const { rows } = await pool.query(
+      "SELECT details FROM probashi_shield.audit_logs WHERE action = 'SCAM_CHECK_RUN' AND actor_id = $1 ORDER BY id DESC LIMIT 1", [worker.id]);
+    assert.equal(rows[0].details.level, 'high');
+    const logged = JSON.stringify(rows[0].details);
+    // Indicator codes are logged; no words of the message are.
+    for (const fragment of ['bkash', '01712345678', 'Khoroch', 'RL-0000', 'factory']) assert.ok(!logged.includes(fragment), fragment);
+  });
 });

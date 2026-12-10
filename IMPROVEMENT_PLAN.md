@@ -24,8 +24,8 @@ Tracks:
 
 | Phase | Days | Status | Finished | PR |
 |---|---|---|---|---|
-| 0. Foundation | 1–2 | Track A done (Dec 11); waiting on Track B | | branch `phase-0-foundation` |
-| 1. Hero features | 2–7 | Not started | | |
+| 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
+| 1. Hero features | 2–7 | Built and tested; awaiting review, merge and the production migration | Dec 11 (code) | branch `phase-1-hero-features` |
 | 2. GovSync (RAIMS) | 5–9 | Not started | | |
 | 3. AI depth | 7–10 | Not started | | |
 | 4. Worker tools | 9–11 | Not started | | |
@@ -37,12 +37,12 @@ Tracks:
 ## Phase 0: Foundation (Day 1–2)
 
 **Track A**
-- [x] Verify each original-proposal feature and fix anything broken (Dec 11). Nothing was broken.
+- [x] Verify each original-proposal feature and fix anything broken (Dec 11). Nothing was broken; nine of the ten exist, RLS does not (see below).
   - How: 86/86 server tests including the PostgreSQL integration suite, the full browser walkthrough (desktop English light and mobile Bangla dark, with the axe gate), and read-only checks on the live API with the three demo accounts.
   - Limit: staff views (admin, caseworker, agency) were verified locally only. The live site has no staff demo accounts by design.
   - [x] Agency risk ledger (reporting, clustering, moderation)
   - [x] Complaint and case management
-  - [x] Database row-level security (RLS)
+  - [ ] Database row-level security (RLS): **not implemented** (corrected Dec 11; it was ticked by mistake). `server/db/safety.sql` deliberately creates no policies and access control lives in the API. Production connects as the schema owner, which bypasses RLS. Moved to Phase 5 as a decision.
   - [x] Family nominee consent and access revocation
   - [x] Individual payment milestone protection
   - [x] Caseworker dashboard
@@ -56,13 +56,13 @@ Tracks:
 - [x] Performance pass: routes are already lazy-loaded; main chunk 123 KB gzipped; live health check answers in under 1 s when warm. No change needed (Dec 11)
 
 **Track B**
-- [ ] Confirm GenHacks Open eligibility and rules
-- [ ] Rotate `JWT_SECRET` on Render
-- [ ] Reset the Supabase database password and update `DATABASE_URL`
-- [ ] Set `TRUST_PROXY_HOPS=1` on Render
-- [ ] Create the permanent admin account (runbook SQL)
-- [ ] Set up the uptime ping: a free UptimeRobot HTTP monitor on `https://probashi-shield.onrender.com/api/health` every 5 minutes, so Render's free plan does not go to sleep
-- [ ] Open a pull request for the three GenHacks documentation commits still on `docs/production-migration-record` (they were pushed after PR #7 was merged)
+- [x] Confirm GenHacks Open eligibility and rules (owner confirmed eligible)
+- [x] Rotate `JWT_SECRET` on Render (owner, Dec 11)
+- [x] ~~Reset the Supabase database password~~ Owner chose not to rotate it. Mitigation: the only local copy (`server/.env`) was replaced with a local-only address on Dec 11. Rotate it if exposure is ever suspected.
+- [x] Set `TRUST_PROXY_HOPS=1` on Render (owner, Dec 11). Live check: the 11th failed login returns 429 even with a different spoofed `X-Forwarded-For` on every attempt.
+- [x] Create the permanent admin account (owner, Dec 11)
+- [x] Set up the uptime ping (owner, UptimeRobot, 5-minute interval): a free UptimeRobot HTTP monitor on `https://probashi-shield.onrender.com/api/health` every 5 minutes, so Render's free plan does not go to sleep
+- [x] Open a pull request for the three GenHacks documentation commits still on `docs/production-migration-record` (they were pushed after PR #7 was merged)
 
 **Done when:** every proposal feature works on the live site or has a fix PR; CI is green; the app loads usably on a phone.
 
@@ -70,12 +70,12 @@ Tracks:
 
 ## Phase 1: Hero features (Day 2–7)
 
-- [ ] **Proactive Threat Response Engine.** When an agency's licence leaves Active, find affected workers, freeze their journeys through the existing self-healing engine, hold payment milestones, alert nominees and caseworkers, and write it all to the audit log.
-- [ ] **Agent Decision Trace.** One reusable timeline component showing what was detected, which source was checked, which rule applied and what action followed. Used by document audit, pathway optimizer, journey rollback and threat response.
-- [ ] **Scam Message Detector.** Paste a WhatsApp, Messenger or SMS message in Bangla, Banglish or English. Rule patterns plus Gemini classification, with rule-only fallback when Gemini fails. Agency names in the message are checked against the registry.
-- [ ] **Cross-document consistency.** Detect salary, employer and agency mismatches across offer letter, contract and visa.
-- [ ] **Prompt injection guard.** Instructions inside documents and messages are ignored; covered by tests.
-- [ ] **Explainable risk scoring.** Show how much each factor contributed to the fraud risk score.
+- [x] **Proactive Threat Response Engine.** When an agency's licence leaves Active, find affected workers, freeze their journeys through the existing self-healing engine, hold payment milestones, alert nominees and caseworkers, and write it all to the audit log. *(Dec 11: `changeAgencyStatus`, `agency_status_events`, admin licence card with a two-step confirm, worker notice; restoring the licence recovers the journey. Needs the schema migration in production.)*
+- [x] **Agent Decision Trace.** One reusable timeline component showing what was detected, which source was checked, which rule applied and what action followed. Used by document audit, pathway optimizer, journey rollback and threat response. *(Dec 11: `GET /journeys/:id/trace` built from the audit log; also on the scam check.)*
+- [x] **Scam Message Detector.** Paste a WhatsApp, Messenger or SMS message in Bangla, Banglish or English. Rule patterns plus Gemini classification, with rule-only fallback when Gemini fails. Agency names in the message are checked against the registry. *(Dec 11: `/scam-check`. Gemini only with consent, on a masked copy, with quotes verified; the message is never stored.)*
+- [x] **Cross-document consistency.** Detect salary, employer and agency mismatches across offer letter, contract and visa. *(Salary, employer, job title, licence, agency name and destination checks already existed. Dec 11 added a receipt for more than the fee written in the contract. Visa-expiry checks need new extraction fields and are left for Phase 3.)*
+- [x] **Prompt injection guard.** Instructions inside documents and messages are ignored; covered by tests. *(Dec 11: shared guard for English, Bangla and Banglish, resistant to zero-width characters; such text is flagged as a warning and never changes a verdict. `test/promptInjection.test.js` covers extraction, audit, scam check and assistant.)*
+- [x] **Explainable risk scoring.** Show how much each factor contributed to the fraud risk score. *(Dec 11: each factor shows the score without it.)*
 
 **Done when:** each feature has tests, works on the live demo accounts and shows a decision trace.
 
@@ -121,6 +121,7 @@ Checklist:
 - [ ] **Sensitive data masking:** passport, NID and phone numbers masked before logs, traces and LLM calls
 - [ ] **Secure document upload:** type and size limits, magic-byte checks, no raw file storage
 - [ ] **AI failure fallback:** every AI feature degrades to rules or manual input with a clear message
+- [ ] **Visa and date checks (moved from Phase 1):** extract visa expiry and departure dates, and warn when the visa expires before or soon after departure
 
 **Done when:** each AI feature works with Gemini switched off (fallback) and on, and no unmasked identifiers reach logs or the LLM.
 
@@ -149,6 +150,7 @@ Checklist:
 - [ ] Journey recovery scenarios: expiry, licence suspension, concurrent requests
 - [ ] Rate limiting and abuse tests
 - [ ] Audit log redaction check
+- [ ] Decide on database row-level security: per-request user context with the `probashi_app` role, or document API-only access control as the design
 - [ ] Database backup and recovery steps documented and tried once
 
 **Track B**

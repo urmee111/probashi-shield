@@ -6,7 +6,7 @@ const router = express.Router();
 
 const agencyQueryKeys = new Set(['search', 'status', 'sortBy', 'order']);
 const corridorQueryKeys = new Set(['country', 'maxFee', 'minSalary']);
-const agencyStatuses = new Set(['verified', 'flagged', 'revoked']);
+const agencyStatuses = new Set(['verified', 'flagged', 'revoked', 'suspended']);
 const agencySortColumns = new Set(['risk_score', 'name']);
 const sortOrders = new Set(['asc', 'desc']);
 

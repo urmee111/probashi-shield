@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, Scale, ShieldX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { auditTrace } from '@/lib/trace';
+import { TraceDetails } from '@/components/DecisionTrace';
 import { formatBdt, formatDate, formatNumber } from '@/format';
 import { useI18n } from '@/i18n';
 import { AgencyStatusBadge, FactorBars, RiskGauge, TierBadge, VerdictBadge } from '@/components/shared';
@@ -21,6 +23,9 @@ function describeMismatch(mismatch, t) {
   if (mismatch.range) {
     return [title, t('mismatch.salaryRange', { offered: mismatch.claims.map(claim => claim.value).join(', '),
       min: formatBdt(mismatch.range.min), max: formatBdt(mismatch.range.max) })];
+  }
+  if (mismatch.code === 'RECEIPT_ABOVE_AGREED_FEE') {
+    return [title, t('mismatch.agreedFee', { agreed: mismatch.claims[0].value, receipt: mismatch.claims[1].value })];
   }
   if (mismatch.claims) return [title, mismatch.claims.map(claim => claim.value).join(' vs ')];
   if (mismatch.documentIds) return [title, t('mismatch.document', { ids: mismatch.documentIds.join(', ') })];
@@ -172,6 +177,7 @@ export default function AuditResultCard({ report }) {
           </section>
         </div>
 
+        <TraceDetails steps={auditTrace(report)} />
         <details className="text-sm">
           <summary className="cursor-pointer font-medium">{t('audit.explanation')}</summary>
           <p className="mt-2 text-muted-foreground">{lang === 'bn' ? banglaExplanation(report, t) : report.explanationText}</p>

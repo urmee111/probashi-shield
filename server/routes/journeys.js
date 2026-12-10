@@ -7,6 +7,7 @@ const { STAGES, validityDays, openStatuses, registryStage, evaluateJourneyState,
 const { addMilestone, approveMilestone, paymentHistory, reconcileMilestones } = require('../services/paymentMilestones');
 const { requestError: safetyError } = require('../services/safetyRecords');
 const { checkAgency } = require('../services/agencyRegistry');
+const { buildJourneyTrace } = require('../services/decisionTrace');
 
 const router = express.Router();
 router.use(authenticate);
@@ -17,6 +18,7 @@ const listLimit = 200;
 const alertActions = [
   'JOURNEY_CREATED', 'STEP_EXPIRED_ROLLBACK', 'STEP_FAILED_ROLLBACK', 'PAYMENT_FROZEN', 'PAYMENT_UNFROZEN',
   'FLIGHT_READINESS_REVOKED', 'FLIGHT_READY', 'NOMINEE_ALERT_DISPATCHED', 'STEP_OVERDUE', 'CLEARANCE_VALIDITY_OVERRIDDEN',
+  'AGENCY_LICENCE_ALERT',
 ];
 const stepKeys = ['status', 'completed_at', 'expires_at', 'retry_count', 'notes', 'due_at', 'overdue_alerted_for',
   'validity_override_reason'];
@@ -123,8 +125,9 @@ async function notifyCaseworkers(client, { workerId, actorId, eventId, kind, det
   }
 }
 
-// Writes the evaluated state and logs each self-healing transition it caused.
-async function persistState(client, before, after, actorId, trigger) {
+// Writes the evaluated state and logs each self-healing transition it caused. A licence change passes
+// nomineeReason (the nominee always hears why) and notifies caseworkers itself, citing its own alert.
+async function persistState(client, before, after, actorId, trigger, { nomineeReason = null, caseworkersNotified = false } = {}) {
   const journeyId = before.journey.id;
   const workerId = before.journey.worker_id;
   const previous = new Map(before.steps.map(step => [step.step_order, step]));
@@ -187,7 +190,7 @@ async function persistState(client, before, after, actorId, trigger) {
     });
     if (!next.payment_frozen) recoveryEvent = event;
   }
-  if (rollbackEvents[0] || recoveryEvent) {
+  if (!caseworkersNotified && (rollbackEvents[0] || recoveryEvent)) {
     await notifyCaseworkers(client, {
       workerId, actorId,
       eventId: rollbackEvents[0] ?? recoveryEvent,
@@ -203,12 +206,13 @@ async function persistState(client, before, after, actorId, trigger) {
   for (const step of overdue) {
     await log('STEP_OVERDUE', { stepOrder: step.step_order, stepName: step.step_name, dueAt: step.due_at });
   }
-  if (frozenChanged || expired.length || overdue.length) {
+  if (frozenChanged || expired.length || overdue.length || nomineeReason) {
     const { rows: [consent] } = await client.query(
       `SELECT nominee_id FROM probashi_shield.journey_consents
        WHERE journey_id = $1 AND nominee_id IS NOT NULL AND revoked_at IS NULL`, [journeyId],
     );
-    const reason = frozenChanged || expired.length ? (next.payment_frozen ? 'blocked' : 'recovered') : 'overdue';
+    const reason = nomineeReason
+      ?? (frozenChanged || expired.length ? (next.payment_frozen ? 'blocked' : 'recovered') : 'overdue');
     if (consent) {
       await log('NOMINEE_ALERT_DISPATCHED', {
         status: next.overall_status, reason, overdueSteps: overdue.map(step => step.step_order),
@@ -405,6 +409,29 @@ router.get('/:id', ...journeyAccess, async (req, res) => {
   return res.json({ ...state, alerts });
 });
 
+// Decision trace: the journey's automated decisions as detect, verify, rule, decide and act steps, newest first.
+// Same access as the journey itself (its worker and administrators; nominees use journey sharing). Actors appear
+// only as a role ("system", "worker", "administrator").
+router.get('/:id/trace', ...journeyAccess, async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT l.id, l.action, l.details, l.created_at, l.actor_id, u.role AS actor_role
+     FROM probashi_shield.audit_logs l
+     LEFT JOIN probashi_shield.users u ON u.id = l.actor_id
+     WHERE (l.entity_type = 'journey' AND l.entity_id = $1)
+        OR (l.entity_type = 'payment_milestone'
+            AND l.entity_id IN (SELECT id FROM probashi_shield.payment_milestones WHERE journey_id = $1))
+     ORDER BY l.id LIMIT 1000`,
+    [req.params.id],
+  );
+  const { rows: alerts } = await pool.query(
+    `SELECT journey_event_id, count(*)::int AS count FROM probashi_shield.caseworker_notifications
+     WHERE journey_event_id = ANY($1::bigint[]) GROUP BY journey_event_id`,
+    [rows.map(row => row.id)],
+  );
+  const caseworkerAlerts = new Map(alerts.map(row => [String(row.journey_event_id), row.count]));
+  return res.json({ decisions: buildJourneyTrace(rows, caseworkerAlerts) });
+});
+
 function withPaymentState(req, action) {
   return inTransaction(async client => {
     const before = await loadJourney(client, req.params.id, true);
@@ -551,5 +578,88 @@ router.post('/:id/simulate-expiry', ...journeyAccess, async (req, res) => {
   }
 });
 
+// Threat response, one journey. The caller holds the agency row lock. A licence that is no longer verified fails
+// stage 1, so the self-healing engine reopens later stages, revokes flight readiness and freezes payments. A
+// licence verified again passes stage 1 through the registry, as the agency check would. The alert names the
+// agency, the change, its reason and its source; the nominee and the worker's caseworkers hear about it.
+async function respondOnJourney(client, journeyId, change) {
+  const { agency, from, to, reason, source, sourceUrl, eventId, actorId, now } = change;
+  const before = await loadJourney(client, journeyId, true);
+  if (!before || before.journey.overall_status === 'completed') return null;
+  const current = evaluateJourneyState(before.journey, before.steps, now);
+  const stage = current.steps.find(step => step.step_order === registryStage);
+  const restored = to === 'verified';
+  let response = 'none';
+  let after = current;
+  if (!restored && stage.status !== 'failed') {
+    after = applyStepPatch(before.journey, before.steps, registryStage, { status: 'failed' }, now, { role: 'registry' });
+    response = 'rolled_back';
+  } else if (restored && stage.status === 'failed') {
+    after = applyStepPatch(before.journey, before.steps, registryStage, { status: 'passed' }, now, { role: 'registry' });
+    response = 'restored';
+  }
+  const workerId = before.journey.worker_id;
+  const registry = await checkAgency(client, agency.id);
+  await logRegistryCheck(client, actorId, workerId, journeyId, registry);
+  const alertId = await logAudit({
+    actorId, targetUserId: workerId, action: 'AGENCY_LICENCE_ALERT', entityType: 'journey', entityId: journeyId,
+    details: {
+      trigger: 'agency_status_change', agencyId: agency.id, agencyName: agency.name, licenseNo: agency.license_no,
+      from, to, reason, source, sourceUrl, eventId, response,
+    },
+  }, client);
+  const state = await persistState(client, before, after, actorId, 'agency_status_change', {
+    nomineeReason: restored ? 'agency_restored' : 'agency_licence', caseworkersNotified: true,
+  });
+  await notifyCaseworkers(client, {
+    workerId, actorId, eventId: alertId, kind: 'agency_licence_change',
+    details: { agencyName: agency.name, from, to, response, overallStatus: state.journey.overall_status, paymentFrozen: state.journey.payment_frozen },
+  });
+  return {
+    journeyId: String(journeyId), response,
+    overallStatus: state.journey.overall_status, paymentFrozen: state.journey.payment_frozen,
+  };
+}
+
+// Changes an agency's licence status and responds on every journey still before departure, in the caller's
+// transaction: all of it happens or none does. Used by the administrator route today and the registry sync later.
+// Returns null for an unknown agency and { unchanged: true } when the status is already the requested one.
+async function changeAgencyStatus(client, { agencyId, status, reason, source, sourceUrl = null, actorId = null, now = new Date() }) {
+  const { rows: [agency] } = await client.query(
+    'SELECT id, name, license_no, status FROM probashi_shield.agencies WHERE id = $1 FOR UPDATE', [agencyId],
+  );
+  if (!agency) return null;
+  if (agency.status === status) return { agency, unchanged: true, journeys: [] };
+  const from = agency.status;
+  await client.query('UPDATE probashi_shield.agencies SET status = $2 WHERE id = $1', [agencyId, status]);
+  const { rows: [event] } = await client.query(
+    `INSERT INTO probashi_shield.agency_status_events (agency_id, from_status, to_status, reason, source, source_url, actor_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, created_at`,
+    [agencyId, from, status, reason, source, sourceUrl, actorId],
+  );
+  await logAudit({
+    actorId, targetUserId: null, action: 'AGENCY_STATUS_CHANGED', entityType: 'agency', entityId: agencyId,
+    details: { name: agency.name, licenseNo: agency.license_no, from, to: status, reason, source, sourceUrl, eventId: event.id },
+  }, client);
+  const { rows } = await client.query(
+    `SELECT id FROM probashi_shield.journeys WHERE agency_id = $1 AND overall_status <> 'completed' ORDER BY id`, [agencyId],
+  );
+  const journeys = [];
+  for (const { id } of rows) {
+    const result = await respondOnJourney(client, id, {
+      agency, from, to: status, reason, source, sourceUrl, eventId: event.id, actorId, now,
+    });
+    if (result) journeys.push(result);
+  }
+  const affected = journeys.filter(journey => journey.response !== 'none').length;
+  await client.query('UPDATE probashi_shield.agency_status_events SET journeys_affected = $2 WHERE id = $1', [event.id, affected]);
+  return {
+    agency: { ...agency, status },
+    event: { id: String(event.id), from, to: status, reason, source, sourceUrl, createdAt: event.created_at, journeysAffected: affected },
+    journeys,
+  };
+}
+
 module.exports = router;
 module.exports.sweepExpiredJourneys = sweepExpiredJourneys;
+module.exports.changeAgencyStatus = changeAgencyStatus;
