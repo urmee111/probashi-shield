@@ -1,0 +1,166 @@
+const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+const path = require('node:path');
+const { test } = require('node:test');
+const { databaseTest, disposableUrl } = require('./helpers/database');
+
+const tables = ['agencies', 'agency_accounts', 'audit_checks', 'audit_logs', 'complaints', 'corridors', 'documents',
+  'journey_consents', 'journey_steps', 'journeys', 'payment_milestones', 'risk_reports', 'safety_evidence', 'users'];
+
+test('migrations install fresh, upgrade the November production schema, and are idempotent', databaseTest, async t => {
+  const { Client } = require('pg');
+  const { migrate } = require('../db/migrate');
+  const fixture = name => readFile(path.join(__dirname, 'fixtures', name), 'utf8');
+  const server = new Client({ connectionString: disposableUrl() });
+  await server.connect();
+  t.after(() => server.end());
+
+  async function emptyDatabase(name) {
+    await server.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await server.query(`CREATE DATABASE ${name}`);
+    const client = new Client({ connectionString: disposableUrl(name) });
+    await client.connect();
+    t.after(() => client.end());
+    return client;
+  }
+
+  // Columns, constraints and indexes, so a fresh install and an upgraded database can be compared exactly.
+  async function shape(db) {
+    const { rows: columns } = await db.query(
+      `SELECT table_name, column_name, data_type, is_nullable, column_default, is_generated
+       FROM information_schema.columns WHERE table_schema = 'probashi_shield' ORDER BY table_name, column_name`);
+    const { rows: constraints } = await db.query(
+      `SELECT conrelid::regclass::text AS table_name, conname, pg_get_constraintdef(oid) AS definition
+       FROM pg_constraint WHERE connamespace = 'probashi_shield'::regnamespace ORDER BY 1, 2`);
+    const { rows: indexes } = await db.query(
+      "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'probashi_shield' ORDER BY 1");
+    return { columns, constraints, indexes };
+  }
+
+  async function security(db) {
+    const { rows: policies } = await db.query("SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'probashi_shield'");
+    const { rows: rls } = await db.query(
+      `SELECT relname FROM pg_class WHERE relnamespace = 'probashi_shield'::regnamespace
+       AND relkind = 'r' AND (relrowsecurity OR relforcerowsecurity)`);
+    return { policies, rls: rls.map(row => row.relname) };
+  }
+
+  const directoryCounts = async db => (await db.query(
+    `SELECT (SELECT count(*) FROM probashi_shield.agencies)::int AS agencies,
+            (SELECT count(*) FROM probashi_shield.corridors)::int AS corridors`)).rows[0];
+
+  const fresh = await emptyDatabase('probashi_shield_test_fresh');
+  const upgrade = await emptyDatabase('probashi_shield_test_upgrade');
+
+  await t.test('fresh install succeeds, then a second run changes nothing', async () => {
+    await migrate(fresh, { seed: true });
+    const { rows } = await fresh.query(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'probashi_shield' ORDER BY 1");
+    assert.deepEqual(rows.map(row => row.table_name), tables);
+    const before = { shape: await shape(fresh), counts: await directoryCounts(fresh) };
+    await migrate(fresh, { seed: true });
+    assert.deepEqual({ shape: await shape(fresh), counts: await directoryCounts(fresh) }, before);
+    assert.deepEqual(await security(fresh), { policies: [], rls: [] });
+  });
+
+  await t.test('November production schema upgrades in place and keeps every existing record', async () => {
+    await upgrade.query(await fixture('production-2026-11-schema.sql'));
+    await upgrade.query(await fixture('production-2026-11-seed.sql'));
+    // November-era records, written the way the November API wrote them.
+    await upgrade.query(`
+      INSERT INTO probashi_shield.users (id, name, email, password_hash, role) VALUES
+        (101, 'November worker', 'worker-nov@example.test', 'hash-a', 'worker'),
+        (102, 'November admin', 'admin-nov@example.test', 'hash-b', 'admin');
+      INSERT INTO probashi_shield.documents (id, worker_id, document_type, sha256, extracted_data, extraction_status)
+        VALUES (201, 101, 'receipt', repeat('a', 64), '{"amountPaidBdt": 90000}', 'confirmed');
+      INSERT INTO probashi_shield.audit_checks (document_id, check_type, rule_version, result, details)
+        VALUES (201, 'fee_cap', 'v1', 'failed', '{"verdict": "Red"}');
+      INSERT INTO probashi_shield.journeys (id, worker_id, corridor_id, agency_id)
+        SELECT 301, 101, c.id, a.id FROM probashi_shield.corridors c, probashi_shield.agencies a
+        WHERE c.country_code = 'MY' AND a.license_no = 'DEMO-RL-001';
+      INSERT INTO probashi_shield.journey_steps (journey_id, step_name, status, completed_at, expires_at)
+        SELECT 301, name, CASE WHEN ord <= 2 THEN 'passed' ELSE 'pending' END,
+               CASE WHEN ord <= 2 THEN '2026-11-20T00:00:00Z'::timestamptz END,
+               CASE WHEN ord = 2 THEN '2027-02-18T00:00:00Z'::timestamptz END
+        FROM unnest(ARRAY['agency_verification', 'medical', 'police_clearance', 'training',
+                          'immigration_clearance', 'visa', 'flight']) WITH ORDINALITY AS s(name, ord);
+      INSERT INTO probashi_shield.audit_logs (actor_id, target_user_id, action, entity_type, entity_id, details)
+        VALUES (101, 101, 'JOURNEY_CREATED', 'journey', 301, '{"agencyId": 1}');
+    `);
+    const snapshot = async () => {
+      const rows = {};
+      for (const table of ['users', 'documents', 'audit_checks', 'journeys', 'journey_steps', 'audit_logs']) {
+        rows[table] = (await upgrade.query(
+          `SELECT to_jsonb(t) AS row FROM probashi_shield.${table} t ORDER BY id`)).rows.map(({ row }) => row);
+      }
+      rows.directory = await directoryCounts(upgrade);
+      return rows;
+    };
+    const before = await snapshot();
+
+    await migrate(upgrade, { seed: true });
+    await migrate(upgrade, { seed: true });
+
+    const after = await snapshot();
+    const pick = (rows, keys) => rows.map(row => Object.fromEntries(keys.map(key => [key, row[key]])));
+    assert.deepEqual(pick(after.users, ['id', 'email', 'password_hash', 'role']), pick(before.users, ['id', 'email', 'password_hash', 'role']));
+    assert.deepEqual(after.documents, before.documents);
+    assert.deepEqual(after.audit_checks, before.audit_checks);
+    assert.deepEqual(after.audit_logs, before.audit_logs);
+    assert.deepEqual(pick(after.journeys, ['id', 'worker_id', 'corridor_id', 'agency_id', 'overall_status']),
+      pick(before.journeys, ['id', 'worker_id', 'corridor_id', 'agency_id', 'overall_status']));
+    assert.deepEqual(pick(after.journey_steps, ['id', 'step_name', 'status', 'completed_at', 'expires_at']),
+      pick(before.journey_steps, ['id', 'step_name', 'status', 'completed_at', 'expires_at']));
+    assert.deepEqual(after.directory, before.directory);
+    // The upgraded database has exactly the structure of a fresh install.
+    assert.deepEqual(await shape(upgrade), await shape(fresh));
+    // The new roles are accepted after the upgrade.
+    await upgrade.query(`INSERT INTO probashi_shield.users (name, email, password_hash, role)
+      VALUES ('Agency login', 'agency-nov@example.test', 'hash-c', 'agency')`);
+  });
+
+  await t.test('policies from the unreleased RLS revision are removed and the Data API roles are locked out', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      await upgrade.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}')
+        THEN CREATE ROLE ${role} NOLOGIN; END IF; END $$`);
+      await upgrade.query(`GRANT USAGE ON SCHEMA probashi_shield TO ${role}`);
+      await upgrade.query(`GRANT SELECT ON ALL TABLES IN SCHEMA probashi_shield TO ${role}`);
+    }
+    // Recreate the state commit 52bb76a left behind on a database that already had the December tables.
+    await upgrade.query(`
+      ALTER TABLE probashi_shield.journeys ENABLE ROW LEVEL SECURITY;
+      ALTER TABLE probashi_shield.safety_evidence ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY worker_journeys ON probashi_shield.journeys
+        FOR ALL USING (current_setting('app.role', true) = 'admin');
+      CREATE POLICY worker_evidence ON probashi_shield.safety_evidence
+        FOR ALL USING (current_setting('app.role', true) = 'admin');`);
+    assert.equal((await security(upgrade)).policies.length, 2);
+
+    await migrate(upgrade);
+
+    assert.deepEqual(await security(upgrade), { policies: [], rls: [] });
+    for (const role of ['anon', 'authenticated']) {
+      await upgrade.query(`SET ROLE ${role}`);
+      try {
+        await assert.rejects(upgrade.query('SELECT 1 FROM probashi_shield.users LIMIT 1'), { code: '42501' });
+      } finally {
+        await upgrade.query('RESET ROLE');
+      }
+    }
+  });
+
+  await t.test('a failed migration leaves the database unchanged', async () => {
+    const before = await shape(fresh);
+    await fresh.query("ALTER TABLE probashi_shield.users ADD COLUMN migration_probe TEXT");
+    await fresh.query("INSERT INTO probashi_shield.users (name, email, password_hash, role, migration_probe) VALUES ('Probe', 'probe@example.test', 'x', 'worker', 'x')");
+    // A row the role constraint rejects makes safety.sql fail part-way through.
+    await fresh.query('ALTER TABLE probashi_shield.users DROP CONSTRAINT users_role_check');
+    await fresh.query("UPDATE probashi_shield.users SET role = 'legacy' WHERE email = 'probe@example.test'");
+    await assert.rejects(migrate(fresh), { code: '23514' });
+    assert.equal((await fresh.query("SELECT count(*)::int AS n FROM pg_constraint WHERE conname = 'users_role_check'")).rows[0].n, 0);
+    await fresh.query("DELETE FROM probashi_shield.users WHERE email = 'probe@example.test'");
+    await fresh.query('ALTER TABLE probashi_shield.users DROP COLUMN migration_probe');
+    await migrate(fresh);
+    assert.deepEqual(await shape(fresh), before);
+  });
+});

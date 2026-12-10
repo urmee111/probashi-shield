@@ -1,101 +1,14 @@
--- Additive migration. The legacy journeys.nominee_id column grants no access.
+-- Additive, idempotent migration. `npm run db:init` applies it after schema.sql, in one transaction.
+--
+-- Access control lives in the API (server/middleware/auth.js and each route), not in the database.
+-- This file deliberately creates NO row-level security policies: the API connects as the schema
+-- owner, which PostgreSQL exempts from RLS, so policies would give false assurance. Database-level
+-- tenant isolation is an open production-hardening task (FIX_PLAN.md P0-3 Option B).
+--
+-- The legacy journeys.nominee_id column grants no access; consent lives in journey_consents.
 ALTER TABLE probashi_shield.users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE probashi_shield.users ADD CONSTRAINT users_role_check
     CHECK (role IN ('worker', 'nominee', 'admin', 'caseworker', 'agency'));
-
-CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
-    user_id BIGINT PRIMARY KEY REFERENCES probashi_shield.users (id) ON DELETE CASCADE,
-    agency_id BIGINT NOT NULL REFERENCES probashi_shield.agencies (id) ON DELETE CASCADE,
-    verified BOOLEAN NOT NULL DEFAULT FALSE,
-    verified_at TIMESTAMPTZ,
-    verified_by BIGINT REFERENCES probashi_shield.users (id),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (agency_id, user_id)
-);
-
--- Defensive tenant isolation for direct database/Data API access. The application
--- remains responsible for authorization and sets app.user_id/app.role where a
--- tenant-scoped role is used. Staff and system roles retain explicit read scopes.
-ALTER TABLE probashi_shield.documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE probashi_shield.journeys ENABLE ROW LEVEL SECURITY;
-ALTER TABLE probashi_shield.journey_steps ENABLE ROW LEVEL SECURITY;
-ALTER TABLE probashi_shield.risk_reports ENABLE ROW LEVEL SECURITY;
-ALTER TABLE probashi_shield.complaints ENABLE ROW LEVEL SECURITY;
-ALTER TABLE probashi_shield.safety_evidence ENABLE ROW LEVEL SECURITY;
-
-DO $$
-BEGIN
-    DROP POLICY IF EXISTS worker_documents ON probashi_shield.documents;
-    CREATE POLICY worker_documents ON probashi_shield.documents
-        FOR ALL USING (
-            current_setting('app.role', true) IN ('admin', 'caseworker')
-            OR worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-        );
-
-    DROP POLICY IF EXISTS worker_journeys ON probashi_shield.journeys;
-    CREATE POLICY worker_journeys ON probashi_shield.journeys
-        FOR ALL USING (
-            current_setting('app.role', true) = 'admin'
-            OR worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-        );
-
-    DROP POLICY IF EXISTS worker_journey_steps ON probashi_shield.journey_steps;
-    CREATE POLICY worker_journey_steps ON probashi_shield.journey_steps
-        FOR ALL USING (
-            current_setting('app.role', true) = 'admin'
-            OR EXISTS (
-                SELECT 1 FROM probashi_shield.journeys j
-                WHERE j.id = journey_id
-                  AND j.worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-            )
-        );
-
-    DROP POLICY IF EXISTS worker_risk_reports ON probashi_shield.risk_reports;
-    CREATE POLICY worker_risk_reports ON probashi_shield.risk_reports
-        FOR ALL USING (
-            current_setting('app.role', true) = 'admin'
-            OR reporter_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-            OR (
-                current_setting('app.role', true) = 'agency'
-                AND EXISTS (
-                    SELECT 1 FROM probashi_shield.agency_accounts aa
-                    WHERE aa.agency_id = risk_reports.agency_id
-                      AND aa.user_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-                      AND aa.verified = true
-                )
-            )
-        );
-
-    DROP POLICY IF EXISTS worker_complaints ON probashi_shield.complaints;
-    CREATE POLICY worker_complaints ON probashi_shield.complaints
-        FOR ALL USING (
-            current_setting('app.role', true) = 'admin'
-            OR worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-            OR (
-                current_setting('app.role', true) = 'caseworker'
-                AND assigned_to = nullif(current_setting('app.user_id', true), '')::BIGINT
-            )
-        );
-
-    DROP POLICY IF EXISTS worker_evidence ON probashi_shield.safety_evidence;
-    CREATE POLICY worker_evidence ON probashi_shield.safety_evidence
-        FOR ALL USING (
-            current_setting('app.role', true) = 'admin'
-            OR (report_id IS NOT NULL AND EXISTS (
-                SELECT 1 FROM probashi_shield.risk_reports r
-                WHERE r.id = report_id
-                  AND r.reporter_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-            ))
-            OR (complaint_id IS NOT NULL AND EXISTS (
-                SELECT 1 FROM probashi_shield.complaints c
-                WHERE c.id = complaint_id
-                  AND (
-                    c.worker_id = nullif(current_setting('app.user_id', true), '')::BIGINT
-                    OR c.assigned_to = nullif(current_setting('app.user_id', true), '')::BIGINT
-                  )
-            ))
-        );
-END $$;
 
 CREATE TABLE IF NOT EXISTS probashi_shield.risk_reports (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -162,3 +75,49 @@ CREATE TABLE IF NOT EXISTS probashi_shield.payment_milestones (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (journey_id, step_order)
 );
+
+-- Links an agency-role login to one registry agency. Only an administrator may verify it.
+CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
+    user_id BIGINT PRIMARY KEY REFERENCES probashi_shield.users (id) ON DELETE CASCADE,
+    agency_id BIGINT NOT NULL REFERENCES probashi_shield.agencies (id) ON DELETE CASCADE,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    verified_at TIMESTAMPTZ,
+    verified_by BIGINT REFERENCES probashi_shield.users (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (agency_id, user_id)
+);
+
+-- Remove the row-level security policies an unreleased revision (commit 52bb76a) created.
+-- They trusted client-settable settings and never applied to the API's connection role.
+DO $$
+DECLARE
+    target RECORD;
+BEGIN
+    FOR target IN
+        SELECT * FROM (VALUES
+            ('documents', 'worker_documents'), ('journeys', 'worker_journeys'),
+            ('journey_steps', 'worker_journey_steps'), ('risk_reports', 'worker_risk_reports'),
+            ('complaints', 'worker_complaints'), ('safety_evidence', 'worker_evidence')
+        ) AS policy (table_name, policy_name)
+    LOOP
+        EXECUTE format('DROP POLICY IF EXISTS %I ON probashi_shield.%I', target.policy_name, target.table_name);
+        EXECUTE format('ALTER TABLE probashi_shield.%I DISABLE ROW LEVEL SECURITY', target.table_name);
+    END LOOP;
+END;
+$$;
+
+-- Supabase exposes tables to its Data API through the anon and authenticated roles. This schema is
+-- private to the API, so make sure neither role can reach it even if a grant was added by hand.
+DO $$
+DECLARE
+    api_role TEXT;
+BEGIN
+    FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
+            EXECUTE format('REVOKE ALL ON SCHEMA probashi_shield FROM %I', api_role);
+            EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA probashi_shield FROM %I', api_role);
+            EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA probashi_shield FROM %I', api_role);
+        END IF;
+    END LOOP;
+END;
+$$;

@@ -2,7 +2,15 @@
 
 **Date:** December 10, 2026 · Findings: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Gaps: [GAP_ANALYSIS.md](GAP_ANALYSIS.md)
 
-**Status: proposed. Nothing in this plan has been implemented.** Every task waits for the owner's approval.
+**Status: approved on December 10, 2026, and in progress on branch `fix/security-and-proposal-completion`.** Decisions: P0-3 Option A; production operations (P0-2) are performed by the owner. The table below is updated after each verified group of changes.
+
+## Remediation status
+
+| ID | Status | Evidence |
+|---|---|---|
+| P0-1 | Done | `safety.sql` creates every table before anything references it. `migration.integration.test.js` passes fresh install, the November production schema upgrade (records preserved, final structure identical to a fresh install), a second run with no changes, and rollback of a failed run. The same test fails on commit 52bb76a's `safety.sql`. |
+| P0-3 | Done (Option A) | All row-level security policies removed, and removed from databases where 52bb76a applied them. `anon` and `authenticated` (Supabase Data API) are revoked from the schema; tested with `SET ROLE`. No database-level tenant isolation is claimed. |
+| P0-6 | Done locally | `.github/workflows/test.yml` runs the suite with a disposable `postgres:16` service, `REQUIRE_DB_TESTS=true`, and fails if any test is skipped. Not yet observed on GitHub: pushing needs approval. |
 
 **Effort:** S = under 2 h · M = half a day · L = 1–2 days · XL = more than 2 days.
 

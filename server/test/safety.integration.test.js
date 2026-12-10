@@ -1,17 +1,12 @@
 const assert = require('node:assert/strict');
-const { readFile } = require('node:fs/promises');
 const { randomUUID } = require('node:crypto');
-const path = require('node:path');
 const { test } = require('node:test');
 const jwt = require('jsonwebtoken');
 
-const connection = process.env.SAFETY_TEST_DATABASE_URL;
+const { databaseTest, disposableUrl } = require('./helpers/database');
 
-test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t => {
-  const url = new URL(connection);
-  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-    && url.pathname === '/probashi_shield_test', 'Use a disposable local database named probashi_shield_test.');
-  process.env.DATABASE_URL = connection;
+test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
+  process.env.DATABASE_URL = disposableUrl();
   process.env.JWT_SECRET = 'local-safety-integration-fixture-signing-secret';
   process.env.DEMO_MODE = 'true';
   delete process.env.GEMINI_API_KEY;
@@ -25,12 +20,16 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
   const origin = `http://127.0.0.1:${server.address().port}/api`;
   const fixture = randomUUID();
 
-  async function sqlFile(name) {
-    return readFile(path.join(__dirname, '../db', name), 'utf8');
+  const { migrate } = require('../db/migrate');
+  async function migrateDatabase(options) {
+    const client = await pool.connect();
+    try {
+      await migrate(client, options);
+    } finally {
+      client.release();
+    }
   }
-  await pool.query(await sqlFile('schema.sql'));
-  await pool.query(await sqlFile('safety.sql'));
-  await pool.query(await sqlFile('seed.sql'));
+  await migrateDatabase({ seed: true });
 
   async function user(name, role) {
     const { rows: [record] } = await pool.query(
@@ -54,7 +53,7 @@ test('safety workflows over HTTP and PostgreSQL', { skip: !connection }, async t
     `INSERT INTO probashi_shield.journeys (worker_id, nominee_id, agency_id, corridor_id)
      VALUES ($1, $2, $3, $4) RETURNING id`, [worker.id, nominee.id, agency.id, corridor.id],
   );
-  await pool.query(await sqlFile('safety.sql'));
+  await migrateDatabase();
 
   async function call(actor, method, url, expected, body) {
     const headers = {};

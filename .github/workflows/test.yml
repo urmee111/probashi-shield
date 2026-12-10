@@ -1,0 +1,63 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      # Disposable database for this job only. Never point these tests at a shared or production database.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-disposable-password
+          POSTGRES_DB: probashi_shield_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: server
+    env:
+      SAFETY_TEST_DATABASE_URL: postgres://postgres:ci-disposable-password@localhost:5432/probashi_shield_test
+      # Turns a missing database into a failure instead of a skip.
+      REQUIRE_DB_TESTS: 'true'
+      JOURNEY_SWEEP_INTERVAL_MS: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Unit, migration, authorization and PostgreSQL integration tests (no test may skip)
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap | tee test.tap
+          grep -Eq '^# skipped 0$' test.tap || { echo 'A required test was skipped.'; exit 1; }
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
