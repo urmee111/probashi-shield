@@ -37,12 +37,12 @@ Tracks:
 ## Phase 0: Foundation (Day 1–2)
 
 **Track A**
-- [x] Verify each original-proposal feature and fix anything broken (Dec 11). Nothing was broken.
+- [x] Verify each original-proposal feature and fix anything broken (Dec 11). Nothing was broken; nine of the ten exist, RLS does not (see below).
   - How: 86/86 server tests including the PostgreSQL integration suite, the full browser walkthrough (desktop English light and mobile Bangla dark, with the axe gate), and read-only checks on the live API with the three demo accounts.
   - Limit: staff views (admin, caseworker, agency) were verified locally only. The live site has no staff demo accounts by design.
   - [x] Agency risk ledger (reporting, clustering, moderation)
   - [x] Complaint and case management
-  - [x] Database row-level security (RLS)
+  - [ ] Database row-level security (RLS): **not implemented** (corrected Dec 11; it was ticked by mistake). `server/db/safety.sql` deliberately creates no policies and access control lives in the API. Production connects as the schema owner, which bypasses RLS. Moved to Phase 5 as a decision.
   - [x] Family nominee consent and access revocation
   - [x] Individual payment milestone protection
   - [x] Caseworker dashboard
@@ -149,6 +149,7 @@ Checklist:
 - [ ] Journey recovery scenarios: expiry, licence suspension, concurrent requests
 - [ ] Rate limiting and abuse tests
 - [ ] Audit log redaction check
+- [ ] Decide on database row-level security: per-request user context with the `probashi_app` role, or document API-only access control as the design
 - [ ] Database backup and recovery steps documented and tried once
 
 **Track B**
