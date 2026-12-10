@@ -791,4 +791,25 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     }
     assert.equal(decisions.at(-1).kind, 'created');
   });
+
+  await t.test('the scam check answers from the rules and the registry, and stores nothing but the outcome', async () => {
+    const message = 'Malaysia factory job, 100% visa guarantee. Khoroch 3 lakh, advance 50k bkash e 01712345678. Licence RL-0000.';
+    await call(null, 'POST', '/scam/check', 401, { text: message });
+    await call(worker, 'POST', '/scam/check', 400, { text: 'short' });
+    await call(worker, 'POST', '/scam/check', 400, { text: message, useAi: 'yes' });
+    await call(worker, 'POST', '/scam/check', 400, { text: message, store: true });
+    const { data } = await call(worker, 'POST', '/scam/check', 200, { text: message, useAi: true });
+    assert.equal(data.level, 'high');
+    assert.equal(data.stored, false);
+    assert.equal(data.ai.status, 'unavailable');
+    assert.ok(data.indicators.some(item => item.code === 'licenceNotFound'));
+    assert.ok(data.indicators.some(item => item.code === 'feeAboveCap'));
+    assert.ok(!data.maskedText.includes('01712345678'));
+    const { rows } = await pool.query(
+      "SELECT details FROM probashi_shield.audit_logs WHERE action = 'SCAM_CHECK_RUN' AND actor_id = $1 ORDER BY id DESC LIMIT 1", [worker.id]);
+    assert.equal(rows[0].details.level, 'high');
+    const logged = JSON.stringify(rows[0].details);
+    // Indicator codes are logged; no words of the message are.
+    for (const fragment of ['bkash', '01712345678', 'Khoroch', 'RL-0000', 'factory']) assert.ok(!logged.includes(fragment), fragment);
+  });
 });
