@@ -56,6 +56,48 @@ router.get('/caseworkers', requireRole('admin'), async (_req, res) => {
   return res.json({ caseworkers: rows });
 });
 
+// Caseworker inbox. Only notifications for complaints still assigned to this caseworker are shown, so a
+// reassigned case leaves the previous caseworker's inbox.
+const inboxScope = `n.caseworker_id = $1 AND c.assigned_to = $1`;
+
+router.get('/notifications', requireRole('caseworker'), async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT n.id, n.kind, n.details, n.created_at, n.read_at, c.tracking_id, c.subject, c.status AS complaint_status
+     FROM probashi_shield.caseworker_notifications n JOIN probashi_shield.complaints c ON c.id = n.complaint_id
+     WHERE ${inboxScope} ORDER BY n.id DESC LIMIT 100`, [req.user.id],
+  );
+  const { rows: [{ unread }] } = await pool.query(
+    `SELECT count(*)::int AS unread FROM probashi_shield.caseworker_notifications n
+     JOIN probashi_shield.complaints c ON c.id = n.complaint_id WHERE ${inboxScope} AND n.read_at IS NULL`, [req.user.id],
+  );
+  return res.json({ notifications: rows, unread });
+});
+
+router.patch('/notifications/:id', requireRole('caseworker'), async (req, res) => {
+  const { read } = req.body ?? {};
+  if (!isRecordId(req.params.id) || typeof read !== 'boolean') {
+    throw requestError(400, 'Send read: true or false for a notification.', 'notificationInput');
+  }
+  const { rows: [notification] } = await pool.query(
+    `UPDATE probashi_shield.caseworker_notifications n
+     SET read_at = CASE WHEN $3 THEN coalesce(n.read_at, now()) END
+     FROM probashi_shield.complaints c
+     WHERE n.id = $2 AND c.id = n.complaint_id AND ${inboxScope} RETURNING n.id, n.read_at`,
+    [req.user.id, req.params.id, read],
+  );
+  if (!notification) throw requestError(404, 'Notification unavailable.', 'recordUnavailable');
+  return res.json({ notification });
+});
+
+router.post('/notifications/read-all', requireRole('caseworker'), async (req, res) => {
+  const { rowCount } = await pool.query(
+    `UPDATE probashi_shield.caseworker_notifications n SET read_at = now()
+     FROM probashi_shield.complaints c
+     WHERE c.id = n.complaint_id AND ${inboxScope} AND n.read_at IS NULL`, [req.user.id],
+  );
+  return res.json({ marked: rowCount });
+});
+
 router.post('/', requireRole('worker'), async (req, res) => {
   const { subject: rawSubject, description: rawDescription, auditId } = req.body ?? {};
   const subject = cleanText(rawSubject, 5, 120);

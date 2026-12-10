@@ -377,4 +377,75 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal(rolledBack.journey.payment_frozen, true);
     assert.equal(await count('STEP_EXPIRED_ROLLBACK'), 1);
   });
+
+  await t.test('assigned caseworkers of open complaints get one inbox notification per journey transition', async () => {
+    const owner = await user('inbox-worker', 'worker');
+    const complaint = async () => (await call(owner, 'POST', '/complaints', 201,
+      { subject: 'Synthetic inbox case', description: 'A synthetic complaint for the caseworker inbox test.' })).data.trackingId;
+    const [open, elsewhere, closed, unassigned] = [await complaint(), await complaint(), await complaint(), await complaint()];
+    const assign = (tracking, assignee) => call(admin, 'PATCH', `/complaints/${tracking}/assignment`, 200, { assignee });
+    await assign(open, caseworker.id);
+    await assign(elsewhere, anotherCaseworker.id);
+    await assign(closed, caseworker.id);
+    for (const status of ['under_review', 'resolved']) {
+      await call(caseworker, 'PATCH', `/complaints/${closed}/status`, 200, { status, message: 'Synthetic resolution message.' });
+    }
+    const inbox = async (who = caseworker) => (await call(who, 'GET', '/complaints/notifications', 200)).data;
+    assert.deepEqual(await inbox(), { notifications: [], unread: 0 });
+
+    const { data: created } = await call(owner, 'POST', '/journeys', 201, { agencyId: agency.id, corridorId: corridor.id });
+    const id = created.journey.id;
+    for (const order of [1, 2, 3]) await call(owner, 'PATCH', `/journeys/${id}/steps/${order}`, 200, { status: 'passed' });
+    await pool.query(`UPDATE probashi_shield.journey_steps SET expires_at = now() - interval '1 minute'
+      WHERE journey_id = $1 AND step_order = 2`, [id]);
+    const sweep = require('../routes/journeys').sweepExpiredJourneys;
+    assert.ok((await sweep()).swept.includes(String(id)));
+    await sweep();
+    await call(owner, 'GET', `/journeys/${id}`, 200);
+
+    const first = await inbox();
+    assert.equal(first.unread, 1);
+    assert.equal(first.notifications.length, 1);
+    const [rollback] = first.notifications;
+    assert.equal(rollback.tracking_id, open);
+    assert.equal(rollback.kind, 'journey_rollback');
+    assert.deepEqual(rollback.details, { overallStatus: 'blocked_recovery', paymentFrozen: true, expiredSteps: ['medical'], reopenedCount: 1 });
+    assert.equal(rollback.read_at, null);
+    assert.equal((await inbox(anotherCaseworker)).notifications.length, 1);
+    // The caseworker still cannot open the journey.
+    await call(caseworker, 'GET', `/journeys/${id}`, 403);
+
+    await call(owner, 'PATCH', `/journeys/${id}/steps/2`, 200, { status: 'passed' });
+    const second = await inbox();
+    assert.deepEqual(second.notifications.map(row => row.kind), ['journey_recovered', 'journey_rollback']);
+    assert.equal(second.unread, 2);
+
+    // Read state, and nobody else can change it.
+    await call(anotherCaseworker, 'PATCH', `/complaints/notifications/${rollback.id}`, 404, { read: true });
+    await call(caseworker, 'PATCH', `/complaints/notifications/${rollback.id}`, 400, { read: 'yes' });
+    const { data: marked } = await call(caseworker, 'PATCH', `/complaints/notifications/${rollback.id}`, 200, { read: true });
+    assert.ok(marked.notification.read_at);
+    assert.equal((await inbox()).unread, 1);
+    await call(caseworker, 'PATCH', `/complaints/notifications/${rollback.id}`, 200, { read: false });
+    assert.equal((await call(caseworker, 'POST', '/complaints/notifications/read-all', 200)).data.marked, 2);
+    assert.equal((await inbox()).unread, 0);
+    for (const who of [owner, admin]) await call(who, 'GET', '/complaints/notifications', 403);
+
+    // The case timeline records each delivery; closed and unassigned cases get nothing.
+    const timelineOf = async (tracking, who) => (await call(who, 'GET', `/complaints/${tracking}`, 200)).data.timeline
+      .filter(event => event.action === 'CASE_JOURNEY_ROLLBACK_ALERT');
+    assert.equal((await timelineOf(open, caseworker)).length, 2);
+    assert.equal((await timelineOf(closed, caseworker)).length, 0);
+    assert.equal((await timelineOf(unassigned, owner)).length, 0);
+    // A repeat delivery of the same transition is refused by the database itself.
+    const { rows: [row] } = await pool.query(
+      'SELECT caseworker_id, complaint_id, journey_event_id, kind, details FROM probashi_shield.caseworker_notifications WHERE id = $1',
+      [rollback.id]);
+    await assert.rejects(pool.query(
+      `INSERT INTO probashi_shield.caseworker_notifications (caseworker_id, complaint_id, journey_event_id, kind, details)
+       VALUES ($1, $2, $3, $4, $5)`, Object.values(row)), { code: '23505' });
+    // Reassigning the case removes it from the former caseworker's inbox.
+    await assign(open, anotherCaseworker.id);
+    assert.deepEqual((await inbox()).notifications, []);
+  });
 });

@@ -94,6 +94,32 @@ function view({ journey, steps, recoveryPlan }) {
   return { journey, steps: steps.map(normalizeStep), recoveryPlan };
 }
 
+// Tells the caseworker assigned to each of the worker's open complaints that the worker's journey rolled back or
+// recovered. Closed (resolved or rejected) cases and unassigned cases are skipped. The unique key on
+// (caseworker, complaint, journey event) makes a second delivery of the same transition a no-op. The details
+// name only stages and statuses; the caseworker still cannot open the journey itself.
+async function notifyCaseworkers(client, { workerId, actorId, eventId, kind, details }) {
+  const { rows: cases } = await client.query(
+    `SELECT c.id, c.assigned_to FROM probashi_shield.complaints c
+     JOIN probashi_shield.users u ON u.id = c.assigned_to AND u.role = 'caseworker'
+     WHERE c.worker_id = $1 AND c.status NOT IN ('resolved', 'rejected')`,
+    [workerId],
+  );
+  for (const complaint of cases) {
+    const { rowCount } = await client.query(
+      `INSERT INTO probashi_shield.caseworker_notifications (caseworker_id, complaint_id, journey_event_id, kind, details)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+      [complaint.assigned_to, complaint.id, eventId, kind, JSON.stringify(details)],
+    );
+    if (rowCount) {
+      await logAudit({
+        actorId, targetUserId: workerId, action: 'CASE_JOURNEY_ROLLBACK_ALERT', entityType: 'complaint',
+        entityId: complaint.id, details: { kind, ...details },
+      }, client);
+    }
+  }
+}
+
 // Writes the evaluated state and logs each self-healing transition it caused.
 async function persistState(client, before, after, actorId, trigger) {
   const journeyId = before.journey.id;
@@ -134,51 +160,42 @@ async function persistState(client, before, after, actorId, trigger) {
   const reopened = steps.filter(step => step.status === 'reopened' && previous.get(step.step_order).status !== 'reopened')
     .map(({ step_order: stepOrder, step_name: stepName }) => ({ stepOrder, stepName }));
   const expired = steps.filter(step => step.status === 'expired' && previous.get(step.step_order).status === 'passed');
+  const rollbackEvents = [];
   for (const step of expired) {
-    await log('STEP_EXPIRED_ROLLBACK', {
+    rollbackEvents.push(await log('STEP_EXPIRED_ROLLBACK', {
       stepOrder: step.step_order,
       stepName: step.step_name,
       expiredAt: previous.get(step.step_order).expires_at,
       reopenedSteps: reopened,
-    });
+    }));
   }
   if (!expired.length && reopened.length) {
     const failed = steps.filter(step => step.status === 'failed').map(step => step.step_order);
-    await log('STEP_FAILED_ROLLBACK', { failedSteps: failed, reopenedSteps: reopened });
+    rollbackEvents.push(await log('STEP_FAILED_ROLLBACK', { failedSteps: failed, reopenedSteps: reopened }));
   }
   if (old.flight_ready && !next.flight_ready) await log('FLIGHT_READINESS_REVOKED', {});
   if (!old.flight_ready && next.flight_ready) await log('FLIGHT_READY', {});
 
   const frozenChanged = old.payment_frozen !== next.payment_frozen;
+  let recoveryEvent = null;
   if (frozenChanged) {
-    await log(next.payment_frozen ? 'PAYMENT_FROZEN' : 'PAYMENT_UNFROZEN', {
+    const event = await log(next.payment_frozen ? 'PAYMENT_FROZEN' : 'PAYMENT_UNFROZEN', {
       reason: after.recoveryPlan.paymentFrozenReason,
     });
+    if (!next.payment_frozen) recoveryEvent = event;
   }
-  if (frozenChanged || expired.length || reopened.length) {
-    const { rows: assignedCases } = await client.query(
-      `SELECT id, tracking_id, assigned_to
-       FROM probashi_shield.complaints
-       WHERE worker_id = $1 AND assigned_to IS NOT NULL`,
-      [workerId],
-    );
-    for (const complaint of assignedCases) {
-      await logAudit({
-        actorId,
-        targetUserId: workerId,
-        action: 'CASE_JOURNEY_ROLLBACK_ALERT',
-        entityType: 'complaint',
-        entityId: complaint.id,
-        details: {
-          trigger,
-          journeyId,
-          overallStatus: next.overall_status,
-          paymentFrozen: next.payment_frozen,
-          expiredSteps: expired.map(step => step.step_order),
-          reopenedSteps: reopened.map(step => step.stepOrder),
-        },
-      }, client);
-    }
+  if (rollbackEvents[0] || recoveryEvent) {
+    await notifyCaseworkers(client, {
+      workerId, actorId,
+      eventId: rollbackEvents[0] ?? recoveryEvent,
+      kind: rollbackEvents[0] ? 'journey_rollback' : 'journey_recovered',
+      details: {
+        overallStatus: next.overall_status,
+        paymentFrozen: next.payment_frozen,
+        expiredSteps: expired.map(step => step.step_name),
+        reopenedCount: reopened.length,
+      },
+    });
   }
   for (const step of overdue) {
     await log('STEP_OVERDUE', { stepOrder: step.step_order, stepName: step.step_name, dueAt: step.due_at });

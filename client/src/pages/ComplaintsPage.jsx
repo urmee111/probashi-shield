@@ -105,6 +105,54 @@ function CaseProgress({ path, status, worker, reload }) {
   );
 }
 
+// Caseworker inbox: journey rollbacks and recoveries for the workers behind the caseworker's open, assigned cases.
+function CaseworkerInbox({ onChange }) {
+  const { t, lang } = useI18n();
+  const inbox = useSafetyData('/complaints/notifications', 25_000);
+  const action = useSafetyAction();
+  const date = value => new Date(value).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB');
+  const describe = entry => t(`s.${entry.kind}`, {
+    steps: entry.details.expiredSteps?.map(step => t(`step.${step}`, {}, step)).join(', ') || t('s.aStage'),
+    count: entry.details.reopenedCount ?? 0,
+  });
+  const update = (request, notice) => action.run(async () => {
+    await request();
+    await inbox.reload();
+    onChange?.();
+  }, notice);
+  const unread = inbox.data?.unread ?? 0;
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle role="heading" aria-level={2}>
+          {t('s.inbox')} {unread > 0 && <span className="ml-1 rounded-full bg-brick px-2 py-0.5 text-xs text-white">{t('s.unread', { count: unread })}</span>}
+        </CardTitle>
+        {unread > 0 && <Button size="sm" variant="outline" disabled={action.busy}
+          onClick={() => update(() => api.post('/complaints/notifications/read-all'), 'markedRead')}>{t('s.markAllRead')}</Button>}
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <SafetyFeedback loading={inbox.loading} error={inbox.error || action.error} notice={action.notice} />
+        {inbox.data?.notifications.length === 0 && <EmptyState title={t('s.inboxEmpty')} />}
+        <ul className="divide-y" aria-live="polite">
+          {inbox.data?.notifications.map(entry => (
+            <li key={entry.id} className={`space-y-1 py-2 text-sm ${entry.read_at ? 'text-muted-foreground' : ''}`}>
+              <p className={entry.read_at ? '' : 'font-semibold'}>{describe(entry)}</p>
+              <p className="break-words text-xs">{entry.subject} · <time dateTime={entry.created_at}>{date(entry.created_at)}</time></p>
+              <div className="flex flex-wrap gap-2">
+                <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} to={`/complaints/${entry.tracking_id}`}>{t('s.open')}</Link>
+                <Button size="sm" variant="ghost" disabled={action.busy}
+                  onClick={() => update(() => api.patch(`/complaints/notifications/${entry.id}`, { read: !entry.read_at }))}>
+                  {t(entry.read_at ? 's.markUnread' : 's.markRead')}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 function CaseDetails({ tracking, role, restored }) {
   const { t, lang } = useI18n();
   const path = `/complaints/${tracking}`;
@@ -177,6 +225,7 @@ export default function ComplaintsPage() {
             setQuery({ case: id, created: '1' });
             await list.reload();
           }} />}
+          {user.role === 'caseworker' && <CaseworkerInbox onChange={list.reload} />}
           <Card>
             <CardHeader><CardTitle role="heading" aria-level={2}>{t('s.caseList')}</CardTitle></CardHeader>
             <CardContent>

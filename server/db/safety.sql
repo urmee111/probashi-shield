@@ -102,6 +102,23 @@ CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
     UNIQUE (agency_id, user_id)
 );
 
+-- In-app inbox for caseworkers. One row per assigned open complaint per journey transition: the
+-- journey_event_id is the audit row of the rollback or recovery, and the unique key makes a repeat
+-- delivery of the same transition impossible.
+CREATE TABLE IF NOT EXISTS probashi_shield.caseworker_notifications (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    caseworker_id BIGINT NOT NULL REFERENCES probashi_shield.users (id) ON DELETE CASCADE,
+    complaint_id BIGINT NOT NULL REFERENCES probashi_shield.complaints (id) ON DELETE CASCADE,
+    journey_event_id BIGINT NOT NULL REFERENCES probashi_shield.audit_logs (id),
+    kind TEXT NOT NULL CHECK (kind IN ('journey_rollback', 'journey_recovered')),
+    details JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at TIMESTAMPTZ,
+    UNIQUE (caseworker_id, complaint_id, journey_event_id)
+);
+CREATE INDEX IF NOT EXISTS ix_caseworker_notifications_inbox
+    ON probashi_shield.caseworker_notifications (caseworker_id, id DESC);
+
 -- Remove the row-level security policies an unreleased revision (commit 52bb76a) created.
 -- They trusted client-settable settings and never applied to the API's connection role.
 DO $$
