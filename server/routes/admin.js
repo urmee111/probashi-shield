@@ -3,6 +3,7 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
+const { changeAgencyStatus } = require('./journeys');
 
 const router = express.Router();
 // requireRole logs every non-admin attempt as UNAUTHORIZED_ACCESS_ATTEMPT before the 403.
@@ -164,6 +165,42 @@ function validateCorridorPatch(body) {
   }
   return { values };
 }
+
+// Agencies with their licence status, the active journeys a change would reach and the latest status change.
+router.get('/agencies', async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT a.id, a.name, a.license_no, a.status,
+            (SELECT count(*)::int FROM probashi_shield.journeys j
+             WHERE j.agency_id = a.id AND j.overall_status <> 'completed') AS active_journeys,
+            (SELECT json_build_object('from', e.from_status, 'to', e.to_status, 'reason', e.reason, 'source', e.source,
+                                      'journeysAffected', e.journeys_affected, 'createdAt', e.created_at)
+             FROM probashi_shield.agency_status_events e WHERE e.agency_id = a.id ORDER BY e.id DESC LIMIT 1) AS last_change
+     FROM probashi_shield.agencies a ORDER BY a.name, a.id`,
+  );
+  return res.json({ agencies: rows });
+});
+
+const licenceStatuses = new Set(['verified', 'flagged', 'revoked', 'suspended']);
+
+// Records a licence status change and runs the threat response on every journey before departure.
+router.patch('/agencies/:id/status', async (req, res) => {
+  if (!isRecordId(req.params.id)) return res.status(400).json({ error: 'Agency ID must be a valid record ID.' });
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const keys = Object.keys(body);
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+  if (keys.some(key => key !== 'status' && key !== 'reason') || !licenceStatuses.has(body.status)) {
+    return res.status(400).json({ error: 'status must be verified, flagged, revoked or suspended, with a reason.' });
+  }
+  if (reason.length < 10 || reason.length > 500 || reason.includes('\0')) {
+    return res.status(400).json({ error: 'reason must be 10 to 500 characters.' });
+  }
+  const result = await inTransaction(client => changeAgencyStatus(client, {
+    agencyId: req.params.id, status: body.status, reason, source: 'administrator', actorId: req.user.id,
+  }));
+  if (!result) return res.status(404).json({ error: 'Not Found' });
+  if (result.unchanged) return res.status(409).json({ error: `The agency is already "${body.status}".` });
+  return res.json(result);
+});
 
 router.patch('/corridors/:id', async (req, res) => {
   if (!isRecordId(req.params.id)) return res.status(400).json({ error: 'Corridor ID must be a valid record ID.' });

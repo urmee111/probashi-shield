@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
 import { formatDate, formatNumber, titleCase } from '@/format';
 import { useI18n } from '@/i18n';
+import AgencyLicencesCard from '@/components/admin/AgencyLicencesCard';
 import FeeRulesCard from '@/components/admin/FeeRulesCard';
 import { AgencyAccountsAdmin, AgencyRequests } from '@/components/AgencyRepresentation';
 import { ErrorAlert, KpiCard, PageHeader, Spinner, SwitchRow, Tone, VerdictBadge } from '@/components/shared';
@@ -12,10 +13,11 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/componen
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-const FILTERS = ['', 'UNAUTHORIZED_ACCESS_ATTEMPT', 'STEP_EXPIRED_ROLLBACK', 'PAYMENT_FROZEN', 'NOMINEE_ALERT_DISPATCHED', 'DOCUMENT_AUDIT_COMPLETED', 'CORRIDOR_RULE_UPDATED', 'JOURNEY_CREATED'];
+const FILTERS = ['', 'UNAUTHORIZED_ACCESS_ATTEMPT', 'AGENCY_STATUS_CHANGED', 'STEP_EXPIRED_ROLLBACK', 'PAYMENT_FROZEN', 'NOMINEE_ALERT_DISPATCHED', 'DOCUMENT_AUDIT_COMPLETED', 'CORRIDOR_RULE_UPDATED', 'JOURNEY_CREATED'];
 const actionTone = {
   UNAUTHORIZED_ACCESS_ATTEMPT: 'critical', STEP_EXPIRED_ROLLBACK: 'red', STEP_FAILED_ROLLBACK: 'red', PAYMENT_FROZEN: 'red',
   FLIGHT_READINESS_REVOKED: 'amber', NOMINEE_ALERT_DISPATCHED: 'blue', PAYMENT_UNFROZEN: 'green', FLIGHT_READY: 'green',
+  AGENCY_STATUS_CHANGED: 'red', AGENCY_LICENCE_ALERT: 'red',
 };
 
 function Overview({ overview }) {
@@ -27,7 +29,7 @@ function Overview({ overview }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={t('admin.users')} value={totalUsers} hint={Object.entries(overview.users).map(([role, count]) => `${count} ${t(`role.${role}`, {}, role)}`).join(' · ')} />
-        <KpiCard label={t('admin.agenciesReview')} value={`${overview.agencies.flagged ?? 0} / ${overview.agencies.revoked ?? 0}`} hint={t('admin.flaggedRevoked')} tone="amber" />
+        <KpiCard label={t('admin.agenciesReview')} value={`${overview.agencies.flagged ?? 0} / ${(overview.agencies.revoked ?? 0) + (overview.agencies.suspended ?? 0)}`} hint={t('admin.flaggedRevoked')} tone="amber" />
         <KpiCard label={t('admin.avgFraud')} value={overview.audits.avgMlFraudProbability == null ? '—' : `${formatNumber(overview.audits.avgMlFraudProbability, 1)} / 100`} hint={t('admin.auditCount', { count: overview.audits.total })} tone="red" />
         <KpiCard label={t('admin.security')} value={overview.security.unauthorizedAccessAttempts} hint={overview.security.latestAttemptAt ? t('admin.latest', { date: formatDate(overview.security.latestAttemptAt, true) }) : t('common.none')} tone="red" />
       </div>
@@ -124,6 +126,7 @@ export default function AdminPage() {
       <ErrorAlert error={error} />
       {overview ? <Overview overview={overview} /> : !error && <div className="flex justify-center py-10"><Spinner className="size-6" /></div>}
 
+      <AgencyLicencesCard onSaved={refresh} />
       <FeeRulesCard onSaved={refresh} />
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">

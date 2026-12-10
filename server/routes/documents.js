@@ -210,7 +210,7 @@ router.post('/seed-demo-case', requireRole('worker'), async (req, res) => {
 
 function auditResult(report) {
   if (report.needsConfirmation || report.feeVerdict === null) return 'needs_review';
-  if (report.feeVerdict === 'Red' || report.agencyChecks.some(({ status }) => status === 'revoked')) return 'failed';
+  if (report.feeVerdict === 'Red' || report.agencyChecks.some(({ status }) => status === 'revoked' || status === 'suspended')) return 'failed';
   if (report.agencyChecks.some(({ status }) => status === 'not_found')) return 'needs_review';
   if (report.feeVerdict === 'Amber' || report.mismatches.length || report.agencyChecks.some(({ status }) => status === 'flagged')) {
     return 'warning';
@@ -261,7 +261,7 @@ function relevantSignals(report, signals) {
   ));
 }
 
-const agencyStatuses = new Set(['verified', 'flagged', 'revoked', 'not_found']);
+const agencyStatuses = new Set(['verified', 'flagged', 'revoked', 'suspended', 'not_found']);
 const riskLevels = new Set(['low', 'medium', 'high']);
 const maxFeeAmount = 9_999_999_999.99;
 
@@ -298,7 +298,7 @@ router.post('/simulate-risk', (req, res) => {
     feeVerdict: feeBand(chargedFeeBdt, maxLegalFeeBdt),
     ...predictFraudRisk({
       overchargeMultiple,
-      agencyFlaggedOrRevoked: agencyStatus === 'flagged' || agencyStatus === 'revoked',
+      agencyFlaggedOrRevoked: ['flagged', 'revoked', 'suspended'].includes(agencyStatus),
       agencyLicenseMismatch,
       missingSalaryClause,
       highRiskCorridor: corridorRiskLevel === 'high',

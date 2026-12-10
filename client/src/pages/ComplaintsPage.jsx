@@ -114,6 +114,9 @@ function CaseworkerInbox({ onChange }) {
   const describe = entry => t(`s.${entry.kind}`, {
     steps: entry.details.expiredSteps?.map(step => t(`step.${step}`, {}, step)).join(', ') || t('s.aStage'),
     count: entry.details.reopenedCount ?? 0,
+    agency: entry.details.agencyName ?? '',
+    status: entry.details.to ? t(`agency.${entry.details.to}`, {}, entry.details.to) : '',
+    effect: entry.details.response === 'rolled_back' ? t('s.licenceRolledBack') : entry.details.response === 'restored' ? t('s.licenceRestored') : '',
   });
   const update = (request, notice) => action.run(async () => {
     await request();

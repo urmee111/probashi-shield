@@ -34,7 +34,7 @@ export function VerdictBadge({ verdict }) {
 }
 
 // Neutral wording protects against defamation: no agency is labelled a "scam".
-const agencyTone = { verified: 'green', flagged: 'amber', revoked: 'red', not_found: 'red' };
+const agencyTone = { verified: 'green', flagged: 'amber', revoked: 'red', suspended: 'red', not_found: 'red' };
 export function AgencyStatusBadge({ status }) {
   const { t } = useI18n();
   return <Tone tone={agencyTone[status]}>{t(`agency.${status}`, {}, titleCase(status))}</Tone>;

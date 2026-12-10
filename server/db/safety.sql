@@ -201,6 +201,31 @@ CREATE TABLE IF NOT EXISTS probashi_shield.revoked_tokens (
 );
 CREATE INDEX IF NOT EXISTS ix_revoked_tokens_expires ON probashi_shield.revoked_tokens (expires_at);
 
+-- Licence status changes and the threat response they started. 'suspended' joins the directory statuses; any
+-- status other than 'verified' fails agency verification. Each change is one row: who or what reported it
+-- (an administrator now, the registry sync later), why, and how many active journeys it rolled back.
+ALTER TABLE probashi_shield.agencies DROP CONSTRAINT IF EXISTS agencies_status_check;
+ALTER TABLE probashi_shield.agencies ADD CONSTRAINT agencies_status_check
+    CHECK (status IN ('verified', 'flagged', 'revoked', 'suspended'));
+CREATE TABLE IF NOT EXISTS probashi_shield.agency_status_events (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    agency_id BIGINT NOT NULL REFERENCES probashi_shield.agencies (id),
+    from_status TEXT NOT NULL,
+    to_status TEXT NOT NULL CHECK (to_status IN ('verified', 'flagged', 'revoked', 'suspended')),
+    reason TEXT NOT NULL CHECK (char_length(reason) BETWEEN 10 AND 500),
+    source TEXT NOT NULL CHECK (source IN ('administrator', 'registry_sync')),
+    source_url TEXT,
+    actor_id BIGINT REFERENCES probashi_shield.users (id) ON DELETE SET NULL,
+    journeys_affected INTEGER NOT NULL DEFAULT 0 CHECK (journeys_affected >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (from_status <> to_status)
+);
+CREATE INDEX IF NOT EXISTS ix_agency_status_events_agency
+    ON probashi_shield.agency_status_events (agency_id, id DESC);
+ALTER TABLE probashi_shield.caseworker_notifications DROP CONSTRAINT IF EXISTS caseworker_notifications_kind_check;
+ALTER TABLE probashi_shield.caseworker_notifications ADD CONSTRAINT caseworker_notifications_kind_check
+    CHECK (kind IN ('journey_rollback', 'journey_recovered', 'agency_licence_change'));
+
 -- Supabase exposes tables to its Data API through the anon and authenticated roles. This schema is
 -- private to the API, so make sure neither role can reach it even if a grant was added by hand.
 DO $$

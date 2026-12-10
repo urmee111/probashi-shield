@@ -439,7 +439,7 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
 
   const fraudRisk = predictFraudRisk({
     overchargeMultiple: multiple,
-    agencyFlaggedOrRevoked: agencyChecks.some(({ status }) => status === 'flagged' || status === 'revoked'),
+    agencyFlaggedOrRevoked: agencyChecks.some(({ status }) => ['flagged', 'revoked', 'suspended'].includes(status)),
     agencyLicenseMismatch: licenseClaims.size > 1,
     missingSalaryClause: missingSalary.length > 0,
     highRiskCorridor: normalizeText(corridor?.corridor_risk_level).toLowerCase() === 'high',
@@ -478,7 +478,7 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
   }
   for (const check of agencyChecks) {
     if (check.status === 'not_found') explanation.push(`License ${check.license} was absent from the agency registry.`);
-    if (check.status === 'flagged' || check.status === 'revoked') {
+    if (['flagged', 'revoked', 'suspended'].includes(check.status)) {
       explanation.push(`The registry marks license ${check.license} as ${check.status}.`);
     }
   }

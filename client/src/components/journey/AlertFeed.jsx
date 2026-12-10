@@ -6,7 +6,7 @@ import { EmptyState, Spinner, Tone } from '@/components/shared';
 const tone = {
   NOMINEE_ALERT_DISPATCHED: 'muted', PAYMENT_FROZEN: 'red', STEP_EXPIRED_ROLLBACK: 'amber', STEP_FAILED_ROLLBACK: 'amber',
   FLIGHT_READINESS_REVOKED: 'red', PAYMENT_UNFROZEN: 'green', FLIGHT_READY: 'green', JOURNEY_CREATED: 'muted',
-  STEP_OVERDUE: 'amber', CLEARANCE_VALIDITY_OVERRIDDEN: 'muted',
+  STEP_OVERDUE: 'amber', CLEARANCE_VALIDITY_OVERRIDDEN: 'muted', AGENCY_LICENCE_ALERT: 'red',
 };
 const dot = { muted: 'bg-muted-foreground', red: 'bg-brick', amber: 'bg-gold', green: 'bg-pass' };
 
@@ -36,6 +36,8 @@ function describe(alert, t, lang) {
     case 'NOMINEE_ALERT_DISPATCHED': {
       const id = alert.entity_id ?? details.message?.match(/Journey (\d+)/)?.[1] ?? '';
       if (details.reason === 'overdue') return t('alerts.nomineeOverdue', { id });
+      if (details.reason === 'agency_licence') return t('alerts.nomineeLicence', { id });
+      if (details.reason === 'agency_restored') return t('alerts.nomineeLicenceRestored', { id });
       // Older alerts carried only a message or the journey status.
       const recovered = details.reason ? details.reason === 'recovered'
         : /recovered/i.test(details.message ?? '') || (!!details.status && details.status !== 'blocked_recovery');
@@ -43,6 +45,12 @@ function describe(alert, t, lang) {
     }
     case 'STEP_OVERDUE':
       return t('alerts.overdue', { step: stepLabel(details.stepName, t), date: formatDate(details.dueAt) });
+    case 'AGENCY_LICENCE_ALERT': {
+      const source = t(`licence.source.${details.source}`, {}, details.source ?? '');
+      return details.to === 'verified'
+        ? t('alerts.licenceRestored', { agency: details.agencyName ?? '', source })
+        : t('alerts.licence', { agency: details.agencyName ?? '', status: t(`agency.${details.to}`, {}, details.to ?? ''), source, reason: details.reason ?? '' });
+    }
     case 'CLEARANCE_VALIDITY_OVERRIDDEN':
       return t('alerts.override', { step: stepLabel(details.stepName, t), date: formatDate(details.to), reason: details.reason ?? '' });
     default:
@@ -60,7 +68,7 @@ export default function AlertFeed({ alerts = [] }) {
       <ol className="flex flex-col gap-4 border-l-2 border-dashed border-foreground/16 pl-[18px]">
         {alerts.map(alert => {
           const text = describe(alert, t, lang);
-          const kind = tone[alert.action] ?? 'muted';
+          const kind = alert.action === 'AGENCY_LICENCE_ALERT' && alert.details?.to === 'verified' ? 'green' : tone[alert.action] ?? 'muted';
           return (
             <li key={alert.id} className="relative">
               <span className={cn('absolute top-[5px] -left-[24px] size-[9px] rounded-full', dot[kind])} aria-hidden="true" />

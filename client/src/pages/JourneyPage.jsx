@@ -7,6 +7,7 @@ import { notify } from '@/lib/notify';
 import { useI18n } from '@/i18n';
 import AlertFeed from '@/components/journey/AlertFeed';
 import JourneyBanner from '@/components/journey/JourneyBanner';
+import LicenceNotice from '@/components/journey/LicenceNotice';
 import JourneyStepper from '@/components/journey/JourneyStepper';
 import StartJourneyForm from '@/components/journey/StartJourneyForm';
 import PaymentMilestones from '@/components/journey/PaymentMilestones';
@@ -225,6 +226,7 @@ export default function JourneyPage() {
         </Card>
       )}
 
+      {journey && <div className="mb-4 empty:hidden"><LicenceNotice journey={journey} alerts={view.alerts} /></div>}
       {journey && <div className="mb-7"><JourneyBanner journey={journey} recoveryPlan={view.recoveryPlan} /></div>}
 
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)]">
