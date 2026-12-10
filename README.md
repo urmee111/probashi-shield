@@ -98,7 +98,7 @@ The [existing Vercel app](https://probashi-shield-two.vercel.app/) and [Render h
 | Client `npm run lint` | 0 errors, 19 warnings (React hook and Fast Refresh patterns) |
 | Client `npm run build` | Production build passed |
 | Browser `npm run test:e2e` (Playwright, installed Chrome) | 2 passed: the 14-step proposal demo on desktop in English with the light theme, and on a Pixel 7 viewport in Bangla with the dark theme |
-| Accessibility (axe, WCAG 2 A/AA) during the browser run | Colour-contrast findings remain (see [HANDOVER.md](HANDOVER.md)); no other rule fails |
+| Accessibility (axe, WCAG 2 A/AA) during the browser run | No violations on any of the 11 scanned pages in either project (22 scans). The suite fails on any serious or critical violation. axe is automated: it does not replace a manual screen-reader or real-device check |
 | `npm audit` (client and server) | 0 vulnerabilities |
 | Hosted deployment | Existing web and health endpoints returned HTTP 200. New revision still requires a migration and staging rollout. |
 

@@ -94,7 +94,7 @@ export default function AuditResultCard({ report }) {
         <div className="flex items-center gap-3">
           <Icon className="size-6 shrink-0" aria-hidden="true" />
           <div>
-            <p className="text-xs opacity-80">{t('audit.label')} {report.auditId ? `#${report.auditId}` : ''}</p>
+            <p className="text-xs opacity-90">{t('audit.label')} {report.auditId ? `#${report.auditId}` : ''}</p>
             <h3 className="font-semibold">{t(`audit.${report.feeVerdict ?? 'unknown'}`, {}, t('audit.unknown'))}</h3>
           </div>
         </div>
@@ -102,7 +102,7 @@ export default function AuditResultCard({ report }) {
           <p className="text-3xl font-bold tabular-nums leading-none">
             {report.overchargeMultiple != null ? `${formatNumber(report.overchargeMultiple)}×` : '—'}
           </p>
-          <p className="text-xs opacity-80">{t('audit.ofCap')}</p>
+          <p className="text-xs opacity-90">{t('audit.ofCap')}</p>
         </div>
       </div>
 

@@ -24,6 +24,7 @@ The November deployment publishes a demo administrator login (`admin@demo.com` w
 | Complaints | Viewing a case or downloading its evidence no longer takes a row lock. |
 | Dependencies | `shadcn` moved to devDependencies; `npm audit` is clean for client and server. |
 | Tests and CI | The PostgreSQL suite is mandatory in CI and fails if anything is skipped. A Playwright suite runs the 14-step proposal demo in a browser. |
+| Accessibility | Colour contrast now meets WCAG AA in both themes. Dark-theme green and terracotta have separate shades for text and solid fills, faint text is stronger, gold text on light backgrounds is darker, and the toast colours are darker. The browser suite fails on serious or critical axe violations. |
 
 ## 3. Running and verifying
 
@@ -36,11 +37,11 @@ export SAFETY_TEST_DATABASE_URL=postgres://postgres:<password>@127.0.0.1:<port>/
 | What | Command (from) | Last result (December 10, 2026) |
 |---|---|---|
 | Server unit, migration, authorization, security and PostgreSQL integration tests | `REQUIRE_DB_TESTS=true npm test` (`server/`) | 86 passed, 0 failed, 0 skipped |
-| Client lint | `npm run lint` (`client/`) | 0 errors, 19 warnings (React hook and Fast Refresh patterns, unchanged from before the remediation) |
+| Client lint | `npm run lint` (`client/`) | 0 errors, 19 warnings (React hook and Fast Refresh patterns, unchanged from before the remediation). Correction: commit `5101db7` added 4 lint errors in `client/e2e/fixtures.js`, because the React hooks rule mistook Playwright's `use()` for a hook, and the documentation in `a02ba51` missed them. A lint override for `e2e/` fixes them. |
 | Client production build | `npm run build` (`client/`) | Passed |
 | Dependency audit | `npm audit` (`client/`, `server/`) | 0 vulnerabilities in both |
 | Browser end-to-end | `npm run test:e2e` (`client/`; uses the installed Chrome) | 2 passed: desktop English light (1.3 min) and mobile Bangla dark (1.1 min), all 14 steps in each |
-| Accessibility (axe, WCAG 2 A/AA, during the browser run) | included in the browser run | Only one rule fails, colour contrast (serious): 4 of 11 scanned pages in the light theme and 9 of 11 in the dark theme |
+| Accessibility (axe, WCAG 2 A/AA, during the browser run) | included in the browser run | No violations on any of the 11 scanned pages in either project (22 scans). The suite fails on any serious or critical violation. axe is automated: it does not replace a manual screen-reader or real-device check |
 
 The browser suite starts its own API (port 5055, as `probashi_app`) and Vite client (port 5175). Before each project it resets the separate `probashi_shield_test_e2e` database with `server/e2e/prepare.js`. The report goes to `client/e2e-report`.
 
@@ -76,7 +77,7 @@ Status against the approved remediation brief. ✅ done and verified · 🟡 par
 | Sweep reliability | 🟡 one-shot command; scheduling needs a paid service | `2fdfc6c` |
 | GET side effects; complaint read lock | 🟡 attribution fixed, reads still persist lapses · ✅ lock removed | `2fdfc6c`, `9556b23` |
 | Evidence security and retention | ❌ malware scanning and retention need an external scanner and a retention policy | AUDIT F-16 |
-| Accessibility and mobile | 🟡 browser tests on mobile with axe; findings below | Browser run |
+| Accessibility and mobile | 🟡 axe is clean on desktop and mobile in both themes and languages, and violations now fail the suite. No manual screen-reader or real-device audit has been done | `client/e2e/fixtures.js` |
 | Lint warnings | ❌ 19 remain (no errors) | FIX_PLAN P2-11 |
 | Browser E2E of the 14 steps | ✅ | `client/e2e/demo.spec.js` |
 | GovSync | Not implemented, by instruction; seams below | — |
@@ -94,7 +95,7 @@ Status against the approved remediation brief. ✅ done and verified · 🟡 par
 - **No row-level security.** Isolation depends on the API's checks, which the tests exercise extensively. RLS would need the API to set a verified per-request identity under a non-owner role, which is a larger design change.
 - **Evidence:** file-type check by signature only, no malware scanning, stored in the database, and no retention or purge policy. These need an external scanner and a policy decision.
 - **Reads persist a discovered lapse** until a scheduled sweep is guaranteed.
-- **Accessibility:** colour contrast findings in the light theme (see §3); 19 lint warnings.
+- **Accessibility:** automated axe checks are clean, but no manual screen-reader or real-device audit has been done. 19 lint warnings remain.
 - **Data:** corridor caps, salaries and agencies are synthetic or historical fixtures; `risk_score` is never populated.
 - **Out-of-app alerts** (email or SMS) and profile editing, data export and account deletion are not built.
 

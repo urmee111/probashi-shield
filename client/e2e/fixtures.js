@@ -48,15 +48,24 @@ export const test = base.extend({
     await Promise.all(contexts.map(context => context.close()));
   },
 
-  // Accessibility scan (WCAG 2 A and AA rules) of the current page; results are collected for the report.
+  // Accessibility scan (WCAG 2 A and AA rules) of the current page. Every result goes in the report; a serious or
+  // critical violation fails the test (softly, so the remaining steps and pages are still checked).
   axe: async ({}, use, testInfo) => {
     const results = [];
     await use(async (page, label) => {
+      // Let entrance animations (fades, rises) finish first: axe would otherwise measure text mid-fade. Endless
+      // decorative loops are skipped because they never finish.
+      await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter(animation => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+        .map(animation => animation.finished.catch(() => {}))));
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       results.push({ page: label, violations: violations.map(({ id, impact, help, nodes }) => ({
         id, impact, help, nodes: nodes.length,
         examples: nodes.slice(0, 6).map(node => ({ target: node.target.join(' '), detail: node.any[0]?.message })),
       })) });
+      const blocking = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')
+        .map(({ id, impact, nodes }) => `${impact}:${id} (${nodes.length})`);
+      expect.soft(blocking, `serious or critical axe violations on ${label}`).toEqual([]);
     });
     const body = JSON.stringify(results, null, 2);
     writeFileSync(testInfo.outputPath('axe-results.json'), body);

@@ -73,7 +73,7 @@ function MiniRoute({ to, className }) {
 function SummaryColumn({ label, value }) {
   return (
     <div className="min-w-0 border-cream/15 px-3 py-2.5 not-last:border-r sm:px-5 sm:py-3">
-      <p className="text-[10.5px] leading-tight text-cream/75 sm:text-[11px]">{label}</p>
+      <p className="text-[10.5px] leading-tight text-cream/85 sm:text-[11px]">{label}</p>
       <p className="mt-0.5 font-heading text-[15px] font-bold whitespace-nowrap tabular-nums sm:text-lg">{value}</p>
     </div>
   );
@@ -139,7 +139,7 @@ function PathwayCard({ pathway, rank }) {
     <article className={cn('flex h-full flex-col rounded-[18px] border bg-card transition-colors', best ? 'border-gold/70' : 'border-foreground/8 hover:border-foreground/20')}>
       <div className="space-y-3 p-4 sm:space-y-3.5 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className={cn('font-heading text-[22px] leading-none font-bold tabular-nums sm:text-[26px]', best ? 'text-gold' : 'text-foreground/25')}>{String(rank).padStart(2, '0')}</span>
+          <span className={cn('font-heading text-[22px] leading-none font-bold tabular-nums sm:text-[26px]', best ? 'text-gold' : 'text-foreground/55')}>{String(rank).padStart(2, '0')}</span>
           <div className="min-w-0 flex-1">
             <h3 className="text-base leading-tight font-bold">{corridor.country}</h3>
             <p className="text-xs text-muted-foreground">{corridor.job_category ?? t('path.allCategories')}</p>

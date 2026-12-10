@@ -108,9 +108,10 @@
 [data-theme="dark"] {
     color-scheme: dark;
     --ink: #08100C;
-    --pass: #2F8F67;
+    /* Text-strength shades; solid fills use deeper ones (see the contrast rules at the end of this file). */
+    --pass: #3FA57A;
     --gold: #D6A23C;
-    --brick: #C4675B;
+    --brick: #D9786B;
     --paper: #0D1512;
     --ink-fg: #CFE3D6;
     --amber-fg: #E8C27A;
@@ -121,7 +122,7 @@
     --card-foreground: #E7EEE9;
     --popover: #1B2B24;
     --popover-foreground: #E7EEE9;
-    --primary: #2F8F67;
+    --primary: #3FA57A;
     --primary-foreground: #F4F7F2;
     --secondary: rgb(231 238 233 / 0.07);
     --secondary-foreground: #E7EEE9;
@@ -336,3 +337,19 @@
     .ps-login-sticker, .ps-login-stamp, .ps-login-shine::after { animation: none; }
     .ps-login-plane { display: none; }
 }
+
+/* Contrast (WCAG 2 AA). In the dark theme the green and terracotta tokens are tuned to read as text on the dark
+   surfaces, which makes them too light behind white text. Solid fills therefore use a deeper shade. These rules sit
+   outside Tailwind's layers, so they win over the bg-pass, bg-primary and bg-brick utilities without !important. */
+[data-theme="dark"] .bg-pass,
+[data-theme="dark"] .bg-primary { background-color: #236B4C; }
+[data-theme="dark"] .bg-brick { background-color: #A3473C; }
+
+/* Sonner's rich colours sit just under 4.5:1 on their tinted backgrounds in the light theme. */
+html [data-sonner-toaster][data-sonner-theme='light'] {
+    --success-text: hsl(140, 100%, 22%);
+    --error-text: hsl(360, 100%, 38%);
+    --warning-text: hsl(31, 92%, 30%);
+    --info-text: hsl(216, 87%, 38%);
+}
+

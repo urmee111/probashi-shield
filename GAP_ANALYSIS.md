@@ -21,7 +21,7 @@ The analysis below is the gap analysis as written for the audited tree. On branc
 | 5 M03 | Row-level security, session security | Sessions ✅ (revalidation, sign-out revocation). RLS 🔴 **not provided**: the ineffective policies were removed, and a row-only database role is offered instead, which is not tenant isolation | Migration and integration tests |
 | 5 M05 | Search, filter, sort, overcharge aggregation | ✅ Tested; `risk_score` is still unpopulated (P3-6) | Integration test |
 | 5 M06 | Duplicate documents | ✅ Tested | Integration test |
-| 5 M07 | Mobile, BN/EN, keyboard | 🟡 Browser tests cover mobile Bangla and keyboard skip link; axe findings are listed in HANDOVER.md | Browser test |
+| 5 M07 | Mobile, BN/EN, keyboard | 🟡 Browser tests cover mobile Bangla, the dark theme and the keyboard skip link. axe reports no violations and now gates the suite. No manual screen-reader audit has been done | Browser test |
 | 5 M08 | Live deployment | 🔴 Unchanged until the owner acts: the November build and its public administrator are still live | DEPLOYMENT_RUNBOOK.md |
 | 6 | Audit log integrity | ✅ Append-only trigger; the app role cannot modify it | Migration test |
 | 7 | Journey only with a verified agency | ✅ | Integration test |

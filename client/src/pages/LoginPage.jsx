@@ -23,7 +23,7 @@ const AVATAR = {
 
 // Renders "*word*" in a translated string as gold emphasis.
 function Emphasis({ text }) {
-  return text.split('*').map((part, index) => (index % 2 ? <em key={index} className="text-gold not-italic">{part}</em> : <Fragment key={index}>{part}</Fragment>));
+  return text.split('*').map((part, index) => (index % 2 ? <em key={index} className="text-[#A67615] not-italic dark:text-gold">{part}</em> : <Fragment key={index}>{part}</Fragment>));
 }
 
 // A round pin placed by viewBox coordinates (700 x 300), so it stays round at any width.
