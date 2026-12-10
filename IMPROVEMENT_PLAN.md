@@ -24,8 +24,8 @@ Tracks:
 
 | Phase | Days | Status | Finished | PR |
 |---|---|---|---|---|
-| 0. Foundation | 1–2 | Track A done (Dec 11); waiting on Track B | | branch `phase-0-foundation` |
-| 1. Hero features | 2–7 | Not started | | |
+| 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
+| 1. Hero features | 2–7 | In progress (started Dec 11) | | branch `phase-1-hero-features` |
 | 2. GovSync (RAIMS) | 5–9 | Not started | | |
 | 3. AI depth | 7–10 | Not started | | |
 | 4. Worker tools | 9–11 | Not started | | |
@@ -56,13 +56,13 @@ Tracks:
 - [x] Performance pass: routes are already lazy-loaded; main chunk 123 KB gzipped; live health check answers in under 1 s when warm. No change needed (Dec 11)
 
 **Track B**
-- [ ] Confirm GenHacks Open eligibility and rules
-- [ ] Rotate `JWT_SECRET` on Render
-- [ ] Reset the Supabase database password and update `DATABASE_URL`
-- [ ] Set `TRUST_PROXY_HOPS=1` on Render
-- [ ] Create the permanent admin account (runbook SQL)
-- [ ] Set up the uptime ping: a free UptimeRobot HTTP monitor on `https://probashi-shield.onrender.com/api/health` every 5 minutes, so Render's free plan does not go to sleep
-- [ ] Open a pull request for the three GenHacks documentation commits still on `docs/production-migration-record` (they were pushed after PR #7 was merged)
+- [x] Confirm GenHacks Open eligibility and rules (owner confirmed eligible)
+- [x] Rotate `JWT_SECRET` on Render (owner, Dec 11)
+- [x] ~~Reset the Supabase database password~~ Owner chose not to rotate it. Mitigation: the only local copy (`server/.env`) was replaced with a local-only address on Dec 11. Rotate it if exposure is ever suspected.
+- [x] Set `TRUST_PROXY_HOPS=1` on Render (owner, Dec 11). Live check: the 11th failed login returns 429 even with a different spoofed `X-Forwarded-For` on every attempt.
+- [x] Create the permanent admin account (owner, Dec 11)
+- [x] Set up the uptime ping (owner, UptimeRobot, 5-minute interval): a free UptimeRobot HTTP monitor on `https://probashi-shield.onrender.com/api/health` every 5 minutes, so Render's free plan does not go to sleep
+- [x] Open a pull request for the three GenHacks documentation commits still on `docs/production-migration-record` (they were pushed after PR #7 was merged)
 
 **Done when:** every proposal feature works on the live site or has a fix PR; CI is green; the app loads usably on a phone.
 
