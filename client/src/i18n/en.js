@@ -125,6 +125,8 @@ const en = {
   'factor.missingSalaryClause': 'Missing salary clause',
   'factor.highRiskCorridor': 'High-risk corridor',
   'factor.none': 'No contributing factors.',
+  'factor.points': '{value} pts',
+  'factor.without': 'Without this factor the score would be {value}%.',
 
   'constraint.preferredCountry': 'Preferred country',
   'constraint.minSalaryBdt': 'Minimum salary',

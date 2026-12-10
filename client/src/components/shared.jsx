@@ -101,25 +101,33 @@ export function RiskGauge({ value, size = 136, label: customLabel }) {
 export function FactorBars({ factors = [] }) {
   const { t } = useI18n();
   if (!factors.length) return <p className="text-sm text-muted-foreground">{t('factor.none')}</p>;
-  const max = Math.max(...factors.map(factor => Math.abs(factor.weightContribution)), 0.0001);
+  // Newer audits carry score points ("without this factor, the score would be N%"); older ones only the raw weight.
+  const size = factor => Math.abs(factor.pointsIfRemoved ?? factor.weightContribution);
+  const max = Math.max(...factors.map(size), 0.0001);
   return (
     <ul className="space-y-3">
       {factors.map(factor => {
-        const raises = factor.weightContribution > 0;
+        const points = factor.pointsIfRemoved;
+        const raises = (points ?? factor.weightContribution) > 0;
         return (
           <li key={factor.factor} title={factor.description}>
-            <div className="mb-1 flex justify-between text-sm">
+            <div className="mb-1 flex justify-between gap-3 text-sm">
               <span>{t(`factor.${factor.factor}`, {}, titleCase(factor.factor))}</span>
-              <span className={cn('tabular-nums font-medium', raises ? 'text-brick' : 'text-pass')}>
-                {raises ? '+' : ''}{formatNumber(factor.weightContribution)}
+              <span className={cn('shrink-0 tabular-nums font-medium', raises ? 'text-brick' : 'text-pass')}>
+                {points == null
+                  ? `${raises ? '+' : ''}${formatNumber(factor.weightContribution)}`
+                  : t('factor.points', { value: `${raises ? '+' : ''}${formatNumber(points, 1)}` })}
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
                 className={cn('h-full rounded-full transition-[width] duration-500', raises ? 'bg-brick' : 'bg-pass')}
-                style={{ width: `${(Math.abs(factor.weightContribution) / max) * 100}%` }}
+                style={{ width: `${(size(factor) / max) * 100}%` }}
               />
             </div>
+            {points != null && (
+              <p className="mt-1 text-xs text-muted-foreground">{t('factor.without', { value: formatNumber(factor.probabilityWithout, 1) })}</p>
+            )}
           </li>
         );
       })}

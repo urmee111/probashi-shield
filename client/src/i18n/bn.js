@@ -125,6 +125,8 @@ const bn = {
   'factor.missingSalaryClause': 'বেতনের ধারা নেই',
   'factor.highRiskCorridor': 'উচ্চ ঝুঁকির রুট',
   'factor.none': 'কোনো প্রভাবক নেই।',
+  'factor.points': '{value} পয়েন্ট',
+  'factor.without': 'এই কারণটি না থাকলে স্কোর হতো {value}%।',
 
   'constraint.preferredCountry': 'পছন্দের দেশ',
   'constraint.minSalaryBdt': 'ন্যূনতম বেতন',

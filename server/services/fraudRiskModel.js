@@ -83,13 +83,18 @@ function flag(value) {
   return Number(value === 1 || value === true || value === '1' || value === 'true');
 }
 
+// Model output as a bounded percentage, as reported to people.
+function probabilityOf(vector) {
+  const raw = sigmoid(linearScore(vector, weights)) * 100;
+  // A synthetic-data model should never claim certainty in either direction.
+  return Number(Math.min(Math.max(Number.isFinite(raw) ? raw : 50, 0.1), 99.9).toFixed(2));
+}
+
 function predictFraudRisk(features = {}) {
   const feeMultiple = clampMultiple(features?.overchargeMultiple);
   // Center on the legal fee cap and bound extrapolation beyond the training range.
   const vector = [1, Math.min(feeMultiple, 6.3) - 1, ...binaryFactors.map(([factor]) => flag(features?.[factor]))];
-  const raw = sigmoid(linearScore(vector, weights)) * 100;
-  // A synthetic-data model should never claim certainty in either direction.
-  const fraudProbability = Number(Math.min(Math.max(Number.isFinite(raw) ? raw : 50, 0.1), 99.9).toFixed(2));
+  const fraudProbability = probabilityOf(vector);
   let riskTier = 'Low';
   if (fraudProbability >= 80) riskTier = 'Critical';
   else if (fraudProbability >= 50) riskTier = 'High';
@@ -99,14 +104,24 @@ function predictFraudRisk(features = {}) {
     ['overchargeMultiple', `The recorded fee is ${feeMultiple.toFixed(2)} times the corridor fee cap.`],
     ...binaryFactors,
   ];
+  // For each factor, the score with that factor neutral (fee at the cap, flag absent): a counterfactual a
+  // person can read ("without this, 12%") instead of a raw model weight.
   const topFactors = factors
-    .map(([factor, description], index) => ({
-      factor,
-      weightContribution: Number((weights[index + 1] * vector[index + 1]).toFixed(4)),
-      description,
-    }))
+    .map(([factor, description], index) => {
+      const neutral = [...vector];
+      neutral[index + 1] = 0;
+      const probabilityWithout = probabilityOf(neutral);
+      return {
+        factor,
+        weightContribution: Number((weights[index + 1] * vector[index + 1]).toFixed(4)),
+        probabilityWithout,
+        pointsIfRemoved: Number((fraudProbability - probabilityWithout).toFixed(1)),
+        description,
+      };
+    })
     .filter(({ weightContribution }) => weightContribution !== 0)
-    .sort((left, right) => Math.abs(right.weightContribution) - Math.abs(left.weightContribution));
+    .sort((left, right) => Math.abs(right.pointsIfRemoved) - Math.abs(left.pointsIfRemoved)
+      || Math.abs(right.weightContribution) - Math.abs(left.weightContribution));
 
   return { fraudProbability, riskTier, topFactors };
 }
