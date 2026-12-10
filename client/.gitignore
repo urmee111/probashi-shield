@@ -24,5 +24,6 @@ dist-ssr
 *.sw?
 
 # Playwright output
+e2e-dist
 e2e-report
 e2e-results

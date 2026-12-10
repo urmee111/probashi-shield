@@ -6,9 +6,11 @@ function Table({
   ...props
 }) {
   return (
+    // Focusable so keyboard users can scroll a table that is wider than a phone screen (WCAG 2.1.1).
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      tabIndex={0}
+      className="relative w-full overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <table
         data-slot="table"

@@ -3,9 +3,9 @@
 **Who this is for:** the project owner, or whoever operates the Supabase, Render and Vercel accounts.
 **Last verified:** December 10, 2026, against branch `fix/security-and-proposal-completion`.
 
-Nothing in this runbook has been run against production. Every production step needs the owner's decision. Commands marked **production** change live systems.
+The production database was migrated on December 10, 2026; see the [production migration record](#production-migration-record--december-10-2026) at the end. Every other production step still needs the owner's decision. Commands marked **production** change live systems.
 
-**Today's live state.** Vercel and Render serve the November build, commit `648749b` on `origin/main`. Its README and login page publish an administrator account (`admin@demo.com` / `Password123!`). Part 1 closes that exposure without any deployment. Part 2 deploys this branch safely, staging first.
+**Live state (December 10, 2026).** Render and Vercel serve `main` at `b7c8416` (PR #6), and the production database is migrated to match. The deployed code refuses the published `admin@demo.com` login. The password is still in public Git history (`648749b`), so it must never protect a privileged account. Parts 1 and 2 remain the reference procedure; the record at the end shows what was actually done.
 
 ---
 
@@ -296,3 +296,39 @@ Only after 2.7 passes, and with your approval at each step:
 | Data damaged | Restore the 1.1 backup with `pg_restore --clean --if-exists --no-owner`, then redeploy `648749b` |
 
 One limit of the rollback: while the November API is live, it ignores the new columns. A worker could use the November `expiresAt` field again. Keep a rollback short, and redeploy this branch to restore the validity rule.
+
+**Lesson from December 10:** deploy the API only after the migration. If the API goes first, every sign-in fails until the database catches up.
+
+## Production migration record — December 10, 2026
+
+**What happened first.** PR #6 was merged and Render deployed `main` (`b7c8416`) before the database was migrated. The new API reads `users.session_version` and `revoked_tokens`, which did not exist yet, so every sign-in returned 500. The fix below brought the database up to the deployed code. Nothing was rolled back.
+
+| Step | Result |
+|---|---|
+| Target check | `server/.env` points at the production Supabase database (PostgreSQL 17.12, session pooler). Read-only inspection matched the owner's report: 8 tables, no `session_version`, no RLS policies, Supabase API roles without access to the schema. |
+| Backups | Two `pg_dump` 17.12 custom-format dumps of the `probashi_shield` schema (one at the start, one immediately before the change), kept privately outside the repository and outside OneDrive. Each was restored into a scratch PostgreSQL 17.12 server and matched production table by table (row counts and a hash of every row). The restored copies were then dropped. |
+| Data compatibility | Read-only: no row breaks a new constraint; no case-insensitive duplicate emails; the deadline rewrite in `safety.sql` matches 0 production rows. |
+| Staging | Local PostgreSQL 17.12 with production's exact structure (schema-only restore) and synthetic data in production's shape and counts. `npm run db:init -- --schema-only` ran twice: every pre-existing row preserved (apart from one deliberately seeded deadline rewrite), 18 tables, fingerprints equal to Git. Server suite on 17.12: 86 passed, 0 skipped. 44 API checks against the migrated staging data passed. |
+| Dry run on production | The full migration applied inside a transaction that always rolled back: both files applied in 0.7 s, 18 tables inside the transaction, existing data identical. After the rollback production still had 8 tables. |
+| Migration | `npm run db:init -- --schema-only` against production, with the owner's approval: succeeded. |
+| After | All 8 original tables identical in every original column (per-table hashes before and after). 18 tables; `users.session_version` and the `journey_steps` validity columns present; `schema_migrations` hashes equal `git show b7c8416:server/db/{schema,safety}.sql | sha256sum`; audit log append-only triggers present; 0 policies; `anon`, `authenticated` and `service_role` still without schema access. |
+| Live checks | API health and CORS for the Vercel origin pass; sign-in no longer fails. The published `admin@demo.com` is refused. 28 workflow checks with temporary QA accounts (worker, second worker, nominee, admin, caseworker, agency representative) passed: registration, sign-in, logout revocation, forensics (manual entry and audit), journey start and the registry check, stage update, payment approval and its refusal before a stage passes, nominee consent, complaint submission, assignment, evidence upload and caseworker download, caseworker inbox, admin overview and audit log, risk report and evidence, agency approval, the agency's aggregate-only view, and cross-user and cross-role denials. |
+| Cleanup | The QA accounts and every row they owned were deleted in one transaction (6 users, 2 documents, 1 journey, 1 consent, 1 complaint, 2 evidence files, 1 risk report, 1 agency link). Real users' rows and the original 16 audit entries are unchanged. The 27 audit entries written during the check remain, because the audit log is append-only; their actor is now empty. |
+
+**Create a permanent administrator.** Nobody else ever sees the password.
+
+1. On the live site, choose **Register** and create an account with your own private email (not `@demo.com`) and a long, unique password.
+2. In Supabase, open **SQL Editor**, paste the following with your email, and run it:
+
+   ```sql
+   UPDATE probashi_shield.users
+   SET role = 'admin', session_version = session_version + 1
+   WHERE lower(email) = lower('your-email@example.com') AND email NOT ILIKE '%@demo.com'
+   RETURNING id, email, role;
+   ```
+
+   It must return exactly one row. If it returns none, check the email.
+3. Sign in again. The account now opens the admin pages.
+
+**Still to do on the live site:** see [HANDOVER.md](HANDOVER.md) §5.
+

@@ -56,10 +56,12 @@ export default defineConfig({
       },
     },
     {
-      command: `npx vite --host 127.0.0.1 --port ${webPort} --strictPort`,
+      // A production build served by `vite preview`, as on Vercel. The dev server pre-bundles dependencies on
+      // first use and can reload pages mid-test, which made a fresh CI runner exceed the test timeout.
+      command: `npx vite build --outDir e2e-dist --emptyOutDir && npx vite preview --outDir e2e-dist --host 127.0.0.1 --port ${webPort} --strictPort`,
       port: webPort,
       reuseExistingServer: false,
-      timeout: 60_000,
+      timeout: 180_000,
       env: { VITE_API_URL: `http://127.0.0.1:${apiPort}/api`, VITE_DEMO_MODE: 'true' },
     },
   ],
