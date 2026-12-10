@@ -270,4 +270,80 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.deepEqual(recovered.milestones.map(row => row.status), ['approved', 'eligible']);
     await call(worker, 'POST', secondApproval, 200);
   });
+
+  await t.test('target dates stay separate from clearance validity; overdue stages alert once without rollback', async () => {
+    const { data: created } = await call(worker, 'POST', '/journeys', 201, { agencyId: agency.id, corridorId: corridor.id });
+    const id = created.journey.id;
+    const step = order => `/journeys/${id}/steps/${order}`;
+    await call(worker, 'PATCH', step(1), 200, { status: 'passed' });
+    const { data: passed } = await call(worker, 'PATCH', step(2), 200, { status: 'passed' });
+    const rule = passed.steps[1].expires_at;
+    assert.equal(new Date(rule) - new Date(passed.steps[1].completed_at), 90 * 24 * 60 * 60 * 1000);
+    // The audit's bypasses, over HTTP.
+    await call(worker, 'PATCH', step(2), 403, { expiresAt: '2099-12-31' });
+    await call(worker, 'PATCH', step(3), 409, { expiresAt: '2099-12-31' });
+    await call(worker, 'PATCH', step(4), 400, { expiresAt: '2099-12-31' });
+    await call(worker, 'PATCH', step(2), 403, { expiresAt: '2099-12-31', overrideReason: 'Please keep my clearance open.' });
+    const stored = async order => (await pool.query(
+      'SELECT expires_at, due_at, validity_override_reason FROM probashi_shield.journey_steps WHERE journey_id = $1 AND step_order = $2',
+      [id, order])).rows[0];
+    assert.equal((await stored(2)).expires_at.toISOString(), rule);
+
+    // Share with a nominee so the overdue reminder reaches them too.
+    const { data: invite } = await call(worker, 'POST', `/sharing/${id}/invite`, 201, { email: nominee.email, consent: true });
+    await call(nominee, 'POST', '/sharing/accept', 200, { code: invite.code });
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const { data: late } = await call(worker, 'PATCH', step(3), 200, { dueAt: yesterday });
+    assert.equal(late.steps[2].overdue, true);
+    assert.equal(late.steps[2].status, 'pending');
+    assert.equal(late.steps[2].expires_at, null);
+    assert.equal(late.journey.payment_frozen, false);
+    assert.deepEqual(late.recoveryPlan.overdueSteps.map(row => row.stepOrder), [3]);
+    const count = async action => (await pool.query(
+      'SELECT count(*)::int AS n FROM probashi_shield.audit_logs WHERE entity_type = $1 AND entity_id = $2 AND action = $3',
+      ['journey', id, action])).rows[0].n;
+    assert.equal(await count('STEP_OVERDUE'), 1);
+    await call(worker, 'GET', `/journeys/${id}`, 200);
+    const sweep = require('../routes/journeys').sweepExpiredJourneys;
+    assert.ok(!(await sweep()).swept.includes(String(id)));
+    assert.equal(await count('STEP_OVERDUE'), 1);
+    const { data: nomineeAlert } = await pool.query(
+      `SELECT details FROM probashi_shield.audit_logs WHERE entity_id = $1 AND action = 'NOMINEE_ALERT_DISPATCHED'
+       AND target_user_id = $2 ORDER BY id DESC LIMIT 1`, [id, nominee.id]).then(result => ({ data: result.rows[0] }));
+    assert.equal(nomineeAlert.details.reason, 'overdue');
+    assert.deepEqual(nomineeAlert.details.overdueSteps, [3]);
+    // A new missed date is a new reminder.
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await call(worker, 'PATCH', step(3), 200, { dueAt: twoDaysAgo });
+    assert.equal(await count('STEP_OVERDUE'), 2);
+    const { data: detail } = await call(worker, 'GET', `/journeys/${id}`, 200);
+    assert.equal(detail.alerts.filter(alert => alert.action === 'STEP_OVERDUE').length, 2);
+
+    // The sweep raises a reminder for a journey nobody opens.
+    await pool.query(`UPDATE probashi_shield.journey_steps SET due_at = now() - interval '1 hour'
+      WHERE journey_id = $1 AND step_order = 4`, [id]);
+    assert.ok((await sweep()).swept.includes(String(id)));
+    assert.equal(await count('STEP_OVERDUE'), 3);
+    assert.ok(!(await sweep()).swept.includes(String(id)));
+
+    // Administrators may extend validity only with a reason, and the override is audited.
+    const extended = new Date(Date.now() + 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await call(admin, 'PATCH', step(2), 400, { expiresAt: extended });
+    await call(admin, 'PATCH', step(2), 200, { expiresAt: extended, overrideReason: 'Embassy accepts a four-month certificate.' });
+    assert.equal((await stored(2)).validity_override_reason, 'Embassy accepts a four-month certificate.');
+    const { rows: [override] } = await pool.query(
+      `SELECT actor_id, details FROM probashi_shield.audit_logs WHERE entity_id = $1 AND action = 'CLEARANCE_VALIDITY_OVERRIDDEN'`, [id]);
+    assert.equal(override.actor_id, admin.id);
+    assert.equal(override.details.from, rule);
+    assert.equal(override.details.ruleDays, 90);
+
+    // A validity stored past the rule before this fix is clamped by the sweep and rolls the journey back.
+    await pool.query(`UPDATE probashi_shield.journey_steps SET completed_at = now() - interval '100 days',
+      expires_at = '2099-12-31', validity_override_reason = NULL WHERE journey_id = $1 AND step_order = 2`, [id]);
+    assert.ok((await sweep()).swept.includes(String(id)));
+    const { data: rolledBack } = await call(worker, 'GET', `/journeys/${id}`, 200);
+    assert.equal(rolledBack.steps[1].status, 'expired');
+    assert.equal(rolledBack.journey.payment_frozen, true);
+    assert.equal(await count('STEP_EXPIRED_ROLLBACK'), 1);
+  });
 });

@@ -149,6 +149,25 @@ test('migrations install fresh, upgrade the November production schema, and are 
     }
   });
 
+  await t.test('deadlines that 52bb76a stored as expiry on unfinished stages become target dates', async () => {
+    await upgrade.query(`UPDATE probashi_shield.journey_steps SET expires_at = '2027-01-15T00:00:00Z', due_at = NULL
+      WHERE journey_id = 301 AND step_name IN ('police_clearance', 'training')`);
+    await upgrade.query(`UPDATE probashi_shield.journey_steps SET status = 'in_progress'
+      WHERE journey_id = 301 AND step_name = 'training'`);
+    await migrate(upgrade);
+    await migrate(upgrade);
+    const { rows } = await upgrade.query(
+      `SELECT step_name, status, expires_at, due_at FROM probashi_shield.journey_steps
+       WHERE journey_id = 301 AND step_order <= 4 ORDER BY step_order`);
+    const iso = value => value && value.toISOString();
+    assert.deepEqual(rows.map(row => [row.step_name, row.status, iso(row.expires_at), iso(row.due_at)]), [
+      ['agency_verification', 'passed', null, null],
+      ['medical', 'passed', '2027-02-18T00:00:00.000Z', null],
+      ['police_clearance', 'pending', null, '2027-01-15T00:00:00.000Z'],
+      ['training', 'in_progress', null, '2027-01-15T00:00:00.000Z'],
+    ]);
+  });
+
   await t.test('a failed migration leaves the database unchanged', async () => {
     const before = await shape(fresh);
     await fresh.query("ALTER TABLE probashi_shield.users ADD COLUMN migration_probe TEXT");

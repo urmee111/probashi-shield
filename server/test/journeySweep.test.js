@@ -29,9 +29,13 @@ test('sweep rolls back each journey with a lapsed clearance as the system, not a
     ['7', null, 'scheduled_sweep', now],
   ]);
   const [{ sql, params }] = db.queries;
-  assert.match(sql, /status = 'passed' AND s\.expires_at < \$1/);
+  assert.match(sql, /s\.status = 'passed' AND \(s\.expires_at < \$1/);
+  assert.match(sql, /validity_override_reason IS NULL/, 'stored validity past the rule is still swept');
+  assert.match(sql, /s\.due_at < \$1 AND s\.overdue_alerted_for IS DISTINCT FROM s\.due_at/, 'overdue stages are swept once');
   assert.match(sql, /overall_status <> 'completed'/, 'completed journeys are never swept');
   assert.equal(params[0], now);
+  assert.deepEqual(JSON.parse(params[2]), { medical: 90, police_clearance: 180 });
+  // The real query is exercised against PostgreSQL in safety.integration.test.js.
 });
 
 test('one failing journey does not stop the sweep, and is reported for retry', async () => {

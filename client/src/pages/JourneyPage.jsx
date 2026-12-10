@@ -122,12 +122,12 @@ export default function JourneyPage() {
     }
   }
 
-  async function patchDeadline(step, expiresAt) {
+  async function patchDueDate(step, dueAt) {
     setBusyStep(step.step_order);
     try {
-      const { data } = await api.patch(`/journeys/${journey.id}/steps/${step.step_order}`, { expiresAt });
+      const { data } = await api.patch(`/journeys/${journey.id}/steps/${step.step_order}`, { dueAt });
       setDetail(current => ({ ...current, ...data }));
-      notify({ variant: 'success', title: t('stepper.deadlineSaved') });
+      notify({ variant: 'success', title: t('stepper.dueSaved') });
       await Promise.all([loadDetail(journey.id), loadList()]);
     } catch (failure) {
       const problem = apiError(failure);
@@ -226,7 +226,7 @@ export default function JourneyPage() {
                   <JourneyStepper
                     steps={view.steps} canEdit={canEdit} busyStep={busyStep}
                     onPass={step => patchStep(step, 'passed')} onFail={step => patchStep(step, 'failed')}
-                    onDeadline={patchDeadline}
+                    onDueDate={patchDueDate}
                   />
                   {canEdit && import.meta.env.VITE_DEMO_MODE === 'true' && (
                     <div className="mt-[22px] flex flex-wrap items-center gap-x-[18px] gap-y-2 border-t border-foreground/8 pt-5">

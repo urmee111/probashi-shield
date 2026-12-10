@@ -40,18 +40,46 @@ function Node({ step, size }) {
   );
 }
 
-function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDeadline, compact }) {
+// The worker's own target date. Saved when the field is committed (blur or Enter), not on every keystroke.
+function DueDateField({ step, busyStep, onDueDate, compact }) {
   const { t } = useI18n();
-  const expired = step.expires_at && new Date(step.expires_at) < new Date();
+  const current = step.due_at ? step.due_at.slice(0, 10) : '';
+  function commit(event) {
+    const value = event.currentTarget.value;
+    if (value !== current) onDueDate(step, value || null);
+  }
+  return (
+    <label className={cn('mt-2 block w-full text-[11px] leading-snug text-muted-foreground', compact && 'text-center')}>
+      <span className="mb-1 block">{t('stepper.dueDate')}</span>
+      <input
+        type="date" key={current} defaultValue={current} disabled={busyStep !== null}
+        onBlur={commit} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()}
+        className="h-9 rounded-[7px] border border-foreground/20 bg-card px-2 text-[12px] text-foreground disabled:opacity-50"
+      />
+    </label>
+  );
+}
+
+function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDueDate, compact }) {
+  const { t } = useI18n();
+  // The server marks a lapsed clearance as expired; the client does not compare clocks.
+  const expired = step.status === 'expired';
+  const validity = step.validity_override_reason ? 'stepper.override' : 'stepper.until';
+  const showDue = step.due_at && step.status !== 'passed';
   return (
     <>
       <p className={cn('text-[13px] leading-snug font-bold', compact && 'mt-2.5 text-balance')}>{t(`step.${step.step_name}`, {}, step.step_name)}</p>
       <span className={compact ? 'mt-[7px]' : 'mt-1'}><StatusPill status={step.status} /></span>
-      {(step.expires_at || step.retry_count > 0) && (
+      {(step.expires_at || showDue || step.retry_count > 0) && (
         <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
           {step.expires_at && (
             <span className={cn('block', expired && 'font-medium text-brick')}>
-              {t(expired ? 'stepper.expired' : 'stepper.until', { date: formatDate(step.expires_at) })}
+              {t(expired ? 'stepper.expired' : validity, { date: formatDate(step.expires_at) })}
+            </span>
+          )}
+          {showDue && (
+            <span className={cn('block', step.overdue && 'font-medium text-gold')}>
+              {t(step.overdue ? 'stepper.overdue' : 'stepper.due', { date: formatDate(step.due_at) })}
             </span>
           )}
           {step.retry_count > 0 && <span className="block">{t('stepper.retry', { count: step.retry_count })}</span>}
@@ -73,18 +101,7 @@ function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDeadline, comp
               {t('stepper.fail')}
             </button>
           )}
-          {canEdit && (
-            <label className={cn('mt-2 block text-[11px] leading-snug text-muted-foreground', compact ? 'text-center' : '')}>
-              <span className="mb-1 block">{t('stepper.deadline')}</span>
-              <input
-                type="date"
-                value={step.expires_at ? step.expires_at.slice(0, 10) : ''}
-                disabled={busyStep !== null}
-                onChange={event => event.target.value && onDeadline(step, event.target.value)}
-                className="h-9 rounded-[7px] border border-foreground/20 bg-card px-2 text-[12px] text-foreground disabled:opacity-50"
-              />
-            </label>
-          )}
+          {onDueDate && <DueDateField step={step} busyStep={busyStep} onDueDate={onDueDate} compact={compact} />}
         </div>
       )}
     </>

@@ -3,7 +3,7 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, verifyResourceAccess, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
-const { STAGES, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
+const { STAGES, validityDays, openStatuses, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
 const { addMilestone, approveMilestone, paymentHistory, reconcileMilestones } = require('../services/paymentMilestones');
 const { requestError: safetyError } = require('../services/safetyRecords');
 
@@ -15,9 +15,10 @@ const simulatableSteps = new Set([2, 3]);
 const listLimit = 200;
 const alertActions = [
   'JOURNEY_CREATED', 'STEP_EXPIRED_ROLLBACK', 'STEP_FAILED_ROLLBACK', 'PAYMENT_FROZEN', 'PAYMENT_UNFROZEN',
-  'FLIGHT_READINESS_REVOKED', 'FLIGHT_READY', 'NOMINEE_ALERT_DISPATCHED',
+  'FLIGHT_READINESS_REVOKED', 'FLIGHT_READY', 'NOMINEE_ALERT_DISPATCHED', 'STEP_OVERDUE', 'CLEARANCE_VALIDITY_OVERRIDDEN',
 ];
-const stepKeys = ['status', 'completed_at', 'expires_at', 'retry_count', 'notes'];
+const stepKeys = ['status', 'completed_at', 'expires_at', 'retry_count', 'notes', 'due_at', 'overdue_alerted_for',
+  'validity_override_reason'];
 
 function toIso(value) {
   return value == null ? null : new Date(value).toISOString();
@@ -28,6 +29,9 @@ function normalizeStep(step) {
     ...step,
     completed_at: toIso(step.completed_at),
     expires_at: toIso(step.expires_at),
+    due_at: toIso(step.due_at),
+    overdue_alerted_for: toIso(step.overdue_alerted_for),
+    validity_override_reason: step.validity_override_reason ?? null,
     retry_count: step.retry_count ?? 0,
     notes: step.notes ?? null,
   };
@@ -39,7 +43,8 @@ const journeyColumns = `j.id, j.worker_id, j.corridor_id, j.agency_id, j.overall
 const journeyFrom = `FROM probashi_shield.journeys j
      JOIN probashi_shield.corridors c ON c.id = j.corridor_id
      LEFT JOIN probashi_shield.agencies a ON a.id = j.agency_id`;
-const stepColumns = 'id, journey_id, step_order, step_name, status, completed_at, expires_at, retry_count, notes, updated_at';
+const stepColumns = `id, journey_id, step_order, step_name, status, completed_at, expires_at, due_at, overdue_alerted_for,
+  validity_override_reason, retry_count, notes, updated_at`;
 
 async function loadJourney(db, journeyId, lock = false) {
   const { rows } = await db.query(
@@ -66,9 +71,15 @@ async function loadJourneys(where, params) {
   return rows.map(({ steps, ...journey }) => ({ journey, steps: (steps ?? []).map(normalizeStep) }));
 }
 
+// A step past its target date that has not been reminded about for that date.
+function needsOverdueAlert(step) {
+  return step.overdue && step.overdue_alerted_for !== step.due_at;
+}
+
 function stateChanged(before, after) {
   const previous = new Map(before.steps.map(step => [step.step_order, step]));
-  return after.steps.some(step => stepKeys.some(key => normalizeStep(step)[key] !== previous.get(step.step_order)?.[key]))
+  return after.steps.some(step => needsOverdueAlert(normalizeStep(step)))
+    || after.steps.some(step => stepKeys.some(key => normalizeStep(step)[key] !== previous.get(step.step_order)?.[key]))
     || ['overall_status', 'flight_ready', 'payment_frozen'].some(key => before.journey[key] !== after.journey[key]);
 }
 
@@ -89,15 +100,20 @@ async function persistState(client, before, after, actorId, trigger) {
   const workerId = before.journey.worker_id;
   const previous = new Map(before.steps.map(step => [step.step_order, step]));
   const steps = after.steps.map(normalizeStep);
+  // Remember which target date each reminder was for, so the same missed date never alerts twice.
+  const overdue = steps.filter(needsOverdueAlert);
+  for (const step of overdue) step.overdue_alerted_for = step.due_at;
 
   for (const step of steps) {
     const prior = previous.get(step.step_order);
     if (stepKeys.some(key => step[key] !== prior[key])) {
       await client.query(
         `UPDATE probashi_shield.journey_steps
-         SET status = $2, completed_at = $3, expires_at = $4, retry_count = $5, notes = $6
+         SET status = $2, completed_at = $3, expires_at = $4, retry_count = $5, notes = $6,
+             due_at = $7, overdue_alerted_for = $8, validity_override_reason = $9
          WHERE id = $1`,
-        [prior.id, step.status, step.completed_at, step.expires_at, step.retry_count, step.notes],
+        [prior.id, step.status, step.completed_at, step.expires_at, step.retry_count, step.notes,
+          step.due_at, step.overdue_alerted_for, step.validity_override_reason],
       );
     }
   }
@@ -164,12 +180,20 @@ async function persistState(client, before, after, actorId, trigger) {
       }, client);
     }
   }
-  if (frozenChanged || expired.length) {
+  for (const step of overdue) {
+    await log('STEP_OVERDUE', { stepOrder: step.step_order, stepName: step.step_name, dueAt: step.due_at });
+  }
+  if (frozenChanged || expired.length || overdue.length) {
     const { rows: [consent] } = await client.query(
       `SELECT nominee_id FROM probashi_shield.journey_consents
        WHERE journey_id = $1 AND nominee_id IS NOT NULL AND revoked_at IS NULL`, [journeyId],
     );
-    if (consent) await log('NOMINEE_ALERT_DISPATCHED', { status: next.overall_status }, consent.nominee_id);
+    const reason = frozenChanged || expired.length ? (next.payment_frozen ? 'blocked' : 'recovered') : 'overdue';
+    if (consent) {
+      await log('NOMINEE_ALERT_DISPATCHED', {
+        status: next.overall_status, reason, overdueSteps: overdue.map(step => step.step_order),
+      }, consent.nominee_id);
+    }
   }
   const milestones = await reconcileMilestones(client, next, steps, actorId, trigger);
   return { ...after, steps, milestones };
@@ -185,17 +209,22 @@ function syncJourney(journeyId, actorId, trigger = 'auto_evaluation', now = new 
   });
 }
 
-// Scheduled sweep (A07 event source): finds journeys where a passed clearance has lapsed and runs the same locked
-// rollback a read would, so the payment freeze and the nominee alert happen even if nobody opens the app.
+// Scheduled sweep (A07 event source): finds journeys where a passed clearance has lapsed (by its recorded date or,
+// without an administrator override, by its validity rule) or an open stage has passed its target date without a
+// reminder, and runs the same locked evaluation a read would, so the payment freeze, the overdue reminder and
+// the nominee alert happen even if nobody opens the app.
 // The actor is null (system). syncJourney re-evaluates under a row lock, so racing a request or another
 // server instance is safe and a journey is never rolled back twice.
 async function sweepExpiredJourneys({ now = new Date(), db = pool, sync = syncJourney, limit = listLimit } = {}) {
   const { rows } = await db.query(
     `SELECT DISTINCT s.journey_id FROM probashi_shield.journey_steps s
      JOIN probashi_shield.journeys j ON j.id = s.journey_id
-     WHERE s.status = 'passed' AND s.expires_at < $1 AND j.overall_status <> 'completed'
+     WHERE j.overall_status <> 'completed' AND (
+       (s.status = 'passed' AND (s.expires_at < $1 OR (s.validity_override_reason IS NULL
+         AND s.completed_at + make_interval(days => ($3::jsonb ->> s.step_name)::int) < $1)))
+       OR (s.status = ANY($4::text[]) AND s.due_at < $1 AND s.overdue_alerted_for IS DISTINCT FROM s.due_at))
      ORDER BY s.journey_id LIMIT $2`,
-    [now, limit],
+    [now, limit, JSON.stringify(validityDays), [...openStatuses]],
   );
   const swept = [];
   const failed = [];
@@ -392,7 +421,7 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
     const state = await inTransaction(async (client) => {
       const before = await loadJourney(client, req.params.id, true);
       if (!before) throw requestError(404, 'Not Found');
-      const after = applyStepPatch(before.journey, before.steps, stepOrder, req.body);
+      const after = applyStepPatch(before.journey, before.steps, stepOrder, req.body, new Date(), { role: req.user.role });
       const prior = before.steps.find(step => step.step_order === stepOrder);
       const updated = after.steps.find(step => step.step_order === stepOrder);
       await logAudit({
@@ -406,6 +435,19 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
           retryCount: updated.retry_count, fields: Object.keys(bodyOf(req)),
         },
       }, client);
+      if (updated.validity_override_reason && updated.validity_override_reason !== prior.validity_override_reason) {
+        await logAudit({
+          actorId: req.user.id,
+          targetUserId: before.journey.worker_id,
+          action: 'CLEARANCE_VALIDITY_OVERRIDDEN',
+          entityType: 'journey',
+          entityId: before.journey.id,
+          details: {
+            stepOrder, stepName: updated.step_name, ruleDays: validityDays[updated.step_name],
+            from: prior.expires_at, to: updated.expires_at, reason: updated.validity_override_reason,
+          },
+        }, client);
+      }
       return view(await persistState(client, before, after, req.user.id, 'step_update'));
     });
     return res.json(state);

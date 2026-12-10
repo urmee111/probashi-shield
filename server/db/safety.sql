@@ -76,6 +76,21 @@ CREATE TABLE IF NOT EXISTS probashi_shield.payment_milestones (
     UNIQUE (journey_id, step_order)
 );
 
+-- A stage's target date (due_at, set by the worker) is separate from a clearance's validity (expires_at).
+-- overdue_alerted_for records the target date already reminded about, so each date alerts once.
+-- validity_override_reason is set only when an administrator extends validity past the rule.
+ALTER TABLE probashi_shield.journey_steps
+    ADD COLUMN IF NOT EXISTS due_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS overdue_alerted_for TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS validity_override_reason TEXT
+        CHECK (validity_override_reason IS NULL OR char_length(validity_override_reason) BETWEEN 10 AND 500);
+-- Commit 52bb76a stored worker "deadlines" for unfinished stages in expires_at. Keep them as target dates.
+UPDATE probashi_shield.journey_steps
+SET due_at = coalesce(due_at, expires_at), expires_at = NULL
+WHERE status IN ('pending', 'in_progress') AND expires_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_journey_steps_open_due
+    ON probashi_shield.journey_steps (due_at) WHERE status IN ('pending', 'in_progress', 'reopened');
+
 -- Links an agency-role login to one registry agency. Only an administrator may verify it.
 CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
     user_id BIGINT PRIMARY KEY REFERENCES probashi_shield.users (id) ON DELETE CASCADE,
