@@ -3,9 +3,10 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, verifyResourceAccess, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
-const { STAGES, validityDays, openStatuses, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
+const { STAGES, validityDays, openStatuses, registryStage, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
 const { addMilestone, approveMilestone, paymentHistory, reconcileMilestones } = require('../services/paymentMilestones');
 const { requestError: safetyError } = require('../services/safetyRecords');
+const { checkAgency } = require('../services/agencyRegistry');
 
 const router = express.Router();
 router.use(authenticate);
@@ -276,13 +277,21 @@ async function getJourneyOwner(req) {
 
 const journeyAccess = [validateJourneyId, verifyResourceAccess(getJourneyOwner)];
 
+function logRegistryCheck(client, actorId, workerId, journeyId, registry) {
+  const { status, source, official, licenseNo, checkedAt } = registry;
+  return logAudit({
+    actorId, targetUserId: workerId, action: 'AGENCY_REGISTRY_CHECKED', entityType: 'journey', entityId: journeyId,
+    details: { agencyStatus: status, licenseNo, source, official, checkedAt, passed: registry.verified },
+  }, client);
+}
+
 function requestError(status, message) {
   return Object.assign(new Error(message), { status, expose: true });
 }
 
 function sendError(res, error) {
   if (error.expose || (error.status >= 400 && error.status < 500 && error.message)) {
-    return res.status(error.status).json({ error: error.message });
+    return res.status(error.status).json({ error: error.message, ...(error.publicCode ? { code: error.publicCode } : {}) });
   }
   throw error;
 }
@@ -316,12 +325,15 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
   try {
     const journeyId = await inTransaction(async (client) => {
       const { rows: workers } = await client.query("SELECT id FROM probashi_shield.users WHERE id = $1 AND role = 'worker'", [workerId]);
-      const { rows: agencies } = await client.query('SELECT id, status FROM probashi_shield.agencies WHERE id = $1', [agencyId]);
+      const registry = await checkAgency(client, agencyId);
       const { rows: corridors } = await client.query('SELECT id FROM probashi_shield.corridors WHERE id = $1', [corridorId]);
       if (!workers[0]) throw requestError(422, 'The journey owner must be an existing worker account.');
-      if (!agencies[0]) throw requestError(422, 'The agency does not exist in the registry.');
-      if (agencies[0].status === 'revoked') throw requestError(422, 'The agency licence is revoked. Choose a verified agency.');
+      if (!registry) throw requestError(422, 'The agency does not exist in the registry.');
       if (!corridors[0]) throw requestError(422, 'The corridor does not exist.');
+      if (!registry.verified) {
+        throw Object.assign(requestError(422,
+          `The agency is "${registry.status}" in the directory. Only a verified agency can start a journey.`), { publicCode: 'agencyNotVerified' });
+      }
 
       const { rows } = await client.query(
         `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id)
@@ -340,8 +352,14 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
         action: 'JOURNEY_CREATED',
         entityType: 'journey',
         entityId: id,
-        details: { agencyId, corridorId, agencyStatus: agencies[0].status },
+        details: { agencyId, corridorId, agencyStatus: registry.status },
       }, client);
+      // Stage 1 is the registry check itself: it passes here, from the lookup above, not from a worker's click.
+      await client.query(
+        `UPDATE probashi_shield.journey_steps SET status = 'passed', completed_at = now()
+         WHERE journey_id = $1 AND step_order = $2`, [id, registryStage],
+      );
+      await logRegistryCheck(client, req.user.id, workerId, id, registry);
       return id;
     });
     return res.status(201).json(await syncJourney(journeyId, req.user.id, 'created'));
@@ -471,6 +489,30 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
   } catch (error) {
     return sendError(res, error);
   }
+});
+
+// Re-runs the registry check for stage 1, for example after the worker recorded it as failed. It passes only if the
+// agency is currently verified in the directory; otherwise the stage stays as it is and the result is recorded.
+router.post('/:id/agency-check', ...journeyAccess, async (req, res) => {
+  const result = await inTransaction(async (client) => {
+    const before = await loadJourney(client, req.params.id, true);
+    if (!before) throw requestError(404, 'Not Found');
+    const registry = before.journey.agency_id ? await checkAgency(client, before.journey.agency_id) : null;
+    const current = evaluateJourneyState(before.journey, before.steps);
+    const stage = current.steps.find(step => step.step_order === registryStage);
+    if (!registry) throw requestError(422, 'This journey has no agency from the registry.');
+    await logRegistryCheck(client, req.user.id, before.journey.worker_id, before.journey.id, registry);
+    if (!registry.verified || stage.status === 'passed') {
+      return { state: view(await persistState(client, before, current, req.user.id, 'registry_check')), registry };
+    }
+    const after = applyStepPatch(before.journey, before.steps, registryStage, { status: 'passed' }, new Date(), { role: 'registry' });
+    return { state: view(await persistState(client, before, after, req.user.id, 'registry_check')), registry };
+  });
+  const { verified, status, source, official, checkedAt } = result.registry;
+  return res.status(verified ? 200 : 409).json({
+    ...result.state, registry: { verified, status, source, official, checkedAt },
+    ...(verified ? {} : { error: `The agency is "${status}" in the directory, so agency verification cannot pass.` }),
+  });
 });
 
 router.post('/:id/simulate-expiry', ...journeyAccess, async (req, res) => {

@@ -12,8 +12,10 @@ function initialState() {
   return evaluateJourneyState({ id: 1 }, steps, now);
 }
 
+// Stage 1 is passed by the registry check in the API; the engine accepts that pass only from role 'registry'.
 function patch(state, stepOrder, changes, at = now) {
-  return applyStepPatch(state.journey, state.steps, stepOrder, changes, at);
+  const role = stepOrder === 1 && changes.status === 'passed' ? 'registry' : 'worker';
+  return applyStepPatch(state.journey, state.steps, stepOrder, changes, at, { role });
 }
 
 function passThrough(order) {
@@ -21,6 +23,19 @@ function passThrough(order) {
   for (let index = 1; index <= order; index += 1) state = patch(state, index, { status: 'passed' });
   return state;
 }
+
+test('only the registry check can pass agency verification', () => {
+  const initial = initialState();
+  for (const role of ['worker', 'admin']) {
+    assert.throws(() => applyStepPatch(initial.journey, initial.steps, 1, { status: 'passed' }, now, { role }), { status: 409 });
+  }
+  const failed = applyStepPatch(initial.journey, initial.steps, 1, { status: 'failed' }, now, { role: 'worker' });
+  assert.equal(failed.steps[0].status, 'failed');
+  assert.throws(() => applyStepPatch(failed.journey, failed.steps, 1, { status: 'passed' }, now, { role: 'worker' }), { status: 409 });
+  const rechecked = applyStepPatch(failed.journey, failed.steps, 1, { status: 'passed' }, now, { role: 'registry' });
+  assert.equal(rechecked.steps[0].status, 'passed');
+  assert.equal(rechecked.steps[0].retry_count, 1);
+});
 
 test('passing checks prerequisites and only unlocks flight after six current passes', () => {
   const initial = initialState();

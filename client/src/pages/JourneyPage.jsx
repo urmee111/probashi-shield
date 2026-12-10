@@ -122,6 +122,26 @@ export default function JourneyPage() {
     }
   }
 
+  // Stage 1 is never passed by hand: ask the API to re-run the agency registry check.
+  async function recheckAgency(step) {
+    setBusyStep(step.step_order);
+    try {
+      const { data } = await api.post(`/journeys/${journey.id}/agency-check`);
+      setDetail(current => ({ ...current, ...data }));
+      notify({ variant: 'success', title: t('stepper.registryPassed') });
+    } catch (failure) {
+      const problem = apiError(failure);
+      if (problem.status === 409) {
+        notify({ variant: 'warning', title: t('stepper.registryRefused', { status: t(`agency.${failure.response?.data?.registry?.status}`, {}, failure.response?.data?.registry?.status ?? '') }), timeout: 8000 });
+      } else {
+        notify({ variant: 'danger', title: t('journey.rejected', { status: problem.status ?? '' }), body: problem.message });
+      }
+    } finally {
+      await Promise.all([loadDetail(journey.id), loadList()]);
+      setBusyStep(null);
+    }
+  }
+
   async function patchDueDate(step, dueAt) {
     setBusyStep(step.step_order);
     try {
@@ -226,7 +246,7 @@ export default function JourneyPage() {
                   <JourneyStepper
                     steps={view.steps} canEdit={canEdit} busyStep={busyStep}
                     onPass={step => patchStep(step, 'passed')} onFail={step => patchStep(step, 'failed')}
-                    onDueDate={patchDueDate}
+                    onDueDate={patchDueDate} onRecheck={recheckAgency}
                   />
                   {canEdit && import.meta.env.VITE_DEMO_MODE === 'true' && (
                     <div className="mt-[22px] flex flex-wrap items-center gap-x-[18px] gap-y-2 border-t border-foreground/8 pt-5">

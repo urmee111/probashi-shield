@@ -52,7 +52,9 @@ async function resetDemo() {
     let state = { journey, steps };
     if (ready) {
       for (let order = 1; order <= 4; order += 1) {
-        state = applyStepPatch(state.journey, state.steps, order, { status: 'passed' });
+        // DEMO-RL-001 is "verified" in the demo directory, so the registry check passes stage 1.
+        state = applyStepPatch(state.journey, state.steps, order, { status: 'passed' }, new Date(),
+          { role: order === 1 ? 'registry' : 'worker' });
       }
       if (expiring) {
         const medical = state.steps.find(step => step.step_name === STAGES[1]);

@@ -18,8 +18,8 @@ export default function StartJourneyForm({ isAdmin, onCreated, initialAgency, in
   useEffect(() => {
     Promise.all([api.get('/agencies', { params: { sortBy: 'name' } }), api.get('/corridors')])
       .then(([agencyResponse, corridorResponse]) => {
-        const usable = agencyResponse.data.agencies.filter(agency => agency.status !== 'revoked')
-          .sort((a, b) => Number(b.status === 'verified') - Number(a.status === 'verified'));
+        // Only a directory-verified agency can start a journey; the API enforces the same rule.
+        const usable = agencyResponse.data.agencies.filter(agency => agency.status === 'verified');
         const rows = corridorResponse.data.corridors;
         setAgencies(usable);
         setCorridors(rows);
@@ -66,6 +66,7 @@ export default function StartJourneyForm({ isAdmin, onCreated, initialAgency, in
           {corridors.map(row => <NativeSelectOption key={row.id} value={row.id}>{row.country} · {t('start.cap', { amount: formatBdt(row.max_legal_fee_bdt) })}</NativeSelectOption>)}
         </NativeSelect>
       </Field>
+      <p className="text-xs text-muted-foreground sm:col-span-2">{t('start.verifiedOnly')}</p>
       {isAdmin && (
         <Field id="sj-worker" label={t('start.workerId')}>
           <Input id="sj-worker" required inputMode="numeric" pattern="[1-9][0-9]*" value={form.workerId} onChange={set('workerId')} />

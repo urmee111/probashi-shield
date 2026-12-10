@@ -378,6 +378,45 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal(await count('STEP_EXPIRED_ROLLBACK'), 1);
   });
 
+  await t.test('agency verification comes only from the registry, and flagged or revoked agencies cannot start a journey', async () => {
+    const registered = async status => (await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ($1, $2, $3) RETURNING id`,
+      [`Synthetic ${status} agency`, `${fixture}-${status}`, status])).rows[0].id;
+    const [flagged, revoked, checked] = [await registered('flagged'), await registered('revoked'), await registered('verified')];
+    for (const agencyId of [flagged, revoked]) {
+      const { data } = await call(worker, 'POST', '/journeys', 422, { agencyId, corridorId: corridor.id });
+      assert.equal(data.code, 'agencyNotVerified');
+    }
+    const { data: created } = await call(worker, 'POST', '/journeys', 201, { agencyId: checked, corridorId: corridor.id });
+    const id = created.journey.id;
+    assert.equal(created.steps[0].status, 'passed');
+    const registryLog = async () => (await pool.query(
+      `SELECT details FROM probashi_shield.audit_logs WHERE entity_id = $1 AND action = 'AGENCY_REGISTRY_CHECKED' ORDER BY id`,
+      [id])).rows.map(row => row.details);
+    const [initial] = await registryLog();
+    assert.equal(initial.source, 'demo_directory');
+    assert.equal(initial.official, false);
+    assert.equal(initial.passed, true);
+
+    // A worker may record a failure, but never self-attest a pass; neither may an administrator.
+    await call(worker, 'PATCH', `/journeys/${id}/steps/1`, 200, { status: 'failed' });
+    await call(worker, 'PATCH', `/journeys/${id}/steps/1`, 409, { status: 'passed' });
+    await call(admin, 'PATCH', `/journeys/${id}/steps/1`, 409, { status: 'passed' });
+    await call(other, 'POST', `/journeys/${id}/agency-check`, 403);
+
+    await pool.query("UPDATE probashi_shield.agencies SET status = 'flagged' WHERE id = $1", [checked]);
+    const { data: refused } = await call(worker, 'POST', `/journeys/${id}/agency-check`, 409);
+    assert.equal(refused.steps[0].status, 'failed');
+    assert.equal(refused.registry.status, 'flagged');
+    assert.equal(refused.registry.official, false);
+
+    await pool.query("UPDATE probashi_shield.agencies SET status = 'verified' WHERE id = $1", [checked]);
+    const { data: passed } = await call(worker, 'POST', `/journeys/${id}/agency-check`, 200);
+    assert.equal(passed.steps[0].status, 'passed');
+    assert.equal(passed.steps[0].retry_count, 1);
+    assert.deepEqual((await registryLog()).map(entry => entry.passed), [true, false, true]);
+  });
+
   await t.test('assigned caseworkers of open complaints get one inbox notification per journey transition', async () => {
     const owner = await user('inbox-worker', 'worker');
     const complaint = async () => (await call(owner, 'POST', '/complaints', 201,

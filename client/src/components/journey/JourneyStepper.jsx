@@ -60,7 +60,10 @@ function DueDateField({ step, busyStep, onDueDate, compact }) {
   );
 }
 
-function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDueDate, compact }) {
+// Stage 1 (agency verification) is decided by the registry check, so it has no Pass button.
+const registryStage = 1;
+
+function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDueDate, onRecheck, compact }) {
   const { t } = useI18n();
   // The server marks a lapsed clearance as expired; the client does not compare clocks.
   const expired = step.status === 'expired';
@@ -85,14 +88,24 @@ function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDueDate, compa
           {step.retry_count > 0 && <span className="block">{t('stepper.retry', { count: step.retry_count })}</span>}
         </p>
       )}
+      {step.step_order === registryStage && (
+        <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{t('stepper.registrySource')}</p>
+      )}
       {canEdit && step.status !== 'passed' && (
         <div className={cn('flex gap-1.5', compact ? 'mt-2 flex-wrap justify-center' : 'mt-2.5')}>
-          <button
+          {step.step_order === registryStage ? (
+            <button
+              type="button" disabled={busyStep !== null || !onRecheck} onClick={() => onRecheck(step)}
+              className={cn('inline-flex items-center justify-center rounded-[7px] border border-pass font-semibold text-pass transition hover:bg-pass/6 disabled:opacity-50', compact ? 'h-8 px-3 text-[11px]' : 'h-11 px-4 text-sm')}
+            >
+              {busyStep === step.step_order ? <Spinner className="size-3.5" /> : t('stepper.recheck')}
+            </button>
+          ) : <button
             type="button" disabled={busyStep !== null} onClick={() => onPass(step)}
             className={cn('inline-flex items-center justify-center rounded-[7px] bg-pass font-semibold text-white transition hover:brightness-110 disabled:opacity-50', compact ? 'h-8 min-w-12 px-3 text-[11px] min-[1100px]:min-w-0 min-[1100px]:px-2' : 'h-11 min-w-20 px-4 text-sm')}
           >
             {busyStep === step.step_order ? <Spinner className="size-3.5" /> : t('stepper.pass')}
-          </button>
+          </button>}
           {step.status !== 'failed' && (
             <button
               type="button" disabled={busyStep !== null} onClick={() => onFail(step)}

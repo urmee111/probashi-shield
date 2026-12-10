@@ -12,6 +12,8 @@ const statuses = new Set(['pending', 'in_progress', 'passed', 'failed', 'expired
 // Stages a worker is still working towards; only these can be overdue against their target date.
 const openStatuses = new Set(['pending', 'in_progress', 'reopened']);
 const patchFields = new Set(['status', 'notes', 'dueAt', 'expiresAt', 'overrideReason']);
+// Stage 1 is passed only by a registry check (role 'registry'), never by a worker's or administrator's click.
+const registryStage = 1;
 
 function isBlocker(step) {
   return step.status === 'failed' || step.status === 'expired';
@@ -158,6 +160,9 @@ function applyStepPatch(journey, steps, stepOrder, patch, now = new Date(), { ro
     if ((status === 'pending' || status === 'in_progress') && (recovery || previous === 'passed')) {
       reject(409, 'Revalidate this step by passing it, or record a failure.');
     }
+    if (status === 'passed' && stepOrder === registryStage && role !== 'registry') {
+      reject(409, 'Agency verification comes from the agency registry, not a manual pass. Run the registry check instead.');
+    }
     if (status === 'passed') {
       for (let order = 1; order < stepOrder; order += 1) {
         if (!state.steps.some(row => row.step_order === order && row.status === 'passed')) {
@@ -203,4 +208,4 @@ function applyStepPatch(journey, steps, stepOrder, patch, now = new Date(), { ro
   return evaluateJourneyState(state.journey, state.steps, now);
 }
 
-module.exports = { STAGES, validityDays, overrideMaxDays, openStatuses, evaluateJourneyState, applyStepPatch };
+module.exports = { STAGES, validityDays, overrideMaxDays, openStatuses, registryStage, evaluateJourneyState, applyStepPatch };
