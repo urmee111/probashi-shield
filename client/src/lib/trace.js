@@ -18,6 +18,14 @@ export function auditTrace(report) {
   }
   steps.push({ stage: 'rule', code: 'feeBands' });
   for (const mismatch of report.mismatches ?? []) {
+    if (mismatch.code === 'INSTRUCTIONS_IN_DOCUMENT') {
+      steps.push({ stage: 'detect', code: 'documentInstructions' });
+      continue;
+    }
+    if (mismatch.code === 'RECEIPT_ABOVE_AGREED_FEE') {
+      steps.push({ stage: 'rule', code: 'receiptAboveAgreed', params: { agreed: mismatch.claims[0].value, receipt: mismatch.claims[1].value } });
+      continue;
+    }
     steps.push({ stage: 'rule', code: mismatch.severity === 'review' ? 'documentsReview' : 'documentsDisagree', params: { field: mismatch.field } });
   }
   if (report.feeVerdict) {

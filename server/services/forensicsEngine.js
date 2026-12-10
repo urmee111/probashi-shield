@@ -2,6 +2,7 @@ const { GoogleGenerativeAI, SchemaType } = require('@google/generative-ai');
 const { STATUS_CODES } = require('node:http');
 const { predictFraudRisk } = require('./fraudRiskModel');
 const { compareNames, compareClaims, nameKey } = require('./nameMatch');
+const { findInstructions } = require('./injectionGuard');
 
 const textFields = {
   employer_name: 200,
@@ -238,7 +239,7 @@ async function generateWithGemini(parts, {
     : 'models.list returned no compatible Flash models.');
 }
 
-async function extractDocumentData({ fileBuffer, mimeType, manualData } = {}) {
+async function extractDocumentData({ fileBuffer, mimeType, manualData, generate = generateWithGemini } = {}) {
   if (manualData !== undefined) {
     const data = normalizeDocumentData(manualData);
     return { data, extractionMethod: 'manual_fallback', needsConfirmation: data.is_blurry_or_unclear };
@@ -260,7 +261,7 @@ async function extractDocumentData({ fileBuffer, mimeType, manualData } = {}) {
 
   let result;
   try {
-    result = await generateWithGemini(parts, { responseMimeType: 'application/json', responseSchema });
+    result = await generate(parts, { responseMimeType: 'application/json', responseSchema });
   } catch (error) {
     throw manualInputRequired(error.code === 'GEMINI_UNAVAILABLE' ? error.reason : 'Unexpected extraction failure.');
   }
@@ -425,6 +426,35 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
   const employerOutcome = crossCheck('employer_name', verified, 'EMPLOYER_MISMATCH', 'EMPLOYER_NAME_VARIANT');
   const jobOutcome = crossCheck('job_title', offerDocuments, 'JOB_TITLE_MISMATCH', 'JOB_TITLE_VARIANT');
 
+  // A document field that addresses an AI reviewer is a tampering sign. The text never changes
+  // a verdict, because verdicts come from the rules below, but the worker should know it is there.
+  const instructed = verified.flatMap(document => Object.keys(textFields)
+    .map(field => ({ id: document.id, field, phrase: findInstructions(document.data[field]) }))
+    .filter(({ phrase }) => phrase));
+  if (instructed.length) {
+    mismatches.push({
+      code: 'INSTRUCTIONS_IN_DOCUMENT', field: instructed[0].field, severity: 'warning',
+      documentIds: [...new Set(instructed.map(({ id }) => id))],
+    });
+  }
+
+  // A receipt for more than the fee written into the offer or contract is a classic hidden charge.
+  // A smaller receipt may be one instalment, so only an excess is raised.
+  const agreedFees = offerDocuments.map(document => ({ ...document, fee: parseAmount(document.data.total_fee_bdt) }))
+    .filter(document => document.fee !== null);
+  const agreedFee = agreedFees.length ? Math.max(...agreedFees.map(({ fee }) => fee)) : null;
+  const excessReceipts = agreedFee === null ? [] : feeDocuments.filter(document => document.type === 'receipt' && document.fee > agreedFee);
+  if (excessReceipts.length) {
+    const receiptFee = Math.max(...excessReceipts.map(({ fee }) => fee));
+    mismatches.push({
+      code: 'RECEIPT_ABOVE_AGREED_FEE', field: 'total_fee_bdt', severity: 'warning',
+      claims: [
+        { value: formatAmount(agreedFee), documentIds: agreedFees.filter(({ fee }) => fee === agreedFee).map(({ id }) => id) },
+        { value: formatAmount(receiptFee), documentIds: excessReceipts.filter(({ fee }) => fee === receiptFee).map(({ id }) => id) },
+      ],
+    });
+  }
+
   // Offered salary against the corridor's expected range. These ranges are synthetic demo values.
   const salaryFloor = parseAmount(corridor?.min_expected_salary_bdt);
   const salaryCeiling = parseAmount(corridor?.max_expected_salary_bdt);
@@ -472,6 +502,12 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
   if (employerOutcome === 'different') explanation.push('The documents name different employers.');
   if (employerOutcome === 'review') explanation.push('The employer name is spelled differently across documents; please confirm it is the same employer.');
   if (jobOutcome === 'different') explanation.push('The employment documents state different job titles.');
+  if (instructed.length) {
+    explanation.push('A document contains text that tries to instruct an automated reviewer. It was ignored and did not change this result; treat the document with suspicion.');
+  }
+  if (excessReceipts.length) {
+    explanation.push(`A receipt records ${formatAmount(Math.max(...excessReceipts.map(({ fee }) => fee)))}, more than the ${formatAmount(agreedFee)} written in the employment document. Ask what the extra money was for and get it in writing.`);
+  }
   if (jobOutcome === 'review') explanation.push('The job title is worded differently across employment documents; please confirm it is the same job.');
   if (outOfRange.length) {
     explanation.push(`The offered salary is outside the expected range recorded for ${corridor.country} (synthetic demo data). Check offers that are unusually low or unusually high.`);

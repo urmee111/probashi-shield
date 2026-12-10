@@ -74,3 +74,21 @@ test('documents awaiting confirmation are not compared', () => {
   assert.deepEqual(report.mismatches, []);
   assert.equal(report.needsConfirmation, true);
 });
+
+test('a receipt for more than the fee in the contract is a warning; a smaller instalment is not', () => {
+  const hidden = audit([
+    doc(1, 'contract', { total_fee_bdt: 70000, monthly_salary_bdt: 45000 }),
+    doc(2, 'receipt', { total_fee_bdt: 250000 }),
+  ]);
+  assert.deepEqual(codes(hidden), ['RECEIPT_ABOVE_AGREED_FEE:warning']);
+  assert.deepEqual(hidden.mismatches[0].claims.map(({ documentIds }) => documentIds), [[1], [2]]);
+  assert.match(hidden.explanationText, /more than the 70,000 BDT written in the employment document/);
+  assert.equal(hidden.chargedFeeBdt, 250000, 'the receipt still drives the fee verdict');
+
+  const instalment = audit([
+    doc(1, 'contract', { total_fee_bdt: 70000, monthly_salary_bdt: 45000 }),
+    doc(2, 'receipt', { total_fee_bdt: 30000 }),
+  ]);
+  assert.deepEqual(instalment.mismatches, []);
+  assert.deepEqual(audit([doc(2, 'receipt', { total_fee_bdt: 250000 })]).mismatches, [], 'nothing to compare without an agreed fee');
+});

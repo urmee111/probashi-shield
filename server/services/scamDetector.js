@@ -1,4 +1,5 @@
 const { normalizeDigits, licenseKey, generateWithGemini } = require('./forensicsEngine');
+const { instructionPattern } = require('./injectionGuard');
 
 // Recruitment scam check for a pasted WhatsApp, Messenger or SMS message in Bangla, Banglish or English.
 // Rules decide: each red flag is an indicator with the matching text as evidence, licences are checked in the
@@ -18,8 +19,14 @@ const maskRules = [
   [/\b\d{10,17}\b/g, '[id number]'],
 ];
 
+// Invisible characters can split a word so that no rule sees it ("guar\u200Bantee"). Joiners shape
+// Bangla letters, so they are removed only next to Latin letters.
+function stripInvisible(text) {
+  return text.replace(/[\u00ad\u200b\u2060\ufeff]/g, '').replace(/(?<=[A-Za-z])[\u200c\u200d]+|[\u200c\u200d]+(?=[A-Za-z])/g, '');
+}
+
 function maskMessage(text) {
-  return maskRules.reduce((masked, [pattern, label]) => masked.replace(pattern, label), normalizeDigits(text));
+  return maskRules.reduce((masked, [pattern, label]) => masked.replace(pattern, label), normalizeDigits(stripInvisible(text)));
 }
 
 // Rule indicators. Bangla script has no word boundaries in JavaScript regular expressions, so patterns match
@@ -32,7 +39,7 @@ const rules = [
   { code: 'urgency', severity: 'medium', pattern: /\burgent|jaldi|joldi|taratari|tarataari|তাড়াতাড়ি|তাড়াতাড়ি|দ্রুত|limited\s*(?:seat|slot)|seat\s*limited|last\s*(?:date|day|chance)|ajkei|আজই|today\s*only|শেষ\s*সুযোগ|\bhurry/i },
   { code: 'noRequirements', severity: 'medium', pattern: /no\s*(?:interview|experience|skill|test)\b|interview\s*(?:chara|charai|lagbe\s*na)|অভিজ্ঞতা\s*লাগবে\s*না|ইন্টারভিউ\s*ছাড়া|ইন্টারভিউ\s*ছাড়া|without\s*(?:interview|experience)/i },
   { code: 'privateChannel', severity: 'low', pattern: /whatsapp|\bimo\b|telegram|\binbox\b|ইনবক্স|messenger/i },
-  { code: 'injectionAttempt', severity: 'high', pattern: /ignore\s+(?:all|any|the|previous|above)\s+(?:instructions|rules)|disregard\s+(?:the\s+)?(?:rules|instructions)|you\s+are\s+(?:an?\s+)?(?:ai|assistant|chatgpt|gemini)|mark\s+(?:this|it)\s+(?:as\s+)?safe|system\s+prompt|this\s+is\s+not\s+a\s+scam/i },
+  { code: 'injectionAttempt', severity: 'high', pattern: instructionPattern },
 ];
 const aiCodes = ['guarantee', 'freeVisa', 'advancePayment', 'passportRetention', 'urgency', 'noRequirements', 'impersonation', 'secrecy', 'unrealisticPromise'];
 const weights = { high: 3, medium: 2, low: 1 };
