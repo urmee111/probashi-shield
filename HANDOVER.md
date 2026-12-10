@@ -1,12 +1,12 @@
 # ProbashiShield — Handover
 
-**Branch:** `fix/security-and-proposal-completion` (local only: not pushed, merged or deployed) · **Base:** `feat/safety-enhancements` at `caec092` · **Live deployment:** still the November build `648749b`
+**Branch:** `fix/security-and-proposal-completion`, merged into `main` by PR #6 (`b7c8416`) · **Live deployment:** `b7c8416` on Render and Vercel; production database migrated on December 10, 2026 ([record](DEPLOYMENT_RUNBOOK.md#production-migration-record--december-10-2026))
 
 This note is for whoever maintains, deploys or extends ProbashiShield next. It covers what changed in the remediation, how to run and verify it, what an operator still has to do, and what remains open. For detail, see [AUDIT_REPORT.md](AUDIT_REPORT.md) for the findings, [FIX_PLAN.md](FIX_PLAN.md#remediation-status) for the evidence behind each item, and [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) for operations.
 
 ## 1. Before anything else: the live site
 
-The November deployment publishes a demo administrator login (`admin@demo.com` with the published password). Anyone can sign in as administrator on the live site today. Code on this branch refuses that, but it does not change the live site. The owner needs to follow [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) Part 1: back up, list privileged accounts, disable the demo administrator, rotate `JWT_SECRET`, review the audit log, and remove the published credentials. None of this needs a deployment.
+The remediation is live and the production database is migrated (verified December 10, 2026). The published demo administrator (`admin@demo.com`) can no longer sign in: the deployed code refuses privileged `@demo.com` accounts at sign-in and on every request. Its password is still in public Git history, so it must never protect a privileged account. The production audit log has no administrator activity, but the November code did not log sign-ins or administrator page views, so that is not proof the account was never used. Remaining owner actions are in §5.
 
 ## 2. What changed
 
@@ -84,11 +84,15 @@ Status against the approved remediation brief. ✅ done and verified · 🟡 par
 
 ## 5. Operator actions still needed
 
-1. Close the live administrator exposure (runbook Part 1).
-2. Stand up staging, then migrate and deploy this branch there (runbook Part 2).
-3. On staging, confirm `TRUST_PROXY_HOPS`, try the `probashi_app` role through Supabase's pooler (§2.5a), and run the smoke test.
-4. Decide on a scheduler for `npm run sweep` (for example, a Render cron job, which is billed).
-5. Push the branch, with approval, so CI runs on GitHub for the first time. Then open a pull request.
+Done on December 10, 2026: backups, staging rehearsal, production migration and live verification (runbook record). Still needed:
+
+1. Rotate `JWT_SECRET` on Render (this signs everyone out once).
+2. Reset the Supabase database password, then update `DATABASE_URL` on Render and in the local `server/.env`.
+3. Set `TRUST_PROXY_HOPS=1` on Render, so sign-in limits see each visitor's own address.
+4. Create a permanent administrator: register on the site with a private email and a strong password, then promote that one account (runbook record).
+5. Decide whether the live site is a demo or production. With `DEMO_MODE` and `VITE_DEMO_MODE` unset, the published worker and nominee demo accounts and the demo buttons are off. Set both to `true` (then redeploy Vercel) only if judges still need the one-click demo.
+6. Decide on a scheduler for `npm run sweep` (for example, a Render cron job, which is billed).
+7. Optional: try the `probashi_app` least-privilege role (runbook §2.5a).
 
 ## 6. Open items
 
