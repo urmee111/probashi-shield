@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlaskConical, ScanSearch } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api, { apiError } from '@/api';
 import { useAuth } from '@/auth';
 import { notify } from '@/lib/notify';
@@ -9,7 +10,8 @@ import DocumentList from '@/components/forensics/DocumentList';
 import RiskSimulator from '@/components/forensics/RiskSimulator';
 import UploadPanel from '@/components/forensics/UploadPanel';
 import { EmptyState, ErrorAlert, PageHeader, Spinner } from '@/components/shared';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { RiskSignals } from '@/components/safety';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
@@ -71,9 +73,9 @@ export default function ForensicsPage() {
       <PageHeader title={t('forensics.title')} description={t('forensics.description')}>
         {isWorker && (
           <>
-            <Button variant="outline" onClick={seedDemo} disabled={Boolean(busy)}>
+            {import.meta.env.VITE_DEMO_MODE === 'true' && <Button variant="outline" onClick={seedDemo} disabled={Boolean(busy)}>
               {busy === 'seed' ? <Spinner /> : <FlaskConical />}{t('forensics.loadDemo')}
-            </Button>
+            </Button>}
             <Button onClick={runAudit} disabled={Boolean(busy) || !documents.length}>
               {busy === 'audit' ? <Spinner /> : <ScanSearch />}{t('forensics.runAudit')}
             </Button>
@@ -87,6 +89,16 @@ export default function ForensicsPage() {
           {isWorker ? (
             <>
               <AuditResultCard report={report} />
+              {report?.auditId && <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">{t('s.fixtures')}</p>
+                <RiskSignals signals={report.riskSignals} />
+                <div className="flex flex-wrap gap-2">
+                  <Link className={buttonVariants()} to={`/complaints?audit=${report.auditId}`}>{t('s.openCase')}</Link>
+                  <Link className={buttonVariants({ variant: 'outline' })}
+                    to={`/risk?${new URLSearchParams({ agency: report.agency?.agencyId ?? report.agencyChecks?.find(check => check.agencyId)?.agencyId ?? '', corridor: report.corridor?.id ?? '' })}`}>{t('s.saveReport')}</Link>
+                  <Link className={buttonVariants({ variant: 'outline' })} to="/pathways">{t('nav.pathways')}</Link>
+                </div>
+              </div>}
               <Card>
                 <CardHeader>
                   <CardTitle>{t('forensics.docsTitle')}</CardTitle>

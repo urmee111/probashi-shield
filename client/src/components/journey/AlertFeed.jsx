@@ -6,6 +6,7 @@ import { EmptyState, Spinner, Tone } from '@/components/shared';
 const tone = {
   NOMINEE_ALERT_DISPATCHED: 'muted', PAYMENT_FROZEN: 'red', STEP_EXPIRED_ROLLBACK: 'amber', STEP_FAILED_ROLLBACK: 'amber',
   FLIGHT_READINESS_REVOKED: 'red', PAYMENT_UNFROZEN: 'green', FLIGHT_READY: 'green', JOURNEY_CREATED: 'muted',
+  STEP_OVERDUE: 'amber', CLEARANCE_VALIDITY_OVERRIDDEN: 'muted',
 };
 const dot = { muted: 'bg-muted-foreground', red: 'bg-brick', amber: 'bg-gold', green: 'bg-pass' };
 
@@ -34,9 +35,16 @@ function describe(alert, t, lang) {
       return t('alerts.unfrozen');
     case 'NOMINEE_ALERT_DISPATCHED': {
       const id = alert.entity_id ?? details.message?.match(/Journey (\d+)/)?.[1] ?? '';
-      const recovered = /recovered/i.test(details.message ?? '');
+      if (details.reason === 'overdue') return t('alerts.nomineeOverdue', { id });
+      // Older alerts carried only a message or the journey status.
+      const recovered = details.reason ? details.reason === 'recovered'
+        : /recovered/i.test(details.message ?? '') || (!!details.status && details.status !== 'blocked_recovery');
       return t(recovered ? 'alerts.nomineeRecovered' : 'alerts.nomineeBlocked', { id });
     }
+    case 'STEP_OVERDUE':
+      return t('alerts.overdue', { step: stepLabel(details.stepName, t), date: formatDate(details.dueAt) });
+    case 'CLEARANCE_VALIDITY_OVERRIDDEN':
+      return t('alerts.override', { step: stepLabel(details.stepName, t), date: formatDate(details.to), reason: details.reason ?? '' });
     default:
       return lang === 'bn' ? null : english;
   }

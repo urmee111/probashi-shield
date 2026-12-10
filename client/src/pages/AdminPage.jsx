@@ -5,6 +5,7 @@ import api, { apiError } from '@/api';
 import { formatDate, formatNumber, titleCase } from '@/format';
 import { useI18n } from '@/i18n';
 import FeeRulesCard from '@/components/admin/FeeRulesCard';
+import { AgencyAccountsAdmin, AgencyRequests } from '@/components/AgencyRepresentation';
 import { ErrorAlert, KpiCard, PageHeader, Spinner, SwitchRow, Tone, VerdictBadge } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,7 +28,7 @@ function Overview({ overview }) {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={t('admin.users')} value={totalUsers} hint={Object.entries(overview.users).map(([role, count]) => `${count} ${t(`role.${role}`, {}, role)}`).join(' · ')} />
         <KpiCard label={t('admin.agenciesReview')} value={`${overview.agencies.flagged ?? 0} / ${overview.agencies.revoked ?? 0}`} hint={t('admin.flaggedRevoked')} tone="amber" />
-        <KpiCard label={t('admin.avgFraud')} value={overview.audits.avgMlFraudProbability == null ? '—' : `${formatNumber(overview.audits.avgMlFraudProbability, 1)}%`} hint={t('admin.auditCount', { count: overview.audits.total })} tone="red" />
+        <KpiCard label={t('admin.avgFraud')} value={overview.audits.avgMlFraudProbability == null ? '—' : `${formatNumber(overview.audits.avgMlFraudProbability, 1)} / 100`} hint={t('admin.auditCount', { count: overview.audits.total })} tone="red" />
         <KpiCard label={t('admin.security')} value={overview.security.unauthorizedAccessAttempts} hint={overview.security.latestAttemptAt ? t('admin.latest', { date: formatDate(overview.security.latestAttemptAt, true) }) : t('common.none')} tone="red" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
@@ -125,6 +126,11 @@ export default function AdminPage() {
 
       <FeeRulesCard onSaved={refresh} />
 
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <AgencyAccountsAdmin />
+        <AgencyRequests admin />
+      </div>
+
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>{t('admin.log')}</CardTitle>
@@ -152,7 +158,9 @@ export default function AdminPage() {
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(log.created_at, true)}</TableCell>
                   <TableCell><Tone tone={actionTone[log.action]}>{log.action}</Tone></TableCell>
                   <TableCell className="text-xs">
-                    {log.actor ? <><p className="font-medium">{log.actor.name}</p><p className="text-muted-foreground">{t(`role.${log.actor.role}`, {}, log.actor.role)}</p></> : <span className="text-muted-foreground">{t('admin.system')}</span>}
+                    {log.actor ? <><p className="font-medium">{log.actor.name}</p><p className="text-muted-foreground">{t(`role.${log.actor.role}`, {}, log.actor.role)}</p></> : (
+                      <span className="text-muted-foreground">{t(log.actor_redacted ? 's.actorHidden' : 'admin.system')}</span>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{log.entity_type} #{log.entity_id}</TableCell>
                   <TableCell className="max-w-64"><code className="block truncate text-[11px] text-muted-foreground" title={JSON.stringify(log.details)}>{log.details ? JSON.stringify(log.details) : '—'}</code></TableCell>

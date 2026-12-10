@@ -6,6 +6,7 @@ const { after, before, describe, test } = require('node:test');
 // role and ownership middleware, and the real route handlers.
 process.env.DATABASE_URL = 'postgres://test:test@127.0.0.1:9/probashi_test';
 process.env.JWT_SECRET = 'security-test-secret-that-is-long-enough-for-hs256-signing';
+process.env.DEMO_MODE = 'true';
 
 const jwt = require('jsonwebtoken');
 const { pool } = require('../db/pool');
@@ -14,7 +15,7 @@ const users = {
   rahim: { id: 1, email: 'rahim@demo.com', role: 'worker' },
   karim: { id: 2, email: 'karim@demo.com', role: 'worker' },
   fatema: { id: 3, email: 'fatema@demo.com', role: 'nominee' },
-  admin: { id: 4, email: 'admin@demo.com', role: 'admin' },
+  admin: { id: 4, email: 'admin@example.test', role: 'admin' },
   otherNominee: { id: 5, email: 'nominee2@demo.com', role: 'nominee' },
 };
 const journeys = [{ id: 1, worker_id: users.rahim.id, nominee_id: users.fatema.id }];
@@ -27,7 +28,11 @@ function fakeQuery(sql, params = []) {
   queries.push({ sql: text.replace(/\s+/g, ' ').trim(), params });
   const rows = (list) => Promise.resolve({ rows: list, rowCount: list.length });
 
-  if (/SELECT worker_id, nominee_id FROM probashi_shield\.journeys WHERE id = \$1/.test(text)) {
+  if (/SELECT 1 FROM probashi_shield\.users u WHERE u\.id = \$1 AND lower\(u\.email\) = \$2 AND u\.role = \$3/.test(text)) {
+    return rows(Object.values(users).filter(user => String(user.id) === String(params[0]) && user.email === params[1] && user.role === params[2]));
+  }
+
+  if (/SELECT worker_id FROM probashi_shield\.journeys WHERE id = \$1/.test(text)) {
     return rows(journeys.filter(j => String(j.id) === String(params[0])));
   }
   if (/SELECT worker_id FROM probashi_shield\.documents WHERE id = \$1/.test(text)) {
@@ -36,8 +41,7 @@ function fakeQuery(sql, params = []) {
   if (/FROM probashi_shield\.users u WHERE u\.id = \$1 AND u\.role = 'worker'/.test(text)) {
     const worker = Object.values(users).find(u => String(u.id) === String(params[0]) && u.role === 'worker');
     if (!worker) return rows([]);
-    const linked = journeys.some(j => j.worker_id === worker.id && String(j.nominee_id) === String(params[1]));
-    return rows([{ id: worker.id, nominee_linked: linked }]);
+    return rows([{ id: worker.id }]);
   }
   if (/INSERT INTO probashi_shield\.users/.test(text)) return rows([{ id: 99 }]);
   if (/json_agg/.test(text)) {
@@ -96,6 +100,18 @@ function assertDenied(result, actor, label) {
 }
 
 describe('authentication', () => {
+  test('legacy shared administrator credentials and stale staff claims never authorize staff access', async () => {
+    assert.equal((await call('GET', '/admin/overview', { token: tokenFor(users.admin, undefined, { email: 'admin@demo.com' }) })).status, 401);
+    assert.equal((await call('GET', '/admin/overview', { token: tokenFor(users.admin, undefined, { id: 100 }) })).status, 401);
+  });
+  test('worker and nominee tokens are revalidated: a changed role or a deleted account ends the session', async () => {
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim) })).status, 200, 'control: current claims');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { role: 'nominee' }) })).status, 401, 'stale role');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.fatema, undefined, { role: 'worker' }) })).status, 401, 'stale role');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor({ id: 77, email: 'gone@example.test', role: 'worker' }) })).status, 401, 'deleted account');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { jti: 'not-a-uuid' }) })).status, 401, 'malformed token id');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { sv: 'zero' }) })).status, 401, 'malformed session version');
+  });
   test('missing, forged, tampered and unknown-role tokens are rejected with 401', async () => {
     assert.equal((await call('GET', '/journeys/1')).status, 401, 'no token');
     assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.admin, 'wrong-secret') })).status, 401, 'wrong signing secret');
@@ -149,10 +165,9 @@ describe('cross-user ownership isolation (Karim vs Rahim)', () => {
 });
 
 describe('nominee read-only lock', () => {
-  test('the linked nominee can read the journey', async () => {
-    const result = await call('GET', '/journeys/1', { user: users.fatema });
-    assert.equal(result.status, 200);
-    assert.equal(result.dataWrites.length, 0);
+  test('a legacy link grants access to neither the full journey nor the document record', async () => {
+    assertDenied(await call('GET', '/journeys/1', { user: users.fatema }), users.fatema, 'legacy journey read');
+    assertDenied(await call('GET', '/documents/my?workerId=1', { user: users.fatema }), users.fatema, 'legacy document read');
   });
 
   const writes = [

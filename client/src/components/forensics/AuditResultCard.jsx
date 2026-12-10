@@ -15,6 +15,13 @@ const fallbackStyle = { icon: AlertTriangle, className: 'bg-muted text-foregroun
 
 function describeMismatch(mismatch, t) {
   const title = t(`mismatch.${mismatch.code}`, {}, mismatch.code);
+  if (mismatch.registryName) {
+    return [title, t('mismatch.agencyName', { document: mismatch.claims[0].value, license: mismatch.license, registry: mismatch.registryName })];
+  }
+  if (mismatch.range) {
+    return [title, t('mismatch.salaryRange', { offered: mismatch.claims.map(claim => claim.value).join(', '),
+      min: formatBdt(mismatch.range.min), max: formatBdt(mismatch.range.max) })];
+  }
   if (mismatch.claims) return [title, mismatch.claims.map(claim => claim.value).join(' vs ')];
   if (mismatch.documentIds) return [title, t('mismatch.document', { ids: mismatch.documentIds.join(', ') })];
   return [title, ''];
@@ -22,9 +29,9 @@ function describeMismatch(mismatch, t) {
 
 const bnDigits = value => String(value).replace(/\d/g, digit => '০১২৩৪৫৬৭৮৯'[digit]);
 const bnVerdict = {
-  Red: 'এটি আইনি সীমার স্পষ্ট লঙ্ঘন (লাল)।',
+  Red: 'ফি নথিভুক্ত সীমার অনেক বেশি (লাল)।',
   Amber: 'ফি সীমার বেশি; টাকা দেওয়ার আগে যাচাই করুন (হলুদ)।',
-  Green: 'ফি আইনি সীমার মধ্যে আছে (সবুজ)।',
+  Green: 'ফি নথিভুক্ত সীমার মধ্যে আছে (সবুজ)।',
 };
 
 // Builds the Bangla explanation from the structured audit fields, since the server text is English-only.
@@ -36,7 +43,7 @@ function banglaExplanation(report, t) {
   const where = corridor?.country ?? report.destinationCountry;
   if (charged && cap) {
     const multiple = report.overchargeMultiple != null ? bnDigits(formatNumber(report.overchargeMultiple)) : null;
-    parts.push(`${where ? `${where} রুটে ` : ''}আপনার কাছ থেকে ${charged} নেওয়া হয়েছে, যেখানে আইনি সর্বোচ্চ ফি ${cap}${multiple ? ` — অর্থাৎ সীমার ${multiple} গুণ` : ''}।`);
+    parts.push(`${where ? `${where} রুটে ` : ''}নথিতে ফি ${charged} এবং নথিভুক্ত সীমা ${cap}${multiple ? ` — অর্থাৎ সীমার ${multiple} গুণ` : ''}।`);
   } else if (charged) {
     parts.push(`নেওয়া ফি ${charged}, কিন্তু ${where ? `${where} রুটের ` : 'এই রুটের '}আইনি সীমা পাওয়া যায়নি।`);
   } else {
@@ -55,7 +62,7 @@ function banglaExplanation(report, t) {
   }
   if (fraudRisk?.fraudProbability != null) {
     const tier = fraudRisk.riskTier ? ` (${t(`tier.${fraudRisk.riskTier}`, {}, fraudRisk.riskTier)})` : '';
-    parts.push(`মেশিন লার্নিং মডেল অনুযায়ী প্রতারণার সম্ভাবনা ${bnDigits(formatNumber(fraudRisk.fraudProbability, 1))}%${tier}।`);
+    parts.push(`কৃত্রিম উদাহরণে প্রশিক্ষিত মডেলের দৃষ্টান্তমূলক ঝুঁকি স্কোর ১০০-এর মধ্যে ${bnDigits(formatNumber(fraudRisk.fraudProbability, 1))}${tier}। এটি সম্ভাবনা নয়।`);
   }
   if (report.feeVerdict === 'Red' || report.feeVerdict === 'Amber') {
     parts.push('টাকা দেওয়ার আগে প্রবাসী কল্যাণ হেল্পলাইন ১৬১৩৫-এ যোগাযোগ করুন।');
@@ -87,7 +94,7 @@ export default function AuditResultCard({ report }) {
         <div className="flex items-center gap-3">
           <Icon className="size-6 shrink-0" aria-hidden="true" />
           <div>
-            <p className="text-xs opacity-80">{t('audit.label')} {report.auditId ? `#${report.auditId}` : ''}</p>
+            <p className="text-xs opacity-90">{t('audit.label')} {report.auditId ? `#${report.auditId}` : ''}</p>
             <h3 className="font-semibold">{t(`audit.${report.feeVerdict ?? 'unknown'}`, {}, t('audit.unknown'))}</h3>
           </div>
         </div>
@@ -95,7 +102,7 @@ export default function AuditResultCard({ report }) {
           <p className="text-3xl font-bold tabular-nums leading-none">
             {report.overchargeMultiple != null ? `${formatNumber(report.overchargeMultiple)}×` : '—'}
           </p>
-          <p className="text-xs opacity-80">{t('audit.ofCap')}</p>
+          <p className="text-xs opacity-90">{t('audit.ofCap')}</p>
         </div>
       </div>
 
@@ -132,12 +139,14 @@ export default function AuditResultCard({ report }) {
               <h4 className="mb-2 text-sm font-semibold">{t('audit.discrepancies', { count: mismatches.length })}</h4>
               {mismatches.length ? (
                 <ul className="space-y-2">
-                  {mismatches.map(mismatch => {
+                  {mismatches.map((mismatch, index) => {
                     const [title, detail] = describeMismatch(mismatch, t);
+                    const review = mismatch.severity === 'review';
                     return (
-                      <li key={mismatch.code} className="rounded-md border-l-2 border-brick bg-brick/6 px-3 py-1.5 text-sm">
+                      <li key={`${mismatch.code}-${index}`} className={cn('rounded-md border-l-2 px-3 py-1.5 text-sm', review ? 'border-gold bg-gold/8' : 'border-brick bg-brick/6')}>
                         <p className="font-medium">{title}</p>
                         {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+                        {review && <p className="text-xs text-amber-fg">{t('mismatch.review')}</p>}
                       </li>
                     );
                   })}

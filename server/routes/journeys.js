@@ -3,20 +3,23 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, verifyResourceAccess, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
-const { STAGES, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
+const { STAGES, validityDays, openStatuses, registryStage, evaluateJourneyState, applyStepPatch } = require('../services/journeyEngine');
+const { addMilestone, approveMilestone, paymentHistory, reconcileMilestones } = require('../services/paymentMilestones');
+const { requestError: safetyError } = require('../services/safetyRecords');
+const { checkAgency } = require('../services/agencyRegistry');
 
 const router = express.Router();
 router.use(authenticate);
 
-const defaultNomineeEmail = 'fatema@demo.com';
 const dayMs = 24 * 60 * 60 * 1000;
 const simulatableSteps = new Set([2, 3]);
 const listLimit = 200;
 const alertActions = [
   'JOURNEY_CREATED', 'STEP_EXPIRED_ROLLBACK', 'STEP_FAILED_ROLLBACK', 'PAYMENT_FROZEN', 'PAYMENT_UNFROZEN',
-  'FLIGHT_READINESS_REVOKED', 'FLIGHT_READY', 'NOMINEE_ALERT_DISPATCHED',
+  'FLIGHT_READINESS_REVOKED', 'FLIGHT_READY', 'NOMINEE_ALERT_DISPATCHED', 'STEP_OVERDUE', 'CLEARANCE_VALIDITY_OVERRIDDEN',
 ];
-const stepKeys = ['status', 'completed_at', 'expires_at', 'retry_count', 'notes'];
+const stepKeys = ['status', 'completed_at', 'expires_at', 'retry_count', 'notes', 'due_at', 'overdue_alerted_for',
+  'validity_override_reason'];
 
 function toIso(value) {
   return value == null ? null : new Date(value).toISOString();
@@ -27,18 +30,22 @@ function normalizeStep(step) {
     ...step,
     completed_at: toIso(step.completed_at),
     expires_at: toIso(step.expires_at),
+    due_at: toIso(step.due_at),
+    overdue_alerted_for: toIso(step.overdue_alerted_for),
+    validity_override_reason: step.validity_override_reason ?? null,
     retry_count: step.retry_count ?? 0,
     notes: step.notes ?? null,
   };
 }
 
-const journeyColumns = `j.id, j.worker_id, j.corridor_id, j.agency_id, j.nominee_id, j.overall_status, j.flight_ready,
+const journeyColumns = `j.id, j.worker_id, j.corridor_id, j.agency_id, j.overall_status, j.flight_ready,
             j.payment_frozen, j.created_at, j.updated_at,
             c.country, c.job_category, a.name AS agency_name, a.license_no AS agency_license, a.status AS agency_status`;
 const journeyFrom = `FROM probashi_shield.journeys j
      JOIN probashi_shield.corridors c ON c.id = j.corridor_id
      LEFT JOIN probashi_shield.agencies a ON a.id = j.agency_id`;
-const stepColumns = 'id, journey_id, step_order, step_name, status, completed_at, expires_at, retry_count, notes, updated_at';
+const stepColumns = `id, journey_id, step_order, step_name, status, completed_at, expires_at, due_at, overdue_alerted_for,
+  validity_override_reason, retry_count, notes, updated_at`;
 
 async function loadJourney(db, journeyId, lock = false) {
   const { rows } = await db.query(
@@ -65,21 +72,55 @@ async function loadJourneys(where, params) {
   return rows.map(({ steps, ...journey }) => ({ journey, steps: (steps ?? []).map(normalizeStep) }));
 }
 
+// A step past its target date that has not been reminded about for that date.
+function needsOverdueAlert(step) {
+  return step.overdue && step.overdue_alerted_for !== step.due_at;
+}
+
 function stateChanged(before, after) {
   const previous = new Map(before.steps.map(step => [step.step_order, step]));
-  return after.steps.some(step => stepKeys.some(key => normalizeStep(step)[key] !== previous.get(step.step_order)?.[key]))
+  return after.steps.some(step => needsOverdueAlert(normalizeStep(step)))
+    || after.steps.some(step => stepKeys.some(key => normalizeStep(step)[key] !== previous.get(step.step_order)?.[key]))
     || ['overall_status', 'flight_ready', 'payment_frozen'].some(key => before.journey[key] !== after.journey[key]);
 }
 
 // Reads are lock-free; only a journey whose evaluation changes (expiry, rollback) takes the locked write path.
-async function currentState(before, actorId, now = new Date()) {
+// That write is the system's, like the scheduled sweep's (actor null): whoever happened to open the journey,
+// a nominee or an administrator, did not cause the lapse and is not recorded as its actor.
+async function currentState(before, now = new Date()) {
   const after = evaluateJourneyState(before.journey, before.steps, now);
   if (!stateChanged(before, after)) return { state: view(after), changed: false };
-  return { state: await syncJourney(before.journey.id, actorId, 'auto_evaluation', now), changed: true };
+  return { state: await syncJourney(before.journey.id, null, 'auto_evaluation', now), changed: true };
 }
 
 function view({ journey, steps, recoveryPlan }) {
   return { journey, steps: steps.map(normalizeStep), recoveryPlan };
+}
+
+// Tells the caseworker assigned to each of the worker's open complaints that the worker's journey rolled back or
+// recovered. Closed (resolved or rejected) cases and unassigned cases are skipped. The unique key on
+// (caseworker, complaint, journey event) makes a second delivery of the same transition a no-op. The details
+// name only stages and statuses; the caseworker still cannot open the journey itself.
+async function notifyCaseworkers(client, { workerId, actorId, eventId, kind, details }) {
+  const { rows: cases } = await client.query(
+    `SELECT c.id, c.assigned_to FROM probashi_shield.complaints c
+     JOIN probashi_shield.users u ON u.id = c.assigned_to AND u.role = 'caseworker'
+     WHERE c.worker_id = $1 AND c.status NOT IN ('resolved', 'rejected')`,
+    [workerId],
+  );
+  for (const complaint of cases) {
+    const { rowCount } = await client.query(
+      `INSERT INTO probashi_shield.caseworker_notifications (caseworker_id, complaint_id, journey_event_id, kind, details)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+      [complaint.assigned_to, complaint.id, eventId, kind, JSON.stringify(details)],
+    );
+    if (rowCount) {
+      await logAudit({
+        actorId, targetUserId: workerId, action: 'CASE_JOURNEY_ROLLBACK_ALERT', entityType: 'complaint',
+        entityId: complaint.id, details: { kind, ...details },
+      }, client);
+    }
+  }
 }
 
 // Writes the evaluated state and logs each self-healing transition it caused.
@@ -88,15 +129,20 @@ async function persistState(client, before, after, actorId, trigger) {
   const workerId = before.journey.worker_id;
   const previous = new Map(before.steps.map(step => [step.step_order, step]));
   const steps = after.steps.map(normalizeStep);
+  // Remember which target date each reminder was for, so the same missed date never alerts twice.
+  const overdue = steps.filter(needsOverdueAlert);
+  for (const step of overdue) step.overdue_alerted_for = step.due_at;
 
   for (const step of steps) {
     const prior = previous.get(step.step_order);
     if (stepKeys.some(key => step[key] !== prior[key])) {
       await client.query(
         `UPDATE probashi_shield.journey_steps
-         SET status = $2, completed_at = $3, expires_at = $4, retry_count = $5, notes = $6
+         SET status = $2, completed_at = $3, expires_at = $4, retry_count = $5, notes = $6,
+             due_at = $7, overdue_alerted_for = $8, validity_override_reason = $9
          WHERE id = $1`,
-        [prior.id, step.status, step.completed_at, step.expires_at, step.retry_count, step.notes],
+        [prior.id, step.status, step.completed_at, step.expires_at, step.retry_count, step.notes,
+          step.due_at, step.overdue_alerted_for, step.validity_override_reason],
       );
     }
   }
@@ -117,34 +163,60 @@ async function persistState(client, before, after, actorId, trigger) {
   const reopened = steps.filter(step => step.status === 'reopened' && previous.get(step.step_order).status !== 'reopened')
     .map(({ step_order: stepOrder, step_name: stepName }) => ({ stepOrder, stepName }));
   const expired = steps.filter(step => step.status === 'expired' && previous.get(step.step_order).status === 'passed');
+  const rollbackEvents = [];
   for (const step of expired) {
-    await log('STEP_EXPIRED_ROLLBACK', {
+    rollbackEvents.push(await log('STEP_EXPIRED_ROLLBACK', {
       stepOrder: step.step_order,
       stepName: step.step_name,
       expiredAt: previous.get(step.step_order).expires_at,
       reopenedSteps: reopened,
-    });
+    }));
   }
   if (!expired.length && reopened.length) {
     const failed = steps.filter(step => step.status === 'failed').map(step => step.step_order);
-    await log('STEP_FAILED_ROLLBACK', { failedSteps: failed, reopenedSteps: reopened });
+    rollbackEvents.push(await log('STEP_FAILED_ROLLBACK', { failedSteps: failed, reopenedSteps: reopened }));
   }
   if (old.flight_ready && !next.flight_ready) await log('FLIGHT_READINESS_REVOKED', {});
   if (!old.flight_ready && next.flight_ready) await log('FLIGHT_READY', {});
 
   const frozenChanged = old.payment_frozen !== next.payment_frozen;
+  let recoveryEvent = null;
   if (frozenChanged) {
-    await log(next.payment_frozen ? 'PAYMENT_FROZEN' : 'PAYMENT_UNFROZEN', {
+    const event = await log(next.payment_frozen ? 'PAYMENT_FROZEN' : 'PAYMENT_UNFROZEN', {
       reason: after.recoveryPlan.paymentFrozenReason,
     });
+    if (!next.payment_frozen) recoveryEvent = event;
   }
-  if (old.nominee_id && (frozenChanged || expired.length)) {
-    const message = next.payment_frozen
-      ? `Journey ${journeyId} is blocked. ${after.recoveryPlan.paymentFrozenReason}`
-      : `Journey ${journeyId} recovered and payments are no longer frozen.`;
-    await log('NOMINEE_ALERT_DISPATCHED', { workerId, message }, old.nominee_id);
+  if (rollbackEvents[0] || recoveryEvent) {
+    await notifyCaseworkers(client, {
+      workerId, actorId,
+      eventId: rollbackEvents[0] ?? recoveryEvent,
+      kind: rollbackEvents[0] ? 'journey_rollback' : 'journey_recovered',
+      details: {
+        overallStatus: next.overall_status,
+        paymentFrozen: next.payment_frozen,
+        expiredSteps: expired.map(step => step.step_name),
+        reopenedCount: reopened.length,
+      },
+    });
   }
-  return { ...after, steps };
+  for (const step of overdue) {
+    await log('STEP_OVERDUE', { stepOrder: step.step_order, stepName: step.step_name, dueAt: step.due_at });
+  }
+  if (frozenChanged || expired.length || overdue.length) {
+    const { rows: [consent] } = await client.query(
+      `SELECT nominee_id FROM probashi_shield.journey_consents
+       WHERE journey_id = $1 AND nominee_id IS NOT NULL AND revoked_at IS NULL`, [journeyId],
+    );
+    const reason = frozenChanged || expired.length ? (next.payment_frozen ? 'blocked' : 'recovered') : 'overdue';
+    if (consent) {
+      await log('NOMINEE_ALERT_DISPATCHED', {
+        status: next.overall_status, reason, overdueSteps: overdue.map(step => step.step_order),
+      }, consent.nominee_id);
+    }
+  }
+  const milestones = await reconcileMilestones(client, next, steps, actorId, trigger);
+  return { ...after, steps, milestones };
 }
 
 // Loads, re-evaluates expiry, and persists any rollback in one locked transaction.
@@ -157,17 +229,22 @@ function syncJourney(journeyId, actorId, trigger = 'auto_evaluation', now = new 
   });
 }
 
-// Scheduled sweep (A07 event source): finds journeys where a passed clearance has lapsed and runs the same locked
-// rollback a read would, so the payment freeze and the nominee alert happen even if nobody opens the app.
+// Scheduled sweep (A07 event source): finds journeys where a passed clearance has lapsed (by its recorded date or,
+// without an administrator override, by its validity rule) or an open stage has passed its target date without a
+// reminder, and runs the same locked evaluation a read would, so the payment freeze, the overdue reminder and
+// the nominee alert happen even if nobody opens the app.
 // The actor is null (system). syncJourney re-evaluates under a row lock, so racing a request or another
 // server instance is safe and a journey is never rolled back twice.
 async function sweepExpiredJourneys({ now = new Date(), db = pool, sync = syncJourney, limit = listLimit } = {}) {
   const { rows } = await db.query(
     `SELECT DISTINCT s.journey_id FROM probashi_shield.journey_steps s
      JOIN probashi_shield.journeys j ON j.id = s.journey_id
-     WHERE s.status = 'passed' AND s.expires_at < $1 AND j.overall_status <> 'completed'
+     WHERE j.overall_status <> 'completed' AND (
+       (s.status = 'passed' AND (s.expires_at < $1 OR (s.validity_override_reason IS NULL
+         AND s.completed_at + make_interval(days => ($3::jsonb ->> s.step_name)::int) < $1)))
+       OR (s.status = ANY($4::text[]) AND s.due_at < $1 AND s.overdue_alerted_for IS DISTINCT FROM s.due_at))
      ORDER BY s.journey_id LIMIT $2`,
-    [now, limit],
+    [now, limit, JSON.stringify(validityDays), [...openStatuses]],
   );
   const swept = [];
   const failed = [];
@@ -191,16 +268,24 @@ function validateJourneyId(req, res, next) {
 
 async function getJourneyOwner(req) {
   const { rows } = await pool.query(
-    'SELECT worker_id, nominee_id FROM probashi_shield.journeys WHERE id = $1',
+    'SELECT worker_id FROM probashi_shield.journeys WHERE id = $1',
     [req.params.id],
   );
   const [journey] = rows;
   return journey ? {
-    workerId: journey.worker_id, nomineeId: journey.nominee_id, entityType: 'journey', entityId: req.params.id,
+    workerId: journey.worker_id, entityType: 'journey', entityId: req.params.id,
   } : null;
 }
 
 const journeyAccess = [validateJourneyId, verifyResourceAccess(getJourneyOwner)];
+
+function logRegistryCheck(client, actorId, workerId, journeyId, registry) {
+  const { status, source, official, licenseNo, checkedAt } = registry;
+  return logAudit({
+    actorId, targetUserId: workerId, action: 'AGENCY_REGISTRY_CHECKED', entityType: 'journey', entityId: journeyId,
+    details: { agencyStatus: status, licenseNo, source, official, checkedAt, passed: registry.verified },
+  }, client);
+}
 
 function requestError(status, message) {
   return Object.assign(new Error(message), { status, expose: true });
@@ -208,7 +293,7 @@ function requestError(status, message) {
 
 function sendError(res, error) {
   if (error.expose || (error.status >= 400 && error.status < 500 && error.message)) {
-    return res.status(error.status).json({ error: error.message });
+    return res.status(error.status).json({ error: error.message, ...(error.publicCode ? { code: error.publicCode } : {}) });
   }
   throw error;
 }
@@ -218,13 +303,9 @@ function bodyOf(req) {
 }
 
 router.post('/', requireRole('worker', 'admin'), async (req, res) => {
-  const { agencyId, corridorId, nomineeEmail, workerId: requestedWorker } = bodyOf(req);
+  const { agencyId, corridorId, workerId: requestedWorker } = bodyOf(req);
   if (!isRecordId(agencyId) || !isRecordId(corridorId)) {
     return res.status(400).json({ error: 'agencyId and corridorId must be valid record IDs.' });
-  }
-  if (nomineeEmail !== undefined && nomineeEmail !== null
-      && (typeof nomineeEmail !== 'string' || !nomineeEmail.trim() || nomineeEmail.length > 254)) {
-    return res.status(400).json({ error: 'nomineeEmail must be an email address or null.' });
   }
 
   let workerId = req.user.id;
@@ -245,31 +326,21 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
 
   try {
     const journeyId = await inTransaction(async (client) => {
-      const [{ rows: workers }, { rows: agencies }, { rows: corridors }] = await Promise.all([
-        client.query("SELECT id FROM probashi_shield.users WHERE id = $1 AND role = 'worker'", [workerId]),
-        client.query('SELECT id, status FROM probashi_shield.agencies WHERE id = $1', [agencyId]),
-        client.query('SELECT id FROM probashi_shield.corridors WHERE id = $1', [corridorId]),
-      ]);
+      const { rows: workers } = await client.query("SELECT id FROM probashi_shield.users WHERE id = $1 AND role = 'worker'", [workerId]);
+      const registry = await checkAgency(client, agencyId);
+      const { rows: corridors } = await client.query('SELECT id FROM probashi_shield.corridors WHERE id = $1', [corridorId]);
       if (!workers[0]) throw requestError(422, 'The journey owner must be an existing worker account.');
-      if (!agencies[0]) throw requestError(422, 'The agency does not exist in the registry.');
-      if (agencies[0].status === 'revoked') throw requestError(422, 'The agency licence is revoked. Choose a verified agency.');
+      if (!registry) throw requestError(422, 'The agency does not exist in the registry.');
       if (!corridors[0]) throw requestError(422, 'The corridor does not exist.');
-
-      let nomineeId = null;
-      if (nomineeEmail !== null) {
-        const email = (nomineeEmail ?? defaultNomineeEmail).trim().toLowerCase();
-        const { rows } = await client.query(
-          "SELECT id FROM probashi_shield.users WHERE lower(email) = $1 AND role = 'nominee'",
-          [email],
-        );
-        if (!rows[0] && nomineeEmail !== undefined) throw requestError(422, 'No nominee account uses that email.');
-        nomineeId = rows[0]?.id ?? null;
+      if (!registry.verified) {
+        throw Object.assign(requestError(422,
+          `The agency is "${registry.status}" in the directory. Only a verified agency can start a journey.`), { publicCode: 'agencyNotVerified' });
       }
 
       const { rows } = await client.query(
-        `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id, nominee_id)
-         VALUES ($1, $2, $3, $4) RETURNING id`,
-        [workerId, corridorId, agencyId, nomineeId],
+        `INSERT INTO probashi_shield.journeys (worker_id, corridor_id, agency_id)
+         VALUES ($1, $2, $3) RETURNING id`,
+        [workerId, corridorId, agencyId],
       );
       const id = rows[0].id;
       await client.query(
@@ -283,8 +354,14 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
         action: 'JOURNEY_CREATED',
         entityType: 'journey',
         entityId: id,
-        details: { agencyId, corridorId, nomineeId, agencyStatus: agencies[0].status },
+        details: { agencyId, corridorId, agencyStatus: registry.status },
       }, client);
+      // Stage 1 is the registry check itself: it passes here, from the lookup above, not from a worker's click.
+      await client.query(
+        `UPDATE probashi_shield.journey_steps SET status = 'passed', completed_at = now()
+         WHERE journey_id = $1 AND step_order = $2`, [id, registryStage],
+      );
+      await logRegistryCheck(client, req.user.id, workerId, id, registry);
       return id;
     });
     return res.status(201).json(await syncJourney(journeyId, req.user.id, 'created'));
@@ -293,15 +370,14 @@ router.post('/', requireRole('worker', 'admin'), async (req, res) => {
   }
 });
 
-router.get('/', async (req, res) => {
+router.get('/', requireRole('worker', 'admin'), async (req, res) => {
   const scope = {
     worker: ['WHERE j.worker_id = $1', [req.user.id]],
-    nominee: ['WHERE j.nominee_id = $1', [req.user.id]],
     admin: ['', []],
   }[req.user.role];
   const journeys = [];
   for (const before of await loadJourneys(...scope)) {
-    const { state } = await currentState(before, req.user.id);
+    const { state } = await currentState(before);
     if (state) journeys.push(state);
   }
   return res.json({ journeys });
@@ -323,10 +399,54 @@ router.get('/:id', ...journeyAccess, async (req, res) => {
     loadAlerts(req.params.id),
   ]);
   if (!before) return res.status(404).json({ error: 'Not Found' });
-  const { state, changed } = await currentState(before, req.user.id);
+  const { state, changed } = await currentState(before);
   if (!state) return res.status(404).json({ error: 'Not Found' });
   const alerts = changed ? await loadAlerts(req.params.id) : earlyAlerts;
   return res.json({ ...state, alerts });
+});
+
+function withPaymentState(req, action) {
+  return inTransaction(async client => {
+    const before = await loadJourney(client, req.params.id, true);
+    if (!before) throw safetyError(404, 'Journey unavailable.', 'recordUnavailable');
+    const evaluated = evaluateJourneyState(before.journey, before.steps);
+    const state = await persistState(client, before, evaluated, req.user.id, 'milestone_check');
+    return action(client, state);
+  });
+}
+
+router.get('/:id/payments', ...journeyAccess, async (req, res) => {
+  const result = await withPaymentState(req, async (client, state) => ({
+    milestones: state.milestones, history: await paymentHistory(client, state.journey.id),
+  }));
+  return res.json(result);
+});
+
+router.post('/:id/payments', ...journeyAccess, requireRole('worker'), async (req, res) => {
+  const { stepOrder, amountBdt } = bodyOf(req);
+  if (!Number.isInteger(stepOrder) || stepOrder < 1 || stepOrder > STAGES.length
+      || (typeof amountBdt !== 'string' && typeof amountBdt !== 'number')
+      || !/^\d{1,10}(?:\.\d{1,2})?$/.test(String(amountBdt)) || Number(amountBdt) <= 0) {
+    throw safetyError(400, 'Choose a stage and a positive amount with at most two decimal places.', 'paymentInput');
+  }
+  const milestone = await withPaymentState(req, (client, state) => (
+    addMilestone(client, state.journey, state.steps, req.user.id, stepOrder, amountBdt)
+  ));
+  if (!milestone) throw safetyError(409, 'A payment milestone already exists for this stage.', 'paymentDuplicate');
+  return res.status(201).json({ milestone });
+});
+
+router.post('/:id/payments/:milestoneId/approve', ...journeyAccess, requireRole('worker'), async (req, res) => {
+  if (!isRecordId(req.params.milestoneId)) throw safetyError(400, 'Invalid milestone ID.', 'paymentInput');
+  const milestone = await withPaymentState(req, (client, state) => {
+    const record = state.milestones.find(row => String(row.id) === req.params.milestoneId);
+    return ['eligible', 'approved'].includes(record?.status)
+      ? approveMilestone(client, state.journey, record, req.user.id) : record;
+  });
+  // Return an error after the transaction commits so a newly detected expiry is still recorded.
+  if (!milestone) throw safetyError(404, 'Milestone unavailable.', 'recordUnavailable');
+  if (milestone.status !== 'approved') throw safetyError(409, 'The required stages have not been passed.', 'paymentUnavailable');
+  return res.json({ milestone });
 });
 
 router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
@@ -338,7 +458,7 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
     const state = await inTransaction(async (client) => {
       const before = await loadJourney(client, req.params.id, true);
       if (!before) throw requestError(404, 'Not Found');
-      const after = applyStepPatch(before.journey, before.steps, stepOrder, req.body);
+      const after = applyStepPatch(before.journey, before.steps, stepOrder, req.body, new Date(), { role: req.user.role });
       const prior = before.steps.find(step => step.step_order === stepOrder);
       const updated = after.steps.find(step => step.step_order === stepOrder);
       await logAudit({
@@ -352,6 +472,19 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
           retryCount: updated.retry_count, fields: Object.keys(bodyOf(req)),
         },
       }, client);
+      if (updated.validity_override_reason && updated.validity_override_reason !== prior.validity_override_reason) {
+        await logAudit({
+          actorId: req.user.id,
+          targetUserId: before.journey.worker_id,
+          action: 'CLEARANCE_VALIDITY_OVERRIDDEN',
+          entityType: 'journey',
+          entityId: before.journey.id,
+          details: {
+            stepOrder, stepName: updated.step_name, ruleDays: validityDays[updated.step_name],
+            from: prior.expires_at, to: updated.expires_at, reason: updated.validity_override_reason,
+          },
+        }, client);
+      }
       return view(await persistState(client, before, after, req.user.id, 'step_update'));
     });
     return res.json(state);
@@ -360,7 +493,32 @@ router.patch('/:id/steps/:stepOrder', ...journeyAccess, async (req, res) => {
   }
 });
 
+// Re-runs the registry check for stage 1, for example after the worker recorded it as failed. It passes only if the
+// agency is currently verified in the directory; otherwise the stage stays as it is and the result is recorded.
+router.post('/:id/agency-check', ...journeyAccess, async (req, res) => {
+  const result = await inTransaction(async (client) => {
+    const before = await loadJourney(client, req.params.id, true);
+    if (!before) throw requestError(404, 'Not Found');
+    const registry = before.journey.agency_id ? await checkAgency(client, before.journey.agency_id) : null;
+    const current = evaluateJourneyState(before.journey, before.steps);
+    const stage = current.steps.find(step => step.step_order === registryStage);
+    if (!registry) throw requestError(422, 'This journey has no agency from the registry.');
+    await logRegistryCheck(client, req.user.id, before.journey.worker_id, before.journey.id, registry);
+    if (!registry.verified || stage.status === 'passed') {
+      return { state: view(await persistState(client, before, current, req.user.id, 'registry_check')), registry };
+    }
+    const after = applyStepPatch(before.journey, before.steps, registryStage, { status: 'passed' }, new Date(), { role: 'registry' });
+    return { state: view(await persistState(client, before, after, req.user.id, 'registry_check')), registry };
+  });
+  const { verified, status, source, official, checkedAt } = result.registry;
+  return res.status(verified ? 200 : 409).json({
+    ...result.state, registry: { verified, status, source, official, checkedAt },
+    ...(verified ? {} : { error: `The agency is "${status}" in the directory, so agency verification cannot pass.` }),
+  });
+});
+
 router.post('/:id/simulate-expiry', ...journeyAccess, async (req, res) => {
+  if (process.env.DEMO_MODE !== 'true') return res.status(404).json({ error: 'Not Found' });
   const { stepOrder: rawOrder = 2 } = bodyOf(req);
   const stepOrder = Number(rawOrder);
   if (!(typeof rawOrder === 'number' || (typeof rawOrder === 'string' && /^\d$/.test(rawOrder)))

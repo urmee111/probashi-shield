@@ -1,11 +1,12 @@
 const express = require('express');
 const { pool } = require('../db/pool');
 const { authenticate } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 const { answer, languages } = require('../services/ragAssistant');
 
 const router = express.Router();
 
-router.post('/chat', authenticate, async (req, res) => {
+router.post('/chat', authenticate, rateLimit({ limit: 60, windowMs: 60_000, key: req => req.user.id }), async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   const { message, language = 'auto' } = body;
   const text = typeof message === 'string' ? message.trim() : '';
@@ -23,7 +24,8 @@ router.post('/chat', authenticate, async (req, res) => {
     console.error('Assistant failed', error.code || error.name);
     return res.json({
       reply: 'The assistant could not load its data right now. For help or to report fraud, call the expatriate helpline 16135.',
-      citations: [{ type: 'static', id: 'helpline', label: 'Expatriate helpline 16135', source: 'Government expatriate welfare helpline' }],
+      citations: [{ type: 'static', id: 'helpline', label: 'Expatriate helpline 16135', source: 'Government expatriate welfare helpline',
+        url: 'https://probashi.gov.bd/pages/static-pages/694032d735ce18e1c056340d' }],
       mode: 'deterministic_rag',
       retrievedCount: 0,
       degraded: true,

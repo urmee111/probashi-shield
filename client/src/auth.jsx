@@ -4,6 +4,11 @@ import api, { DEMO_PASSWORD, TOKEN_KEY, USER_KEY, clearLegacySession, clearSessi
 
 const AuthContext = createContext(null);
 
+function revokeToken() {
+  const token = readToken();
+  if (token) api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+}
+
 function storedUser() {
   clearLegacySession();
   try {
@@ -14,7 +19,7 @@ function storedUser() {
 }
 
 export function homeFor(role) {
-  return { nominee: '/journey', admin: '/admin' }[role] ?? '/forensics';
+  return { nominee: '/sharing', admin: '/admin', caseworker: '/complaints', agency: '/risk' }[role] ?? '/forensics';
 }
 
 export function AuthProvider({ children }) {
@@ -23,16 +28,23 @@ export function AuthProvider({ children }) {
   const navigate = useNavigate();
 
   // Clears every trace of the session and resets the URL, so the next sign-in never inherits this page.
-  const logout = useCallback(() => {
+  const endSession = useCallback(() => {
     clearSession();
     setUser(null);
     navigate('/', { replace: true });
   }, [navigate]);
 
+  // Signing out also revokes the token on the server. The token is passed explicitly because the session is
+  // cleared straight away; a failed request still signs out locally.
+  const logout = useCallback(() => {
+    revokeToken();
+    endSession();
+  }, [endSession]);
+
   useEffect(() => {
-    window.addEventListener('ps:session-expired', logout);
-    return () => window.removeEventListener('ps:session-expired', logout);
-  }, [logout]);
+    window.addEventListener('ps:session-expired', endSession);
+    return () => window.removeEventListener('ps:session-expired', endSession);
+  }, [endSession]);
 
   // Revalidate a stored session once on load.
   useEffect(() => {
@@ -64,6 +76,7 @@ export function AuthProvider({ children }) {
   const switchTo = useCallback(async (email) => {
     setSwitching(email);
     try {
+      revokeToken();
       return await login(email, DEMO_PASSWORD);
     } finally {
       setSwitching(null);

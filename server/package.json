@@ -4,11 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
     "db:init": "node db/initDb.js",
     "db:migrate:mysql": "node db/migrateMysql.js",
     "dev": "nodemon index.js",
     "seed:users": "node db/seedUsers.js",
     "demo:reset": "node db/resetDemo.js",
+    "sweep": "node db/sweep.js",
     "test": "node --test"
   },
   "keywords": [],

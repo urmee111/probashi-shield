@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BellRing, Check, Languages, UserRound, UsersRound } from 'lucide-react';
-import api, { apiError } from '@/api';
 import { useAuth } from '@/auth';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
 import { useI18n } from '@/i18n';
 import { initials } from '@/components/AppNavbar';
-import { ErrorAlert, Field, PageHeader, RoleBadge, Spinner, SwitchRow, Tone } from '@/components/shared';
-import { Button } from '@/components/ui/button';
+import { RepresentationRequest } from '@/components/AgencyRepresentation';
+import { Field, PageHeader, RoleBadge, SwitchRow } from '@/components/shared';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
@@ -15,9 +16,9 @@ import { Input } from '@/components/ui/input';
 const PREFS_KEY = 'ps_profile_prefs';
 const DEFAULT_PREFS = { inApp: true, paymentFreeze: true, nomineeCopy: true, sms: false, contactName: '', contactPhone: '' };
 
-function loadPrefs() {
+function loadPrefs(storageKey) {
   try {
-    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(storageKey) ?? '{}') };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -35,27 +36,20 @@ function SectionTitle({ icon: Icon, children }) {
 export default function ProfilePage() {
   const { t, lang, setLang } = useI18n();
   const { user } = useAuth();
-  const [prefs, setPrefs] = useState(loadPrefs);
-  const [journeys, setJourneys] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    api.get('/journeys')
-      .then(({ data }) => setJourneys(data.journeys))
-      .catch(failure => { setError(apiError(failure)); setJourneys([]); });
-  }, []);
+  const storageKey = `${PREFS_KEY}:${user.id}`;
+  const [prefs, setPrefs] = useState(() => loadPrefs(storageKey));
 
   function update(key, value) {
     setPrefs(current => {
       const next = { ...current, [key]: value };
-      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
       return next;
     });
   }
 
   function saveContact(event) {
     event.preventDefault();
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    localStorage.setItem(storageKey, JSON.stringify(prefs));
     notify({ variant: 'success', title: t('profile.saved') });
   }
 
@@ -67,7 +61,6 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader title={t('profile.title')} description={t('profile.description')} />
-      <ErrorAlert error={error} />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>
@@ -126,18 +119,7 @@ export default function ProfilePage() {
             <CardDescription>{t('profile.nomineeHint')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {journeys === null && <Spinner />}
-            {journeys?.length === 0 && <p className="text-sm text-muted-foreground">{t('profile.noJourneys')}</p>}
-            {journeys?.length > 0 && (
-              <ul className="divide-y divide-foreground/8 rounded-xl border border-foreground/10">
-                {journeys.map(({ journey }) => (
-                  <li key={journey.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <span className="font-semibold">#{journey.id} · {journey.country}</span>
-                    <Tone tone={journey.nominee_id ? 'green' : 'muted'}>{journey.nominee_id ? t('profile.nomineeLinked') : t('profile.nomineeMissing')}</Tone>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {['worker', 'nominee'].includes(user.role) && <Link className={buttonVariants({ variant: 'outline' })} to="/sharing">{t('s.sharing')}</Link>}
             <form className="grid gap-3 sm:grid-cols-2" onSubmit={saveContact}>
               <Field id="contact-name" label={t('profile.contactName')}>
                 <Input id="contact-name" autoComplete="off" maxLength={80} value={prefs.contactName} onChange={event => setPrefs(current => ({ ...current, contactName: event.target.value }))} />
@@ -151,6 +133,8 @@ export default function ProfilePage() {
             </form>
           </CardContent>
         </Card>
+
+        {['worker', 'agency'].includes(user.role) && <RepresentationRequest />}
       </div>
     </>
   );

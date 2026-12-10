@@ -1,6 +1,7 @@
 const { GoogleGenerativeAI, SchemaType } = require('@google/generative-ai');
 const { STATUS_CODES } = require('node:http');
-const { predictFraudRisk, clampMultiple } = require('./fraudRiskModel');
+const { predictFraudRisk } = require('./fraudRiskModel');
+const { compareNames, compareClaims, nameKey } = require('./nameMatch');
 
 const textFields = {
   employer_name: 200,
@@ -12,6 +13,12 @@ const textFields = {
 const amountFields = ['monthly_salary_bdt', 'total_fee_bdt'];
 const fields = [...Object.keys(textFields), ...amountFields, 'has_salary_clause', 'is_blurry_or_unclear'];
 const mimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf']);
+const prefixes = {
+  'image/jpeg': Buffer.from('ffd8ff', 'hex'),
+  'image/png': Buffer.from('89504e470d0a1a0a', 'hex'),
+  'application/pdf': Buffer.from('%PDF-'),
+};
+const heicBrands = new Set(['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1']);
 const employmentTypes = new Set(['job_offer', 'offer_letter', 'contract', 'demand_letter']);
 const maxAmount = 9_999_999_999.99;
 const generalFlashModel = /^gemini-(?:\d+(?:\.\d+)?-)?flash(?:-lite)?(?:-(?:latest|preview(?:-\d{2}-\d{2})?|\d{3}))?$/;
@@ -236,7 +243,7 @@ async function extractDocumentData({ fileBuffer, mimeType, manualData } = {}) {
     const data = normalizeDocumentData(manualData);
     return { data, extractionMethod: 'manual_fallback', needsConfirmation: data.is_blurry_or_unclear };
   }
-  if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0 || !mimeTypes.has(mimeType)) {
+  if (!validDocumentFile(fileBuffer, mimeType)) {
     throw extractionError('Upload a supported image or PDF for extraction.', 'INVALID_DOCUMENT_FILE', 400);
   }
 
@@ -259,11 +266,19 @@ async function extractDocumentData({ fileBuffer, mimeType, manualData } = {}) {
   }
   try {
     const data = normalizeDocumentData(JSON.parse(result.text), true);
-    return { data, extractionMethod: 'gemini', needsConfirmation: data.is_blurry_or_unclear };
+    return { data, extractionMethod: 'gemini', needsConfirmation: true };
   } catch (error) {
     const reason = error instanceof SyntaxError ? 'Invalid JSON in the response.' : error.message;
     throw manualInputRequired(`${result.model}: ${reason}`);
   }
+}
+
+function validDocumentFile(content, mime) {
+  if (!Buffer.isBuffer(content) || !mimeTypes.has(mime)) return false;
+  const prefix = prefixes[mime];
+  if (prefix) return content.subarray(0, prefix.length).equals(prefix);
+  if (mime === 'image/webp') return content.toString('ascii', 0, 4) === 'RIFF' && content.toString('ascii', 8, 12) === 'WEBP';
+  return content.toString('ascii', 4, 8) === 'ftyp' && heicBrands.has(content.toString('ascii', 8, 12));
 }
 
 function licenseKey(value) {
@@ -306,8 +321,8 @@ function findCorridor(corridors, destinationCountry, jobTitle) {
 function feeBand(fee, cap) {
   const feeCents = Math.round(fee * 100);
   const capCents = Math.round(cap * 100);
-  if (feeCents * 100 <= capCents * 105) return 'Green';
-  if (feeCents * 100 <= capCents * 150) return 'Amber';
+  if (feeCents <= capCents) return 'Green';
+  if (feeCents * 2 <= capCents * 3) return 'Amber';
   return 'Red';
 }
 
@@ -338,15 +353,22 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
   const chargedFeeBdt = feeDocument?.fee ?? null;
   const evidenceOrder = [feeDocument, ...offerDocuments, ...verified].filter(Boolean);
   const agencyLicenseClaimed = evidenceOrder.map(document => normalizeText(document.data.agency_license)).find(Boolean) ?? null;
-  const destinationCountry = evidenceOrder.map(document => normalizeText(document.data.destination_country)).find(Boolean) ?? null;
+  const destinationClaims = collectClaims(verified, 'destination_country', countryKey);
+  const destinationCountry = destinationClaims.size === 1 ? [...destinationClaims.values()][0].value : null;
   const jobTitle = [...offerDocuments, ...verified].map(document => normalizeText(document.data.job_title)).find(Boolean);
   const corridor = findCorridor(corridors, destinationCountry, jobTitle);
   const legalCap = parseAmount(corridor?.max_legal_fee_bdt);
-  const multiple = chargedFeeBdt !== null && legalCap > 0 ? clampMultiple(chargedFeeBdt / legalCap) : null;
+  const multiple = chargedFeeBdt !== null && legalCap > 0 ? chargedFeeBdt / legalCap : null;
   const feeVerdict = multiple === null ? null : feeBand(chargedFeeBdt, legalCap);
 
   const licenseClaims = collectClaims(verified, 'agency_license', licenseKey);
-  const destinationClaims = collectClaims(verified, 'destination_country', countryKey);
+  const salaryClaims = new Map();
+  for (const document of offerDocuments) {
+    const salary = parseAmount(document.data.monthly_salary_bdt);
+    if (salary === null) continue;
+    if (!salaryClaims.has(salary)) salaryClaims.set(salary, { value: formatAmount(salary), documentIds: [] });
+    salaryClaims.get(salary).documentIds.push(document.id);
+  }
   const missingSalary = offerDocuments.filter(document => document.data.has_salary_clause === false);
   const agencyChecks = [...licenseClaims].map(([key, claim]) => {
     const agency = agencies.find(row => licenseKey(row.license_no) === key);
@@ -359,15 +381,60 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
     };
   });
   const agency = agencyChecks.find(check => licenseKey(check.license) === licenseKey(agencyLicenseClaimed)) ?? null;
+  // severity "warning": the documents contradict each other or the registry. severity "review": probably a
+  // spelling, transliteration or range question that a person should confirm. Neither is proof of fraud.
   const mismatches = [];
   if (licenseClaims.size > 1) {
-    mismatches.push({ code: 'AGENCY_LICENSE_MISMATCH', field: 'agency_license', claims: [...licenseClaims.values()] });
+    mismatches.push({ code: 'AGENCY_LICENSE_MISMATCH', field: 'agency_license', severity: 'warning', claims: [...licenseClaims.values()] });
   }
   if (destinationClaims.size > 1) {
-    mismatches.push({ code: 'DESTINATION_MISMATCH', field: 'destination_country', claims: [...destinationClaims.values()] });
+    mismatches.push({ code: 'DESTINATION_MISMATCH', field: 'destination_country', severity: 'warning', claims: [...destinationClaims.values()] });
   }
   if (missingSalary.length) {
-    mismatches.push({ code: 'MISSING_SALARY_CLAUSE', field: 'has_salary_clause', documentIds: missingSalary.map(({ id }) => id) });
+    mismatches.push({ code: 'MISSING_SALARY_CLAUSE', field: 'has_salary_clause', severity: 'warning', documentIds: missingSalary.map(({ id }) => id) });
+  }
+  if (salaryClaims.size > 1) {
+    mismatches.push({ code: 'SALARY_MISMATCH', field: 'monthly_salary_bdt', severity: 'warning', claims: [...salaryClaims.values()] });
+  }
+
+  // The agency name on each document against the registry entry for the licence the document quotes.
+  const nameChecks = [];
+  for (const check of agencyChecks) {
+    if (!check.agencyName) continue;
+    const named = collectClaims(verified.filter(document => check.documentIds.includes(document.id)), 'agency_name', nameKey);
+    for (const claim of named.values()) {
+      const result = compareNames(claim.value, check.agencyName);
+      if (!result || result === 'same') continue;
+      nameChecks.push({ ...claim, result, check });
+      mismatches.push({
+        code: result === 'different' ? 'AGENCY_NAME_MISMATCH' : 'AGENCY_NAME_UNCONFIRMED',
+        field: 'agency_name', severity: result === 'different' ? 'warning' : 'review',
+        license: check.license, registryName: check.agencyName, claims: [claim],
+      });
+    }
+  }
+  const crossCheck = (field, source, mismatchCode, variantCode) => {
+    const claims = collectClaims(source, field, nameKey);
+    if (claims.size < 2) return null;
+    const outcome = compareClaims(claims.values());
+    if (!outcome) return null;
+    const different = outcome === 'different';
+    mismatches.push({ code: different ? mismatchCode : variantCode, field, severity: different ? 'warning' : 'review', claims: [...claims.values()] });
+    return outcome;
+  };
+  const employerOutcome = crossCheck('employer_name', verified, 'EMPLOYER_MISMATCH', 'EMPLOYER_NAME_VARIANT');
+  const jobOutcome = crossCheck('job_title', offerDocuments, 'JOB_TITLE_MISMATCH', 'JOB_TITLE_VARIANT');
+
+  // Offered salary against the corridor's expected range. These ranges are synthetic demo values.
+  const salaryFloor = parseAmount(corridor?.min_expected_salary_bdt);
+  const salaryCeiling = parseAmount(corridor?.max_expected_salary_bdt);
+  const outOfRange = [...salaryClaims.entries()].filter(([salary]) => (salaryFloor !== null && salary < salaryFloor)
+    || (salaryCeiling !== null && salary > salaryCeiling));
+  if (outOfRange.length) {
+    mismatches.push({
+      code: 'SALARY_OUTSIDE_CORRIDOR_RANGE', field: 'monthly_salary_bdt', severity: 'review',
+      range: { min: salaryFloor, max: salaryCeiling }, claims: outOfRange.map(([, claim]) => claim),
+    });
   }
 
   const fraudRisk = predictFraudRisk({
@@ -394,8 +461,21 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
     explanation.push(date ? `The recorded effective date is ${date}.` : 'The effective date is unrecorded.');
   }
   if (licenseClaims.size > 1) explanation.push('The documents claim different agency licenses.');
-  if (destinationClaims.size > 1) explanation.push(`The destinations disagree${destinationCountry ? ` and this report uses ${destinationCountry} as recorded on the available evidence` : ''}.`);
+  if (destinationClaims.size > 1) explanation.push('The documents claim different destinations. Confirm the destination before applying a fee cap.');
+  if (salaryClaims.size > 1) explanation.push('The employment documents state different monthly salaries in BDT.');
   if (missingSalary.length) explanation.push('An employment document is missing a salary clause.');
+  for (const { value, result, check } of nameChecks) {
+    explanation.push(result === 'different'
+      ? `A document names the agency "${value}", but license ${check.license} belongs to "${check.agencyName}" in the directory. Confirm who you are dealing with.`
+      : `A document names the agency "${value}" and license ${check.license} belongs to "${check.agencyName}". This may be a spelling or transliteration difference; please confirm.`);
+  }
+  if (employerOutcome === 'different') explanation.push('The documents name different employers.');
+  if (employerOutcome === 'review') explanation.push('The employer name is spelled differently across documents; please confirm it is the same employer.');
+  if (jobOutcome === 'different') explanation.push('The employment documents state different job titles.');
+  if (jobOutcome === 'review') explanation.push('The job title is worded differently across employment documents; please confirm it is the same job.');
+  if (outOfRange.length) {
+    explanation.push(`The offered salary is outside the expected range recorded for ${corridor.country} (synthetic demo data). Check offers that are unusually low or unusually high.`);
+  }
   for (const check of agencyChecks) {
     if (check.status === 'not_found') explanation.push(`License ${check.license} was absent from the agency registry.`);
     if (check.status === 'flagged' || check.status === 'revoked') {
@@ -403,9 +483,10 @@ function runCrossDocumentAudit({ documents = [], agencies = [], corridors = [] }
     }
   }
   const needsConfirmation = observed.some(document => document.requiresConfirmation);
-  if (needsConfirmation) explanation.push('Documents marked unclear need confirmation and were excluded from this result.');
+  if (needsConfirmation) explanation.push('Documents awaiting confirmation were excluded from this result.');
   if (observed.some(document => document.extractionUnavailable)) explanation.push('Pending or failed extractions were excluded from this result.');
-  explanation.push(`The synthetic-data model estimates ${fraudRisk.riskTier.toLowerCase()} risk at ${fraudRisk.fraudProbability.toFixed(2)}%.`);
+  // fraudProbability keeps its API name for compatibility; it is an illustrative score, not a probability.
+  explanation.push(`An illustrative model trained on synthetic cases scores this ${fraudRisk.fraudProbability.toFixed(1)} out of 100 (${fraudRisk.riskTier.toLowerCase()}). It is not a probability and does not decide the verdict.`);
 
   return {
     chargedFeeBdt,

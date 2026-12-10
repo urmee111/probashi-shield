@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, Info, Route, SlidersHorizontal, Sparkles, XCircle, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RiskSignals } from '@/components/safety';
+import { useAuth } from '@/auth';
 import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
 import { notify } from '@/lib/notify';
@@ -70,7 +73,7 @@ function MiniRoute({ to, className }) {
 function SummaryColumn({ label, value }) {
   return (
     <div className="min-w-0 border-cream/15 px-3 py-2.5 not-last:border-r sm:px-5 sm:py-3">
-      <p className="text-[10.5px] leading-tight text-cream/75 sm:text-[11px]">{label}</p>
+      <p className="text-[10.5px] leading-tight text-cream/85 sm:text-[11px]">{label}</p>
       <p className="mt-0.5 font-heading text-[15px] font-bold whitespace-nowrap tabular-nums sm:text-lg">{value}</p>
     </div>
   );
@@ -129,13 +132,14 @@ function Metric({ label, value, className }) {
 
 function PathwayCard({ pathway, rank }) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { corridor, agency } = pathway;
   const best = rank === 1;
   return (
     <article className={cn('flex h-full flex-col rounded-[18px] border bg-card transition-colors', best ? 'border-gold/70' : 'border-foreground/8 hover:border-foreground/20')}>
       <div className="space-y-3 p-4 sm:space-y-3.5 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className={cn('font-heading text-[22px] leading-none font-bold tabular-nums sm:text-[26px]', best ? 'text-gold' : 'text-foreground/25')}>{String(rank).padStart(2, '0')}</span>
+          <span className={cn('font-heading text-[22px] leading-none font-bold tabular-nums sm:text-[26px]', best ? 'text-gold' : 'text-foreground/55')}>{String(rank).padStart(2, '0')}</span>
           <div className="min-w-0 flex-1">
             <h3 className="text-base leading-tight font-bold">{corridor.country}</h3>
             <p className="text-xs text-muted-foreground">{corridor.job_category ?? t('path.allCategories')}</p>
@@ -158,6 +162,11 @@ function PathwayCard({ pathway, rank }) {
           <span className="shrink-[3] truncate text-muted-foreground">· {agency.license_no}</span>
         </p>
         <span className="shrink-0"><AgencyStatusBadge status={agency.status} /></span>
+      </div>
+      <div className="px-4 pb-3 sm:px-5">
+        <RiskSignals signals={pathway.riskSignals} />
+        {user.role === 'worker' && <Link className="mt-2 block text-sm text-primary underline"
+          to={`/journey?agency=${agency.id}&corridor=${corridor.id}`}>{t('journey.new')}</Link>}
       </div>
     </article>
   );
@@ -271,7 +280,7 @@ export default function PathwaysPage() {
 
   return (
     <div className="pb-24">
-      <PageHeader title={t('path.title')} badge="A02" description={t('path.description')}>
+      <PageHeader title={t('path.title')} description={t('path.description')}>
         <Button variant="outline" className="h-11" onClick={runDemo} disabled={busy}><Zap />{t('path.conflictDemo')}</Button>
       </PageHeader>
 

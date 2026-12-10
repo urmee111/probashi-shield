@@ -61,7 +61,7 @@ export function StatusPill({ status }) {
 const roleTone = { worker: 'blue', nominee: 'violet', admin: 'red' };
 export function RoleBadge({ role, label }) {
   const { t } = useI18n();
-  return <Tone tone={roleTone[role]}>{label ?? t(`role.${role}`, {}, role)}</Tone>;
+  return <Tone tone={roleTone[role]}>{label ?? t(`role.${role}`, {}, role === 'caseworker' ? t('s.caseworker') : role)}</Tone>;
 }
 
 function gaugeColor(value) {
@@ -77,7 +77,7 @@ export function RiskGauge({ value, size = 136, label: customLabel }) {
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   return (
-    <figure className="flex flex-col items-center gap-1" aria-label={`${label}: ${formatNumber(percent, 1)}%`}>
+    <figure className="flex flex-col items-center gap-1" aria-label={`${label}: ${formatNumber(percent, 1)} / 100`}>
       <div className="relative" style={{ width: size, height: size }}>
         <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
           <circle cx="60" cy="60" r={radius} fill="none" strokeWidth="10" className="stroke-muted" />
@@ -88,7 +88,7 @@ export function RiskGauge({ value, size = 136, label: customLabel }) {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-heading text-2xl font-bold tabular-nums">{formatNumber(percent, 1)}%</span>
+          <span className="font-heading text-2xl font-bold tabular-nums">{formatNumber(percent, 1)}<span className="text-sm font-medium text-muted-foreground">/100</span></span>
           <span className="text-[11px] text-muted-foreground">{t('gauge.caption')}</span>
         </div>
       </div>

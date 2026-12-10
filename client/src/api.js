@@ -27,7 +27,7 @@ export function clearLegacySession() {
 }
 export const DEMO_PASSWORD = 'Password123!';
 
-export const DEMO_ACCOUNTS = [
+export const DEMO_ACCOUNTS = import.meta.env.VITE_DEMO_MODE === 'true' ? [
   {
     email: 'rahim@demo.com', name: 'Rahim Mia', role: 'worker', key: 'worker', label: 'Worker',
     blurb: 'Owns the Malaysia scam demo case and journey #1. Upload documents, run audits, and trigger the A07 rollback.',
@@ -40,11 +40,7 @@ export const DEMO_ACCOUNTS = [
     email: 'fatema@demo.com', name: 'Fatema Begum', role: 'nominee', key: 'nominee', label: 'Nominee',
     blurb: "Rahim's nominee. Gets read-only milestones and alerts. Any write attempt is blocked with 403.",
   },
-  {
-    email: 'admin@demo.com', name: 'Caseworker Admin', role: 'admin', key: 'admin', label: 'Admin',
-    blurb: 'Command center with live KPIs and the immutable audit and security log.',
-  },
-];
+] : [];
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
@@ -53,7 +49,8 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = readToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  // An explicit header wins: signing out sends the token being revoked, even if a new one is already stored.
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 

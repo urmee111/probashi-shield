@@ -1,17 +1,32 @@
 const jwt = require('jsonwebtoken');
+const { pool } = require('../db/pool');
 const { logAudit } = require('../services/auditLogger');
 
-const roles = new Set(['worker', 'nominee', 'admin']);
+const roles = new Set(['worker', 'nominee', 'admin', 'caseworker', 'agency']);
+const publicFixtureEmails = new Set(['rahim@demo.com', 'karim@demo.com', 'fatema@demo.com']);
+// Roles that can see or change other people's data. None may ever belong to a published demo identity.
+const privilegedRoles = new Set(['admin', 'caseworker', 'agency']);
+const demoDomain = '@demo.com';
 const maxId = 9223372036854775807n;
 const resourceOwner = Symbol('resourceOwner');
 const tokenIssuer = 'probashi-shield';
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isRecordId(id) {
   if (typeof id === 'number') return Number.isSafeInteger(id) && id > 0;
   return typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id) && BigInt(id) <= maxId;
 }
 
-function authenticate(req, res, next) {
+// Demo identities are published with their password, so they are treated as public. Any @demo.com
+// account is refused every privileged role (this retires the former admin@demo.com and
+// caseworker@demo.com), and the three published worker/nominee fixtures work only when DEMO_MODE=true.
+function demoAccountAllowed(email, role) {
+  const key = email.toLowerCase();
+  if (key.endsWith(demoDomain) && privilegedRoles.has(role)) return false;
+  return !publicFixtureEmails.has(key) || process.env.DEMO_MODE === 'true';
+}
+
+async function authenticate(req, res, next) {
   const bearer = req.get('Authorization')?.match(/^Bearer +(\S+)$/i);
   if (!bearer) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -28,8 +43,36 @@ function authenticate(req, res, next) {
   if (!isRecordId(claims?.id) || typeof claims.email !== 'string' || !claims.email || !roles.has(claims.role)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  if (!demoAccountAllowed(claims.email, claims.role)) return res.status(401).json({ error: 'Unauthorized' });
+  // Tokens issued before sign-out existed carry no jti or session version; they expire within the hour.
+  const sessionVersion = claims.sv ?? 0;
+  if ((claims.jti !== undefined && !uuidPattern.test(String(claims.jti))) || !Number.isSafeInteger(sessionVersion)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  // Every token is checked against the current account, so a deleted account, a changed email or a changed
+  // role (for example a worker approved as an agency representative, or a revoked caseworker) ends the
+  // old session at once instead of when the token expires. Signing out revokes that one token, and raising
+  // users.session_version ends every session of the account.
+  {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM probashi_shield.users u WHERE u.id = $1 AND lower(u.email) = $2 AND u.role = $3
+         AND u.session_version = $4
+         AND NOT EXISTS (SELECT 1 FROM probashi_shield.revoked_tokens r WHERE r.jti = $5)`,
+      [claims.id, claims.email.toLowerCase(), claims.role, sessionVersion, claims.jti ?? null]);
+    if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });
+  }
+  if (claims.role === 'agency') {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM probashi_shield.agency_accounts aa
+       JOIN probashi_shield.users u ON u.id = aa.user_id
+       WHERE aa.user_id = $1 AND aa.verified = true AND u.role = 'agency'`,
+      [claims.id],
+    );
+    if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });
+  }
 
   req.user = { id: claims.id, email: claims.email, role: claims.role };
+  req.session = { jti: claims.jti ?? null, expiresAt: claims.exp };
   return next();
 }
 
@@ -70,7 +113,7 @@ function requireRole(...allowedRoles) {
   };
 }
 
-// Resolve { workerId, nomineeId, entityType, entityId } for the requested record,
+// Resolve { workerId, entityType, entityId } for the requested record,
 // or return null if it is missing. Run this before route-specific role restrictions.
 function verifyResourceAccess(getOwnerIds) {
   return async (req, res, next) => {
@@ -79,14 +122,11 @@ function verifyResourceAccess(getOwnerIds) {
     const ownership = await getOwnerIds(req);
     if (!ownership) return res.status(404).json({ error: 'Not Found' });
 
-    const { workerId, nomineeId } = ownership;
+    const { workerId } = ownership;
     if (!isRecordId(workerId)) throw new Error('Resource owner lookup must return a valid worker ID.');
     req[resourceOwner] = ownership;
 
-    const userId = String(req.user.id);
-    const readOnly = req.method === 'GET' || req.method === 'HEAD';
-    const isLinkedNominee = req.user.role === 'nominee' && userId === String(nomineeId);
-    if (req.user.role === 'admin' || userId === String(workerId) || (readOnly && isLinkedNominee)) {
+    if (req.user.role === 'admin' || (req.user.role === 'worker' && String(req.user.id) === String(workerId))) {
       return next();
     }
 
@@ -94,4 +134,4 @@ function verifyResourceAccess(getOwnerIds) {
   };
 }
 
-module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId };
+module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId, demoAccountAllowed, privilegedRoles };

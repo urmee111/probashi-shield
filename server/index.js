@@ -9,10 +9,26 @@ const pathwayRoutes = require('./routes/pathways');
 const journeyRoutes = require('./routes/journeys');
 const adminRoutes = require('./routes/admin');
 const assistantRoutes = require('./routes/assistant');
+const riskRoutes = require('./routes/risk');
+const complaintRoutes = require('./routes/complaints');
+const sharingRoutes = require('./routes/sharing');
+const agencyAccountRoutes = require('./routes/agencyAccounts');
 
 const app = express();
 
-app.use(cors());
+app.disable('x-powered-by');
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (Number.isSafeInteger(trustProxyHops) && trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
+else if (process.env.NODE_ENV === 'production') {
+  // Behind a hosting proxy every request would share the proxy's address and one rate-limit bucket.
+  console.warn('TRUST_PROXY_HOPS is not set: rate limits will treat all clients behind the proxy as one address.');
+}
+const origins = new Set((process.env.CLIENT_ORIGINS || 'http://localhost:5173').split(',').map(value => value.trim()));
+app.use(cors({ origin: (origin, callback) => callback(null, origins.has(origin)), exposedHeaders: ['Content-Disposition'] }));
+app.use('/api', (_req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  next();
+});
 app.use(express.json());
 
 app.get('/api/health', async (_req, res) => {
@@ -30,6 +46,10 @@ app.use('/api/pathways', pathwayRoutes);
 app.use('/api/journeys', journeyRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/assistant', assistantRoutes);
+app.use('/api/risk', riskRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/sharing', sharingRoutes);
+app.use('/api/agency-accounts', agencyAccountRoutes);
 app.use(['/api/directory', '/api'], directoryRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: 'Not Found' }));
@@ -41,6 +61,9 @@ app.use((error, _req, res, next) => {
     ? error.status
     : 500;
   if (status >= 500) console.error('Request failed', error.code || error.name);
+  if (status < 500 && error.expose === true && error.publicCode) {
+    return res.status(status).json({ error: error.message, code: error.publicCode });
+  }
   return res.status(status).json({ error: STATUS_CODES[status] || 'Request Failed' });
 });
 

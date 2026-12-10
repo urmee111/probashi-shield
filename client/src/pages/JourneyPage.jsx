@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Eye, Plus, RefreshCw, TimerOff, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Plus, RefreshCw, TimerOff, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import api, { apiError, probe } from '@/api';
 import { useAuth } from '@/auth';
 import { notify } from '@/lib/notify';
@@ -8,8 +9,9 @@ import AlertFeed from '@/components/journey/AlertFeed';
 import JourneyBanner from '@/components/journey/JourneyBanner';
 import JourneyStepper from '@/components/journey/JourneyStepper';
 import StartJourneyForm from '@/components/journey/StartJourneyForm';
+import PaymentMilestones from '@/components/journey/PaymentMilestones';
 import { EmptyState, ErrorAlert, PageHeader, SecurityResultCard, Spinner } from '@/components/shared';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -37,17 +39,18 @@ const statusDot = { blocked_recovery: 'before:bg-brick', ready_for_flight: 'befo
 export default function JourneyPage() {
   const { t } = useI18n();
   const { user } = useAuth();
+  const [query, setQuery] = useSearchParams();
   const [journeys, setJourneys] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [detail, setDetail] = useState(null);
+  const detailRequest = useRef(null);
   const [loading, setLoading] = useState(true);
   const [busyStep, setBusyStep] = useState(null);
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState(null);
   const [proof, setProof] = useState({});
-  const [showStart, setShowStart] = useState(false);
+  const [showStart, setShowStart] = useState(() => query.has('agency') && query.has('corridor'));
 
-  const isNominee = user.role === 'nominee';
   const canCreate = user.role === 'worker' || user.role === 'admin';
 
   const loadList = useCallback(async (preferId) => {
@@ -67,30 +70,37 @@ export default function JourneyPage() {
   }, []);
 
   const loadDetail = useCallback(async (id) => {
+    detailRequest.current?.abort();
     if (!id) return setDetail(null);
+    const request = new AbortController();
+    detailRequest.current = request;
     try {
-      const { data } = await api.get(`/journeys/${id}`);
-      setDetail(data);
+      const { data } = await api.get(`/journeys/${id}`, { signal: request.signal });
+      if (!request.signal.aborted) setDetail(data);
     } catch (failure) {
+      if (request.signal.aborted) return;
       setError(apiError(failure));
       setDetail({ journey: null, failedId: id });
     }
   }, []);
 
   useEffect(() => { loadList(); }, [loadList]);
-  useEffect(() => { loadDetail(selectedId); }, [selectedId, loadDetail]);
+  useEffect(() => {
+    loadDetail(selectedId);
+    return () => detailRequest.current?.abort();
+  }, [selectedId, loadDetail]);
 
   // Details lag the list. The list already carries steps and the recovery plan, so show that at once
   // and let only the alert feed wait for the detail call.
-  const detailPending = selectedId != null && detail?.journey?.id !== selectedId && detail?.failedId !== selectedId;
+  const detailLoaded = selectedId != null && detail?.journey?.id === selectedId;
+  const detailFailed = selectedId != null && detail?.failedId === selectedId;
   const listEntry = journeys.find(entry => entry.journey.id === selectedId);
-  const view = detailPending ? (listEntry ? { ...listEntry, alerts: null } : null) : detail;
-  const detailLoading = detailPending && !listEntry;
+  const view = detailLoaded ? detail : listEntry && { ...listEntry, alerts: detailFailed ? [] : null };
+  const detailLoading = selectedId != null && !detailLoaded && !detailFailed && !listEntry;
   const journey = view?.journey ?? null;
   const canEdit = Boolean(journey) && (user.role === 'admin' || (user.role === 'worker' && String(journey.worker_id) === String(user.id)));
   // A 403 is only demonstrable by someone who cannot already see journey #1 (not its owner, nominee or an admin).
   const canProbeIsolation = user.role !== 'admin' && !journeys.some(entry => entry.journey.id === 1);
-  const nextStep = view?.recoveryPlan?.nextRequiredAction?.stepOrder ?? 1;
 
   async function patchStep(step, status) {
     setBusyStep(step.step_order);
@@ -112,6 +122,41 @@ export default function JourneyPage() {
     }
   }
 
+  // Stage 1 is never passed by hand: ask the API to re-run the agency registry check.
+  async function recheckAgency(step) {
+    setBusyStep(step.step_order);
+    try {
+      const { data } = await api.post(`/journeys/${journey.id}/agency-check`);
+      setDetail(current => ({ ...current, ...data }));
+      notify({ variant: 'success', title: t('stepper.registryPassed') });
+    } catch (failure) {
+      const problem = apiError(failure);
+      if (problem.status === 409) {
+        notify({ variant: 'warning', title: t('stepper.registryRefused', { status: t(`agency.${failure.response?.data?.registry?.status}`, {}, failure.response?.data?.registry?.status ?? '') }), timeout: 8000 });
+      } else {
+        notify({ variant: 'danger', title: t('journey.rejected', { status: problem.status ?? '' }), body: problem.message });
+      }
+    } finally {
+      await Promise.all([loadDetail(journey.id), loadList()]);
+      setBusyStep(null);
+    }
+  }
+
+  async function patchDueDate(step, dueAt) {
+    setBusyStep(step.step_order);
+    try {
+      const { data } = await api.patch(`/journeys/${journey.id}/steps/${step.step_order}`, { dueAt });
+      setDetail(current => ({ ...current, ...data }));
+      notify({ variant: 'success', title: t('stepper.dueSaved') });
+      await Promise.all([loadDetail(journey.id), loadList()]);
+    } catch (failure) {
+      const problem = apiError(failure);
+      notify({ variant: 'danger', title: t('journey.rejected', { status: problem.status ?? '' }), body: problem.message });
+    } finally {
+      setBusyStep(null);
+    }
+  }
+
   async function simulateExpiry(stepOrder) {
     setSimulating(true);
     try {
@@ -120,7 +165,7 @@ export default function JourneyPage() {
       notify({
         variant: 'danger',
         title: t('journey.rolledBack', { step: t(`step.${data.simulation.stepName}`) }),
-        body: t('journey.rolledBackBody', { count: data.recoveryPlan.reopenedSteps.length }),
+        body: t('s.journeyRolledBack', { count: data.recoveryPlan.reopenedSteps.length }),
         timeout: 8000,
       });
       await Promise.all([loadDetail(journey.id), loadList()]);
@@ -140,21 +185,22 @@ export default function JourneyPage() {
 
   function handleCreated(data) {
     setShowStart(false);
+    setQuery({}, { replace: true });
     notify({ variant: 'success', title: t('journey.started', { id: data.journey.id }), body: t('journey.startedBody') });
     loadList(data.journey.id);
   }
 
   return (
     <>
-      <PageHeader title={t('journey.title')} badge="A07" description={t('journey.description')}>
-        {isNominee && <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink-fg/8 px-3 text-xs font-semibold text-ink-fg"><Eye className="size-3.5" />{t('journey.readOnly')}</span>}
+      <PageHeader title={t('journey.title')} description={t('s.journeyIntro')}>
+        {user.role === 'worker' && <Link className={buttonVariants({ variant: 'outline' })} to="/sharing">{t('s.sharing')}</Link>}
         {journeys.length > 0 && (
           <NativeSelect
             aria-label={t('journey.select')}
             className={cn('w-full min-w-56 sm:w-auto [&_select]:h-11 [&_select]:pl-8 [&_select]:text-[13px]',
               'before:pointer-events-none before:absolute before:top-1/2 before:left-4 before:size-2 before:-translate-y-1/2 before:rounded-full',
               statusDot[journeys.find(entry => entry.journey.id === selectedId)?.journey.overall_status] ?? 'before:bg-muted-foreground')}
-            value={selectedId ?? ''} onChange={event => setSelectedId(Number(event.target.value))}
+            value={selectedId ?? ''} onChange={event => setSelectedId(journeys.find(entry => String(entry.journey.id) === event.target.value)?.journey.id ?? null)}
           >
             {journeys.map(({ journey: entry }) => (
               <NativeSelectOption key={entry.id} value={entry.id}>
@@ -174,7 +220,8 @@ export default function JourneyPage() {
       {showStart && canCreate && (
         <Card className="mb-6">
           <CardHeader><CardTitle>{t('journey.startTitle')}</CardTitle></CardHeader>
-          <CardContent><StartJourneyForm isAdmin={user.role === 'admin'} onCreated={handleCreated} /></CardContent>
+          <CardContent><StartJourneyForm isAdmin={user.role === 'admin'} onCreated={handleCreated}
+            initialAgency={query.get('agency')} initialCorridor={query.get('corridor')} /></CardContent>
         </Card>
       )}
 
@@ -199,8 +246,9 @@ export default function JourneyPage() {
                   <JourneyStepper
                     steps={view.steps} canEdit={canEdit} busyStep={busyStep}
                     onPass={step => patchStep(step, 'passed')} onFail={step => patchStep(step, 'failed')}
+                    onDueDate={patchDueDate} onRecheck={recheckAgency}
                   />
-                  {canEdit && (
+                  {canEdit && import.meta.env.VITE_DEMO_MODE === 'true' && (
                     <div className="mt-[22px] flex flex-wrap items-center gap-x-[18px] gap-y-2 border-t border-foreground/8 pt-5">
                       <Button variant="destructive" className="h-11 rounded-[9px] text-[12.5px] font-semibold whitespace-normal" disabled={simulating} onClick={() => simulateExpiry(2)}>
                         {simulating ? <Spinner /> : <TimerOff />}{t('journey.simMedical')}
@@ -211,6 +259,8 @@ export default function JourneyPage() {
                   )}
                 </CardContent>
               </Card>
+              <PaymentMilestones key={journey.id} journeyId={journey.id} steps={view.steps}
+                canEdit={user.role === 'worker' && canEdit} />
             </>
           )}
         </div>
@@ -219,7 +269,7 @@ export default function JourneyPage() {
           {journey && (
             <Card size="sm">
               <CardHeader>
-                <CardTitle>{isNominee ? t('journey.nomineeFeed') : t('journey.alerts')}</CardTitle>
+                <CardTitle>{t('journey.alerts')}</CardTitle>
                 <CardAction>
                   <Button variant="ghost" size="icon-sm" aria-label={t('common.refresh')} onClick={() => loadDetail(journey.id)}><RefreshCw /></Button>
                 </CardAction>
@@ -227,14 +277,7 @@ export default function JourneyPage() {
               <CardContent><AlertFeed alerts={view.alerts} /></CardContent>
             </Card>
           )}
-          {isNominee && journey && (
-            <ProofCard
-              title={t('journey.lockTitle')} description={t('journey.lockDescription', { step: nextStep })}
-              buttonLabel={t('journey.lockButton')} result={proof.lock}
-              onRun={() => runProof('lock', 'patch', `/journeys/${journey.id}/steps/${nextStep}`, { status: 'passed' })}
-            />
-          )}
-          {!loading && (canProbeIsolation ? (
+          {import.meta.env.VITE_DEMO_MODE === 'true' && !loading && (canProbeIsolation ? (
             <ProofCard
               title={t('journey.isoTitle')} description={t('journey.isoDescription')}
               buttonLabel={t('journey.isoButton')} result={proof.isolation}

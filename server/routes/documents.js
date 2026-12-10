@@ -5,20 +5,22 @@ const { pool } = require('../db/pool');
 const { inTransaction } = require('../db/transaction');
 const { authenticate, requireRole, verifyResourceAccess, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
+const { reviewedSignals } = require('../services/agencyRisk');
+const { rateLimit } = require('../middleware/rateLimit');
 const {
   extractDocumentData, runCrossDocumentAudit, normalizeDocumentData, feeBand,
 } = require('../services/forensicsEngine');
-const { predictFraudRisk, clampMultiple } = require('../services/fraudRiskModel');
+const { predictFraudRisk } = require('../services/fraudRiskModel');
 
 const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 2, parts: 4, fieldSize: 32 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 3, parts: 5, fieldSize: 32 * 1024 },
 }).single('file');
 const documentTypes = new Set(['job_offer', 'offer_letter', 'receipt', 'demand_letter', 'contract', 'visa', 'other']);
 const offerTypes = new Set(['job_offer', 'offer_letter']);
 const auditType = 'document_forensics';
-const ruleVersion = 'document-forensics-v1';
+const ruleVersion = 'document-forensics-v2';
 const documentFields = `id, worker_id, document_type AS doc_type, sha256 AS file_hash,
   extraction_method, extraction_status, extracted_data AS extracted_json,
   (extraction_status = 'needs_confirmation') AS needs_confirmation, created_at`;
@@ -119,32 +121,27 @@ function selectWorker(req, res, next) {
 
 async function getDocumentOwner(req) {
   const { rows } = await pool.query(
-    `SELECT u.id, EXISTS (
-       SELECT 1 FROM probashi_shield.journeys j
-       WHERE j.worker_id = u.id AND j.nominee_id = $2
-     ) AS nominee_linked
-     FROM probashi_shield.users u WHERE u.id = $1 AND u.role = 'worker'`,
-    [req.documentWorkerId, req.user.id],
+    `SELECT u.id FROM probashi_shield.users u WHERE u.id = $1 AND u.role = 'worker'`,
+    [req.documentWorkerId],
   );
   const [worker] = rows;
   if (!worker) return null;
   return {
     workerId: worker.id,
-    nomineeId: worker.nominee_linked ? req.user.id : null,
     entityType: 'worker_documents',
     entityId: worker.id,
   };
 }
 
-function listDocuments(workerId) {
-  return pool.query(
+function listDocuments(workerId, db = pool, lock = false) {
+  return db.query(
     `SELECT ${documentFields} FROM probashi_shield.documents
-     WHERE worker_id = $1 ORDER BY created_at DESC, id DESC`,
+     WHERE worker_id = $1 ORDER BY created_at DESC, id DESC ${lock ? 'FOR SHARE' : ''}`,
     [workerId],
   );
 }
 
-router.post('/upload', requireRole('worker'), parseUpload, async (req, res) => {
+router.post('/upload', requireRole('worker'), rateLimit({ limit: 20, windowMs: 15 * 60 * 1000, key: req => req.user.id }), parseUpload, async (req, res) => {
   const { doc_type: docType } = req.body ?? {};
   let { manualData } = req.body ?? {};
   const workerId = req.user.id;
@@ -161,6 +158,9 @@ router.post('/upload', requireRole('worker'), parseUpload, async (req, res) => {
   }
   if (!file?.buffer.length && manualData === undefined) {
     return res.status(400).json({ error: 'Supply a document file or manualData.' });
+  }
+  if (file?.buffer.length && manualData === undefined && req.body?.allowExternalProcessing !== 'true') {
+    return res.status(400).json({ error: 'Confirm that this file can be sent to Gemini, or enter the fields manually.', code: 'EXTRACTION_CONSENT_REQUIRED' });
   }
   const binaryHash = file?.buffer.length ? hashDocument(file.buffer) : null;
   if (binaryHash && await findDocument(pool, workerId, binaryHash)) {
@@ -191,6 +191,7 @@ router.post('/upload', requireRole('worker'), parseUpload, async (req, res) => {
 });
 
 router.post('/seed-demo-case', requireRole('worker'), async (req, res) => {
+  if (process.env.DEMO_MODE !== 'true') return res.status(404).json({ error: 'Not Found' });
   const workerId = req.user.id;
   const { documents, inserted } = await inTransaction(async (client) => {
     const documents = [];
@@ -219,21 +220,19 @@ function auditResult(report) {
 
 router.post('/audit', requireRole('worker'), async (req, res) => {
   const workerId = req.user.id;
-  const { rows: documents } = await listDocuments(workerId);
-  if (documents.length === 0) {
-    return res.status(422).json({ error: 'Upload a document before running an audit.' });
-  }
-
-  const [{ rows: agencies }, { rows: corridors }] = await Promise.all([
+  const [{ rows: agencies }, { rows: corridors }, signals] = await Promise.all([
     pool.query('SELECT id, name, license_no, status FROM probashi_shield.agencies ORDER BY id'),
     pool.query(`SELECT id, country, country_code, job_category, max_legal_fee_bdt, corridor_risk_level, rule_source,
       to_char(effective_date, 'YYYY-MM-DD') AS effective_date FROM probashi_shield.corridors ORDER BY id`),
+    reviewedSignals(pool),
   ]);
-  const report = runCrossDocumentAudit({ documents, agencies, corridors });
-  const primary = documents.find(({ doc_type }) => offerTypes.has(doc_type)) ?? documents[0];
-  const related = documents.find(({ id, doc_type }) => id !== primary.id && doc_type === 'receipt');
 
-  const auditId = await inTransaction(async (client) => {
+  const result = await inTransaction(async (client) => {
+    const { rows: documents } = await listDocuments(workerId, client, true);
+    if (!documents.length) return null;
+    const report = runCrossDocumentAudit({ documents, agencies, corridors });
+    const primary = documents.find(({ doc_type }) => offerTypes.has(doc_type)) ?? documents[0];
+    const related = documents.find(({ id, doc_type }) => id !== primary.id && doc_type === 'receipt');
     const { rows } = await client.query(
       `INSERT INTO probashi_shield.audit_checks
          (document_id, related_document_id, check_type, rule_version, result, details)
@@ -249,10 +248,18 @@ router.post('/audit', requireRole('worker'), async (req, res) => {
       entityId: audit.id,
       details: { feeVerdict: report.feeVerdict, needsConfirmation: report.needsConfirmation },
     }, client);
-    return audit.id;
+    return { auditId: audit.id, ...report, riskSignals: relevantSignals(report, signals) };
   });
-  return res.status(201).json({ auditId, ...report });
+  if (!result) return res.status(422).json({ error: 'Upload a document before running an audit.' });
+  return res.status(201).json(result);
 });
+
+function relevantSignals(report, signals) {
+  return signals.filter(signal => (
+    (!report?.corridor?.id || String(signal.corridor_id) === String(report.corridor.id))
+      && report?.agencyChecks?.some(check => String(check.agencyId) === String(signal.agency_id))
+  ));
+}
 
 const agencyStatuses = new Set(['verified', 'flagged', 'revoked', 'not_found']);
 const riskLevels = new Set(['low', 'medium', 'high']);
@@ -285,7 +292,7 @@ router.post('/simulate-risk', (req, res) => {
     return res.status(400).json({ error: 'agencyLicenseMismatch and missingSalaryClause must be booleans.' });
   }
 
-  const overchargeMultiple = Number(clampMultiple(chargedFeeBdt / maxLegalFeeBdt).toFixed(4));
+  const overchargeMultiple = Number((chargedFeeBdt / maxLegalFeeBdt).toFixed(4));
   return res.json({
     overchargeMultiple,
     feeVerdict: feeBand(chargedFeeBdt, maxLegalFeeBdt),
@@ -395,7 +402,7 @@ router.delete('/:id', validateDocumentId, verifyResourceAccess(getDocumentRecord
 
 router.get('/my', selectWorker, verifyResourceAccess(getDocumentOwner), async (req, res) => {
   const workerId = req.documentWorkerId;
-  const [{ rows: documents }, { rows: auditHistory }] = await Promise.all([
+  const [{ rows: documents }, { rows: auditHistory }, signals] = await Promise.all([
     listDocuments(workerId),
     pool.query(
       `SELECT ac.id, ac.document_id, ac.related_document_id, ac.check_type, ac.rule_version, ac.result,
@@ -406,8 +413,11 @@ router.get('/my', selectWorker, verifyResourceAccess(getDocumentOwner), async (r
        ORDER BY ac.created_at DESC, ac.id DESC`,
       [workerId, auditType],
     ),
+    reviewedSignals(pool),
   ]);
-  return res.json({ documents, auditHistory });
+  return res.json({ documents, auditHistory: auditHistory.map(entry => ({
+    ...entry, report: { ...entry.report, riskSignals: relevantSignals(entry.report, signals) },
+  })) });
 });
 
 module.exports = router;

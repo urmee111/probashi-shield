@@ -40,31 +40,72 @@ function Node({ step, size }) {
   );
 }
 
-function StepDetails({ step, canEdit, busyStep, onPass, onFail, compact }) {
+// The worker's own target date. Saved when the field is committed (blur or Enter), not on every keystroke.
+function DueDateField({ step, busyStep, onDueDate, compact }) {
   const { t } = useI18n();
-  const expired = step.expires_at && new Date(step.expires_at) < new Date();
+  const current = step.due_at ? step.due_at.slice(0, 10) : '';
+  function commit(event) {
+    const value = event.currentTarget.value;
+    if (value !== current) onDueDate(step, value || null);
+  }
+  return (
+    <label className={cn('mt-2 block w-full text-[11px] leading-snug text-muted-foreground', compact && 'text-center')}>
+      <span className="mb-1 block">{t('stepper.dueDate')}</span>
+      <input
+        type="date" key={current} defaultValue={current} disabled={busyStep !== null}
+        onBlur={commit} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()}
+        className="h-9 rounded-[7px] border border-foreground/20 bg-card px-2 text-[12px] text-foreground disabled:opacity-50"
+      />
+    </label>
+  );
+}
+
+// Stage 1 (agency verification) is decided by the registry check, so it has no Pass button.
+const registryStage = 1;
+
+function StepDetails({ step, canEdit, busyStep, onPass, onFail, onDueDate, onRecheck, compact }) {
+  const { t } = useI18n();
+  // The server marks a lapsed clearance as expired; the client does not compare clocks.
+  const expired = step.status === 'expired';
+  const validity = step.validity_override_reason ? 'stepper.override' : 'stepper.until';
+  const showDue = step.due_at && step.status !== 'passed';
   return (
     <>
       <p className={cn('text-[13px] leading-snug font-bold', compact && 'mt-2.5 text-balance')}>{t(`step.${step.step_name}`, {}, step.step_name)}</p>
       <span className={compact ? 'mt-[7px]' : 'mt-1'}><StatusPill status={step.status} /></span>
-      {(step.expires_at || step.retry_count > 0) && (
+      {(step.expires_at || showDue || step.retry_count > 0) && (
         <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
           {step.expires_at && (
             <span className={cn('block', expired && 'font-medium text-brick')}>
-              {t(expired ? 'stepper.expired' : 'stepper.until', { date: formatDate(step.expires_at) })}
+              {t(expired ? 'stepper.expired' : validity, { date: formatDate(step.expires_at) })}
+            </span>
+          )}
+          {showDue && (
+            <span className={cn('block', step.overdue && 'font-medium text-gold')}>
+              {t(step.overdue ? 'stepper.overdue' : 'stepper.due', { date: formatDate(step.due_at) })}
             </span>
           )}
           {step.retry_count > 0 && <span className="block">{t('stepper.retry', { count: step.retry_count })}</span>}
         </p>
       )}
+      {step.step_order === registryStage && (
+        <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{t('stepper.registrySource')}</p>
+      )}
       {canEdit && step.status !== 'passed' && (
         <div className={cn('flex gap-1.5', compact ? 'mt-2 flex-wrap justify-center' : 'mt-2.5')}>
-          <button
+          {step.step_order === registryStage ? (
+            <button
+              type="button" disabled={busyStep !== null || !onRecheck} onClick={() => onRecheck(step)}
+              className={cn('inline-flex items-center justify-center rounded-[7px] border border-pass font-semibold text-pass transition hover:bg-pass/6 disabled:opacity-50', compact ? 'h-8 px-3 text-[11px]' : 'h-11 px-4 text-sm')}
+            >
+              {busyStep === step.step_order ? <Spinner className="size-3.5" /> : t('stepper.recheck')}
+            </button>
+          ) : <button
             type="button" disabled={busyStep !== null} onClick={() => onPass(step)}
             className={cn('inline-flex items-center justify-center rounded-[7px] bg-pass font-semibold text-white transition hover:brightness-110 disabled:opacity-50', compact ? 'h-8 min-w-12 px-3 text-[11px] min-[1100px]:min-w-0 min-[1100px]:px-2' : 'h-11 min-w-20 px-4 text-sm')}
           >
             {busyStep === step.step_order ? <Spinner className="size-3.5" /> : t('stepper.pass')}
-          </button>
+          </button>}
           {step.status !== 'failed' && (
             <button
               type="button" disabled={busyStep !== null} onClick={() => onFail(step)}
@@ -73,6 +114,7 @@ function StepDetails({ step, canEdit, busyStep, onPass, onFail, compact }) {
               {t('stepper.fail')}
             </button>
           )}
+          {onDueDate && <DueDateField step={step} busyStep={busyStep} onDueDate={onDueDate} compact={compact} />}
         </div>
       )}
     </>
