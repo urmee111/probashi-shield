@@ -28,7 +28,7 @@ function fakeQuery(sql, params = []) {
   queries.push({ sql: text.replace(/\s+/g, ' ').trim(), params });
   const rows = (list) => Promise.resolve({ rows: list, rowCount: list.length });
 
-  if (/SELECT 1 FROM probashi_shield\.users WHERE id = \$1 AND lower\(email\) = \$2 AND role = \$3/.test(text)) {
+  if (/SELECT 1 FROM probashi_shield\.users u WHERE u\.id = \$1 AND lower\(u\.email\) = \$2 AND u\.role = \$3/.test(text)) {
     return rows(Object.values(users).filter(user => String(user.id) === String(params[0]) && user.email === params[1] && user.role === params[2]));
   }
 
@@ -109,6 +109,8 @@ describe('authentication', () => {
     assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { role: 'nominee' }) })).status, 401, 'stale role');
     assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.fatema, undefined, { role: 'worker' }) })).status, 401, 'stale role');
     assert.equal((await call('GET', '/journeys/1', { token: tokenFor({ id: 77, email: 'gone@example.test', role: 'worker' }) })).status, 401, 'deleted account');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { jti: 'not-a-uuid' }) })).status, 401, 'malformed token id');
+    assert.equal((await call('GET', '/journeys/1', { token: tokenFor(users.rahim, undefined, { sv: 'zero' }) })).status, 401, 'malformed session version');
   });
   test('missing, forged, tampered and unknown-role tokens are rejected with 401', async () => {
     assert.equal((await call('GET', '/journeys/1')).status, 401, 'no token');

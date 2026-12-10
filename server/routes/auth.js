@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -113,7 +114,7 @@ router.post('/login', rateLimit({ limit: 40, windowMs: failureWindowMs }), async
   }
 
   const { rows } = await pool.query(
-    'SELECT id, name, email, password_hash, role FROM probashi_shield.users WHERE lower(email) = $1 LIMIT 1',
+    'SELECT id, name, email, password_hash, role, session_version FROM probashi_shield.users WHERE lower(email) = $1 LIMIT 1',
     [email]
   );
   const account = rows[0];
@@ -137,10 +138,11 @@ router.post('/login', rateLimit({ limit: 40, windowMs: failureWindowMs }), async
 
   const { id, name, role } = account;
   const user = { id, name, email: account.email, role };
-  const token = jwt.sign({ id, email: user.email, role }, process.env.JWT_SECRET, {
+  const token = jwt.sign({ id, email: user.email, role, sv: account.session_version ?? 0 }, process.env.JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: '1h',
     issuer: tokenIssuer,
+    jwtid: randomUUID(),
   });
   return res.json({ token, user });
 });
@@ -152,6 +154,20 @@ router.get('/me', authenticate, async (req, res) => {
     return res.status(401).json({ error: 'Account no longer exists.' });
   }
   return res.json({ user });
+});
+
+// Signing out revokes this token on the server, so a copied token stops working too. Other sessions of the
+// same account (for example other people using a shared demo account) are unaffected. Expired entries are
+// removed as new ones arrive.
+router.post('/logout', authenticate, async (req, res) => {
+  const { jti, expiresAt } = req.session;
+  if (jti) {
+    await pool.query(
+      `INSERT INTO probashi_shield.revoked_tokens (jti, user_id, expires_at) VALUES ($1, $2, to_timestamp($3))
+       ON CONFLICT (jti) DO NOTHING`, [jti, req.user.id, expiresAt]);
+    await pool.query('DELETE FROM probashi_shield.revoked_tokens WHERE expires_at < now()');
+  }
+  return res.status(204).end();
 });
 
 module.exports = router;

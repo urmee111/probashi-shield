@@ -49,7 +49,8 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = readToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  // An explicit header wins: signing out sends the token being revoked, even if a new one is already stored.
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 

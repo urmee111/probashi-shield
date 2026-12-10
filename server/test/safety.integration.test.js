@@ -239,6 +239,35 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal((await login(demoWorker, 'Password123!', 200)).data.user.role, 'worker');
   });
 
+  await t.test('signing out revokes that token only; raising session_version ends every session', async () => {
+    const bcrypt = require('bcryptjs');
+    const email = `session+${fixture}@example.test`;
+    await pool.query("INSERT INTO probashi_shield.users (name, email, password_hash, role) VALUES ('Session', $1, $2, 'worker')",
+      [email, await bcrypt.hash('session-passphrase', 4)]);
+    const signIn = async () => (await call(null, 'POST', '/auth/login', 200, { email, password: 'session-passphrase' })).data.token;
+    const as = async (token, method, url) => (await fetch(origin + url, { method, headers: { authorization: `Bearer ${token}` } })).status;
+    const first = await signIn();
+    const second = await signIn();
+    assert.equal(await as(first, 'GET', '/auth/me'), 200);
+    assert.equal(await as(first, 'POST', '/auth/logout'), 204);
+    assert.equal(await as(first, 'GET', '/auth/me'), 401, 'the signed-out token');
+    assert.equal(await as(first, 'POST', '/auth/logout'), 401);
+    assert.equal(await as(second, 'GET', '/auth/me'), 200, 'another session of the same account');
+    await pool.query('UPDATE probashi_shield.users SET session_version = session_version + 1 WHERE email = $1', [email]);
+    assert.equal(await as(second, 'GET', '/auth/me'), 401, 'every earlier session ends');
+    const third = await signIn();
+    assert.equal(await as(third, 'GET', '/auth/me'), 200, 'a new sign-in works');
+    // Revocations are kept only until the token would have expired anyway.
+    await pool.query(
+      `INSERT INTO probashi_shield.revoked_tokens (jti, user_id, expires_at)
+       SELECT gen_random_uuid(), id, now() - interval '1 minute' FROM probashi_shield.users WHERE email = $1`, [email]);
+    assert.equal(await as(third, 'POST', '/auth/logout'), 204);
+    const { rows: [left] } = await pool.query(
+      `SELECT count(*) FILTER (WHERE expires_at < now())::int AS expired, count(*)::int AS total
+       FROM probashi_shield.revoked_tokens r JOIN probashi_shield.users u ON u.id = r.user_id WHERE u.email = $1`, [email]);
+    assert.deepEqual(left, { expired: 0, total: 2 });
+  });
+
   await t.test('agency accounts see only corroborated aggregate signals about their own agency', async () => {
     const { rows: [own] } = await pool.query(
       `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Synthetic represented agency', $1, 'verified')

@@ -10,6 +10,7 @@ const demoDomain = '@demo.com';
 const maxId = 9223372036854775807n;
 const resourceOwner = Symbol('resourceOwner');
 const tokenIssuer = 'probashi-shield';
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isRecordId(id) {
   if (typeof id === 'number') return Number.isSafeInteger(id) && id > 0;
@@ -43,12 +44,21 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   if (!demoAccountAllowed(claims.email, claims.role)) return res.status(401).json({ error: 'Unauthorized' });
+  // Tokens issued before sign-out existed carry no jti or session version; they expire within the hour.
+  const sessionVersion = claims.sv ?? 0;
+  if ((claims.jti !== undefined && !uuidPattern.test(String(claims.jti))) || !Number.isSafeInteger(sessionVersion)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   // Every token is checked against the current account, so a deleted account, a changed email or a changed
   // role (for example a worker approved as an agency representative, or a revoked caseworker) ends the
-  // old session at once instead of when the token expires.
+  // old session at once instead of when the token expires. Signing out revokes that one token, and raising
+  // users.session_version ends every session of the account.
   {
-    const { rowCount } = await pool.query('SELECT 1 FROM probashi_shield.users WHERE id = $1 AND lower(email) = $2 AND role = $3',
-      [claims.id, claims.email.toLowerCase(), claims.role]);
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM probashi_shield.users u WHERE u.id = $1 AND lower(u.email) = $2 AND u.role = $3
+         AND u.session_version = $4
+         AND NOT EXISTS (SELECT 1 FROM probashi_shield.revoked_tokens r WHERE r.jti = $5)`,
+      [claims.id, claims.email.toLowerCase(), claims.role, sessionVersion, claims.jti ?? null]);
     if (!rowCount) return res.status(401).json({ error: 'Unauthorized' });
   }
   if (claims.role === 'agency') {
@@ -62,6 +72,7 @@ async function authenticate(req, res, next) {
   }
 
   req.user = { id: claims.id, email: claims.email, role: claims.role };
+  req.session = { jti: claims.jti ?? null, expiresAt: claims.exp };
   return next();
 }
 

@@ -76,6 +76,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<api-host>/api/auth/log
 
 An old token copied from a browser before the rotation should also get 401 from `GET /api/auth/me`.
 
+**After this branch is deployed,** one account's sessions can be ended without rotating the secret for everyone. Each request checks the token against the account, so a changed role or email ends that account's sessions immediately. To end every session of an account while keeping its role, run `UPDATE probashi_shield.users SET session_version = session_version + 1 WHERE lower(email) = '<email>';`. Signing out in the app revokes that browser's token on the server. Tokens issued by the November build carry no session data. They are not revoked by sign-out, but they still fail on a role or email change and expire within the hour.
+
 ### 1.5 Review what the public administrator did
 
 **Production, read-only.** Replace `:admin_id` with the id from 1.2.

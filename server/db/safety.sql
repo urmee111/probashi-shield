@@ -181,6 +181,16 @@ BEGIN
 END;
 $$;
 
+-- Sessions. Signing out records the token's id until it would have expired anyway; raising session_version
+-- ends every session of one account (for example after disabling it).
+ALTER TABLE probashi_shield.users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS probashi_shield.revoked_tokens (
+    jti UUID PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES probashi_shield.users (id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_revoked_tokens_expires ON probashi_shield.revoked_tokens (expires_at);
+
 -- Supabase exposes tables to its Data API through the anon and authenticated roles. This schema is
 -- private to the API, so make sure neither role can reach it even if a grant was added by hand.
 DO $$

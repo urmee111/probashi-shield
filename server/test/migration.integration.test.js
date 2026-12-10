@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const { databaseTest, disposableUrl, ensureAppRole } = require('./helpers/database');
 
 const tables = ['agencies', 'agency_accounts', 'agency_requests', 'audit_checks', 'audit_logs', 'caseworker_notifications', 'complaints', 'corridors', 'documents',
-  'journey_consents', 'journey_steps', 'journeys', 'payment_milestones', 'risk_reports', 'safety_evidence', 'users'];
+  'journey_consents', 'journey_steps', 'journeys', 'payment_milestones', 'revoked_tokens', 'risk_reports', 'safety_evidence', 'users'];
 
 test('migrations install fresh, upgrade the November production schema, and are idempotent', databaseTest, async t => {
   const { Client } = require('pg');
