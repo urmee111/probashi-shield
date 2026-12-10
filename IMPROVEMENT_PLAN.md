@@ -25,7 +25,7 @@ Tracks:
 | Phase | Days | Status | Finished | PR |
 |---|---|---|---|---|
 | 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
-| 1. Hero features | 2–7 | In progress (started Dec 11) | | branch `phase-1-hero-features` |
+| 1. Hero features | 2–7 | Built and tested; awaiting review, merge and the production migration | Dec 11 (code) | branch `phase-1-hero-features` |
 | 2. GovSync (RAIMS) | 5–9 | Not started | | |
 | 3. AI depth | 7–10 | Not started | | |
 | 4. Worker tools | 9–11 | Not started | | |
@@ -70,12 +70,12 @@ Tracks:
 
 ## Phase 1: Hero features (Day 2–7)
 
-- [ ] **Proactive Threat Response Engine.** When an agency's licence leaves Active, find affected workers, freeze their journeys through the existing self-healing engine, hold payment milestones, alert nominees and caseworkers, and write it all to the audit log.
-- [ ] **Agent Decision Trace.** One reusable timeline component showing what was detected, which source was checked, which rule applied and what action followed. Used by document audit, pathway optimizer, journey rollback and threat response.
-- [ ] **Scam Message Detector.** Paste a WhatsApp, Messenger or SMS message in Bangla, Banglish or English. Rule patterns plus Gemini classification, with rule-only fallback when Gemini fails. Agency names in the message are checked against the registry.
-- [ ] **Cross-document consistency.** Detect salary, employer and agency mismatches across offer letter, contract and visa.
-- [ ] **Prompt injection guard.** Instructions inside documents and messages are ignored; covered by tests.
-- [ ] **Explainable risk scoring.** Show how much each factor contributed to the fraud risk score.
+- [x] **Proactive Threat Response Engine.** When an agency's licence leaves Active, find affected workers, freeze their journeys through the existing self-healing engine, hold payment milestones, alert nominees and caseworkers, and write it all to the audit log. *(Dec 11: `changeAgencyStatus`, `agency_status_events`, admin licence card with a two-step confirm, worker notice; restoring the licence recovers the journey. Needs the schema migration in production.)*
+- [x] **Agent Decision Trace.** One reusable timeline component showing what was detected, which source was checked, which rule applied and what action followed. Used by document audit, pathway optimizer, journey rollback and threat response. *(Dec 11: `GET /journeys/:id/trace` built from the audit log; also on the scam check.)*
+- [x] **Scam Message Detector.** Paste a WhatsApp, Messenger or SMS message in Bangla, Banglish or English. Rule patterns plus Gemini classification, with rule-only fallback when Gemini fails. Agency names in the message are checked against the registry. *(Dec 11: `/scam-check`. Gemini only with consent, on a masked copy, with quotes verified; the message is never stored.)*
+- [x] **Cross-document consistency.** Detect salary, employer and agency mismatches across offer letter, contract and visa. *(Salary, employer, job title, licence, agency name and destination checks already existed. Dec 11 added a receipt for more than the fee written in the contract. Visa-expiry checks need new extraction fields and are left for Phase 3.)*
+- [x] **Prompt injection guard.** Instructions inside documents and messages are ignored; covered by tests. *(Dec 11: shared guard for English, Bangla and Banglish, resistant to zero-width characters; such text is flagged as a warning and never changes a verdict. `test/promptInjection.test.js` covers extraction, audit, scam check and assistant.)*
+- [x] **Explainable risk scoring.** Show how much each factor contributed to the fraud risk score. *(Dec 11: each factor shows the score without it.)*
 
 **Done when:** each feature has tests, works on the live demo accounts and shows a decision trace.
 
@@ -121,6 +121,7 @@ Checklist:
 - [ ] **Sensitive data masking:** passport, NID and phone numbers masked before logs, traces and LLM calls
 - [ ] **Secure document upload:** type and size limits, magic-byte checks, no raw file storage
 - [ ] **AI failure fallback:** every AI feature degrades to rules or manual input with a clear message
+- [ ] **Visa and date checks (moved from Phase 1):** extract visa expiry and departure dates, and warn when the visa expires before or soon after departure
 
 **Done when:** each AI feature works with Gemini switched off (fallback) and on, and no unmasked identifiers reach logs or the LLM.
 
