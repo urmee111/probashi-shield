@@ -54,9 +54,8 @@ test('fetch sends the identifying User-Agent and hashes the content', async () =
   await assert.rejects(fetchRegistry({ fetchImpl: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
 });
 
-const { canonicalLicenceNo } = require('../services/raimsRegistry');
+const { canonicalLicenceNo, diffLicences } = require('../services/raimsRegistry');
 const { assessLicence } = require('../services/agencyRegistry');
-const { diffLicences } = require('../services/registrySync');
 
 test('licence numbers are compared in one canonical form; demo licences never match', () => {
   assert.equal(canonicalLicenceNo('RL0001'), 'RL0001');

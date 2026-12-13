@@ -77,6 +77,28 @@ function countByStatus(agencies) {
   return counts;
 }
 
+// previous: Map of licence number to the stored { status, valid_until }; agencies: the newly parsed rows.
+function diffLicences(previous, agencies) {
+  const changes = [];
+  const current = new Set();
+  for (const a of agencies) {
+    current.add(a.licenceNo);
+    const before = previous.get(a.licenceNo);
+    if (!before) changes.push({ licenceNo: a.licenceNo, change: 'added', toStatus: a.status, toValidUntil: a.validUntil });
+    else if (before.status !== a.status || before.valid_until !== a.validUntil) {
+      changes.push({ licenceNo: a.licenceNo, change: 'changed', fromStatus: before.status, toStatus: a.status,
+        fromValidUntil: before.valid_until, toValidUntil: a.validUntil });
+    }
+  }
+  for (const [licenceNo, before] of previous) {
+    if (!current.has(licenceNo) && before.status !== 'Not listed') {
+      changes.push({ licenceNo, change: 'removed', fromStatus: before.status, toStatus: 'Not listed',
+        fromValidUntil: before.valid_until, toValidUntil: before.valid_until });
+    }
+  }
+  return changes;
+}
+
 async function fetchRegistry({ fetchImpl = fetch, timeoutMs = 60000 } = {}) {
   const response = await fetchImpl(SOURCE_URL, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' },
@@ -92,4 +114,4 @@ async function fetchRegistry({ fetchImpl = fetch, timeoutMs = 60000 } = {}) {
   };
 }
 
-module.exports = { SOURCE_URL, SOURCE_NAME, USER_AGENT, canonicalLicenceNo, parseRegistryHtml, parseValidity, isVerifiedStatus, countByStatus, fetchRegistry };
+module.exports = { SOURCE_URL, SOURCE_NAME, USER_AGENT, canonicalLicenceNo, parseRegistryHtml, parseValidity, isVerifiedStatus, countByStatus, diffLicences, fetchRegistry };

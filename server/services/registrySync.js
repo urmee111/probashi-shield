@@ -2,7 +2,7 @@
 // snapshot, and brings every directory agency with an official licence in line with the registry, which runs
 // the threat response on its journeys. All in the caller's transaction: a failure keeps the last good data.
 const crypto = require('node:crypto');
-const { SOURCE_URL, parseRegistryHtml, countByStatus } = require('./raimsRegistry');
+const { SOURCE_URL, parseRegistryHtml, countByStatus, diffLicences } = require('./raimsRegistry');
 const { assessLicence, findOfficialLicence } = require('./agencyRegistry');
 const { changeAgencyStatus } = require('../routes/journeys');
 
@@ -31,27 +31,6 @@ async function recordFailure(db, { error, sourceUrl = SOURCE_URL, contentSha256 
     [sourceUrl, fetchedAt, contentSha256, String(error.message || error).slice(0, 500)],
   );
   return row.id;
-}
-
-function diffLicences(previous, agencies) {
-  const changes = [];
-  const current = new Set();
-  for (const a of agencies) {
-    current.add(a.licenceNo);
-    const before = previous.get(a.licenceNo);
-    if (!before) changes.push({ licenceNo: a.licenceNo, change: 'added', toStatus: a.status, toValidUntil: a.validUntil });
-    else if (before.status !== a.status || before.valid_until !== a.validUntil) {
-      changes.push({ licenceNo: a.licenceNo, change: 'changed', fromStatus: before.status, toStatus: a.status,
-        fromValidUntil: before.valid_until, toValidUntil: a.validUntil });
-    }
-  }
-  for (const [licenceNo, before] of previous) {
-    if (!current.has(licenceNo) && before.status !== 'Not listed') {
-      changes.push({ licenceNo, change: 'removed', fromStatus: before.status, toStatus: 'Not listed',
-        fromValidUntil: before.valid_until, toValidUntil: before.valid_until });
-    }
-  }
-  return changes;
 }
 
 // The registry may lower a verified agency, and may restore one only when the registry itself lowered it.
@@ -134,4 +113,4 @@ async function applySnapshot(client, snapshot, { now = new Date() } = {}) {
   };
 }
 
-module.exports = { applySnapshot, recordFailure, fetchAllowed, diffLicences, MIN_HOURS_BETWEEN_FETCHES };
+module.exports = { applySnapshot, recordFailure, fetchAllowed, MIN_HOURS_BETWEEN_FETCHES };
