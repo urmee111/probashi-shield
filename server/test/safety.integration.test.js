@@ -792,6 +792,105 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     assert.equal(decisions.at(-1).kind, 'created');
   });
 
+  await t.test('a licence change between stored RAIMS snapshots runs the threat response end to end', async () => {
+    const { inTransaction } = require('../db/transaction');
+    const { applySnapshot, recordFailure, fetchAllowed } = require('../services/registrySync');
+    // Shaped like the public page; invented agencies, phones and addresses.
+    const page = rows => `<table id="agentTable"><thead><tr><th>#SL</th><th>License No</th><th>Agent Name</th><th>Address</th>
+      <th>Office Phone</th><th>License Status</th><th>License validity date</th></tr></thead><tbody>${rows.map(([no, name, status, valid]) =>
+      `<tr><td></td><td>${no}</td><td>${name}</td><td>1 Synthetic Road</td><td>01700000000</td><td>${status}</td><td>${valid}</td></tr>`).join('')}</tbody></table>`;
+    // Registry tables are global; start clean, and use licence numbers no earlier run has used.
+    for (const table of ['registry_licence_changes', 'registry_licences', 'registry_snapshots']) await pool.query(`DELETE FROM probashi_shield.${table}`);
+    const base = 100000 + Math.floor(Math.random() * 800000);
+    const [rlA, rlB, rlC] = [base, base + 1, base + 2].map(n => `RL${n}`);
+    const fillers = Array.from({ length: 8 }, (_, i) => [`RL${base + 10 + i}`, `Synthetic Filler ${i}`, 'Active', '01/Jan/2030']);
+    const sync = (rows, now = new Date()) => inTransaction(client => applySnapshot(client, { html: page([...rows, ...fillers]), sourceUrl: 'file:synthetic' }, { now }));
+
+    const { rows: [official] } = await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Synthetic Registry Overseas Ltd', $1, 'verified') RETURNING id`, [`rl-${base}`]);
+    const { rows: [flagged] } = await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Synthetic Flagged Manpower', $1, 'flagged') RETURNING id`, [rlB]);
+    const { rows: [impostor] } = await pool.query(
+      `INSERT INTO probashi_shield.agencies (name, license_no, status) VALUES ('Completely Different Travels', $1, 'verified') RETURNING id`, [rlC]);
+    const traveller = await user('registry-worker', 'worker');
+
+    // Before the first sync there is nothing official to answer with.
+    assert.equal((await call(null, 'GET', `/directory/licences/${rlA}`, 503)).data.code, 'registryNotSynced');
+    const first = await sync([
+      [rlA, 'SYNTHETIC REGISTRY OVERSEAS LIMITED', 'Active', '01/Jan/2030'],
+      [rlB, 'Synthetic Flagged Manpower', 'Active', '01/Jan/2030'],
+      [rlC, 'Real Licensed Agency', 'Active', '01/Jan/2030'],
+    ]);
+    assert.equal(first.changes, 0);
+    assert.deepEqual(first.agencyResponses, []);
+    const { data: { licence } } = await call(null, 'GET', `/directory/licences/rl ${base}`, 200);
+    assert.equal(licence.registryStatus, 'Active');
+    assert.equal(licence.official, true);
+    assert.equal(licence.source, 'BMET RAIMS public registry');
+    assert.equal(licence.verified, true);
+    assert.ok(!('directoryStatus' in licence));
+    assert.equal((await call(null, 'GET', '/directory/licences/RL7777', 404)).data.code, 'licenceNotListed');
+    await call(null, 'GET', '/directory/licences/DEMO-RL-001', 400);
+
+    const { data: started } = await call(traveller, 'POST', '/journeys', 201, { agencyId: official.id, corridorId: corridor.id });
+    const id = started.journey.id;
+    const check = (await pool.query(
+      `SELECT details FROM probashi_shield.audit_logs WHERE action = 'AGENCY_REGISTRY_CHECKED' AND entity_id = $1 ORDER BY id DESC LIMIT 1`, [id])).rows[0].details;
+    assert.equal(check.official, true);
+    assert.equal(check.source, 'BMET RAIMS public registry');
+
+    // The registry suspends the licence: the journey rolls back and payments freeze, with the registry as source.
+    const suspended = await sync([
+      [rlA, 'SYNTHETIC REGISTRY OVERSEAS LIMITED', 'Suspended', '01/Jan/2030'],
+      [rlB, 'Synthetic Flagged Manpower', 'Active', '01/Jan/2030'],
+      [rlC, 'Real Licensed Agency', 'Cancelled', '01/Jan/2030'],
+    ]);
+    assert.equal(suspended.changes, 2);
+    // Only the agency whose name matches the licence follows the registry; the impostor is not linked to it.
+    assert.deepEqual(suspended.agencyResponses, [{ agencyId: String(official.id), from: 'verified', to: 'suspended', journeysAffected: 1 }]);
+    const { data: frozen } = await call(traveller, 'GET', `/journeys/${id}`, 200);
+    assert.equal(frozen.journey.payment_frozen, true);
+    assert.equal(frozen.steps[0].status, 'failed');
+    const alert = frozen.alerts.find(row => row.action === 'AGENCY_LICENCE_ALERT');
+    assert.equal(alert.details.source, 'registry_sync');
+    assert.match(alert.details.reason, new RegExp(`BMET RAIMS public registry lists licence ${rlA} as Suspended`));
+    const { rows: changeRows } = await pool.query(
+      `SELECT licence_no, change, from_status, to_status FROM probashi_shield.registry_licence_changes
+       WHERE snapshot_id = $1 ORDER BY licence_no`, [suspended.snapshotId]);
+    assert.deepEqual(changeRows, [
+      { licence_no: rlA, change: 'changed', from_status: 'Active', to_status: 'Suspended' },
+      { licence_no: rlC, change: 'changed', from_status: 'Active', to_status: 'Cancelled' },
+    ]);
+    const { rows: [unlinked] } = await pool.query('SELECT status FROM probashi_shield.agencies WHERE id = $1', [impostor.id]);
+    assert.equal(unlinked.status, 'verified');
+
+    // A broken page (far fewer rows) and a failed fetch keep the last good data.
+    await assert.rejects(inTransaction(client => applySnapshot(client, { html: page([fillers[0]]) })), /broken page/);
+    await recordFailure(pool, { error: new Error('synthetic timeout') });
+    assert.equal(await fetchAllowed(pool), false);
+    assert.equal((await call(null, 'GET', `/directory/licences/${rlA}`, 200)).data.licence.registryStatus, 'Suspended');
+
+    // Restored in the registry: the registry lifts its own suspension; the administrator's flag stays.
+    const restored = await sync([
+      [rlA, 'SYNTHETIC REGISTRY OVERSEAS LIMITED', 'Active', '01/Jan/2030'],
+      [rlB, 'Synthetic Flagged Manpower', 'Active', '01/Jan/2030'],
+      [rlC, 'Real Licensed Agency', 'Cancelled', '01/Jan/2030'],
+    ]);
+    assert.deepEqual(restored.agencyResponses, [{ agencyId: String(official.id), from: 'suspended', to: 'verified', journeysAffected: 1 }]);
+    assert.equal((await call(traveller, 'GET', `/journeys/${id}`, 200)).data.journey.payment_frozen, false);
+    const { rows: [stillFlagged] } = await pool.query('SELECT status FROM probashi_shield.agencies WHERE id = $1', [flagged.id]);
+    assert.equal(stillFlagged.status, 'flagged');
+
+    // An Active licence whose validity date has passed is expired: blocked, and the threat response runs again.
+    const expired = await sync([
+      [rlA, 'SYNTHETIC REGISTRY OVERSEAS LIMITED', 'Active', '01/Jan/2020'],
+      [rlB, 'Synthetic Flagged Manpower', 'Active', '01/Jan/2030'],
+      [rlC, 'Real Licensed Agency', 'Cancelled', '01/Jan/2030'],
+    ]);
+    assert.deepEqual(expired.agencyResponses, [{ agencyId: String(official.id), from: 'verified', to: 'suspended', journeysAffected: 1 }]);
+    assert.equal((await call(other, 'POST', '/journeys', 422, { agencyId: official.id, corridorId: corridor.id })).data.code, 'agencyNotVerified');
+  });
+
   await t.test('the scam check answers from the rules and the registry, and stores nothing but the outcome', async () => {
     const message = 'Malaysia factory job, 100% visa guarantee. Khoroch 3 lakh, advance 50k bkash e 01712345678. Licence RL-0000.';
     await call(null, 'POST', '/scam/check', 401, { text: message });

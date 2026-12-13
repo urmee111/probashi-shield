@@ -10,9 +10,16 @@ const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8,
 function decodeText(html) {
   return html
     .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') // &amp; last, so "&amp;lt;" stays "&lt;"
     .replace(/\s+/g, ' ').trim();
+}
+
+// "RL0001", "rl-1" and "RL 0001" are one licence. Returns null for anything that is not an RL number,
+// so demo licences such as "DEMO-RL-001" never match the official registry.
+function canonicalLicenceNo(value) {
+  const m = /^RL(\d{1,6})$/.exec(String(value ?? '').toUpperCase().replace(/[\s-]+/g, ''));
+  return m ? `RL${m[1].replace(/^0+(?=\d)/, '').padStart(4, '0')}` : null;
 }
 
 // "01/Mar/2027" → "2027-03-01"; anything else → null (counted as a parse problem by the caller).
@@ -36,18 +43,24 @@ function parseRegistryHtml(html) {
 
   const agencies = [];
   const errors = [];
+  const seen = new Set();
   const body = /<tbody[^>]*>([\s\S]*?)<\/tbody>/i.exec(table[1]);
   for (const row of (body ? body[1] : '').matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const cells = [...row[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => decodeText(c[1]));
-    const licenceNo = (cells[idx.licence] || '').toUpperCase().replace(/\s+/g, '');
+    const licenceNo = canonicalLicenceNo(cells[idx.licence]);
     const name = cells[idx.name] || '';
     const status = cells[idx.status] || '';
     const validityText = cells[idx.validity] || '';
     const validUntil = parseValidity(validityText);
-    if (!/^RL\d+$/.test(licenceNo) || !name || !status) {
-      errors.push({ licenceNo: licenceNo || null, problem: 'missing licence number, name or status' });
+    if (!licenceNo || !name || !status) {
+      errors.push({ licenceNo: cells[idx.licence] || null, problem: 'missing licence number, name or status' });
       continue;
     }
+    if (seen.has(licenceNo)) {
+      errors.push({ licenceNo, problem: 'listed more than once; the first row is kept' });
+      continue;
+    }
+    seen.add(licenceNo);
     if (validityText && !validUntil) errors.push({ licenceNo, problem: `unreadable validity date "${validityText}"` });
     agencies.push({ licenceNo, name, status, validUntil });
   }
@@ -79,4 +92,4 @@ async function fetchRegistry({ fetchImpl = fetch, timeoutMs = 60000 } = {}) {
   };
 }
 
-module.exports = { SOURCE_URL, SOURCE_NAME, USER_AGENT, parseRegistryHtml, parseValidity, isVerifiedStatus, countByStatus, fetchRegistry };
+module.exports = { SOURCE_URL, SOURCE_NAME, USER_AGENT, canonicalLicenceNo, parseRegistryHtml, parseValidity, isVerifiedStatus, countByStatus, fetchRegistry };

@@ -53,3 +53,47 @@ test('fetch sends the identifying User-Agent and hashes the content', async () =
   assert.match(snapshot.contentSha256, /^[0-9a-f]{64}$/);
   await assert.rejects(fetchRegistry({ fetchImpl: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
 });
+
+const { canonicalLicenceNo } = require('../services/raimsRegistry');
+const { assessLicence } = require('../services/agencyRegistry');
+const { diffLicences } = require('../services/registrySync');
+
+test('licence numbers are compared in one canonical form; demo licences never match', () => {
+  assert.equal(canonicalLicenceNo('RL0001'), 'RL0001');
+  assert.equal(canonicalLicenceNo('rl-1'), 'RL0001');
+  assert.equal(canonicalLicenceNo(' RL 2058 '), 'RL2058');
+  assert.equal(canonicalLicenceNo('RL12345'), 'RL12345');
+  assert.equal(canonicalLicenceNo('DEMO-RL-001'), null);
+  assert.equal(canonicalLicenceNo('RL'), null);
+  assert.equal(canonicalLicenceNo(null), null);
+});
+
+test('licence assessment: warn in the last 30 days, block after the validity date, only Active passes', () => {
+  const now = new Date('2026-12-13T12:00:00Z');
+  const active = valid => assessLicence({ status: 'Active', valid_until: valid }, now);
+  assert.deepEqual([active('2027-06-01').verified, active('2027-06-01').expiryWarning], [true, false]);
+  assert.deepEqual([active('2027-01-05').verified, active('2027-01-05').expiryWarning, active('2027-01-05').expiresInDays], [true, true, 23]);
+  assert.equal(active('2026-12-13').verified, true, 'valid through the last day');
+  assert.deepEqual([active('2026-12-12').verified, active('2026-12-12').expired, active('2026-12-12').directoryStatus], [false, true, 'suspended']);
+  assert.equal(active(null).verified, true);
+  assert.equal(assessLicence({ status: 'Cancelled', valid_until: '2030-01-01' }, now).directoryStatus, 'revoked');
+  for (const status of ['Suspended', 'Server Locked', 'Expired', 'Not listed']) {
+    assert.equal(assessLicence({ status, valid_until: '2030-01-01' }, now).directoryStatus, 'suspended', status);
+  }
+});
+
+test('snapshot diff finds added, changed and removed licences', () => {
+  const previous = new Map([
+    ['RL0001', { status: 'Active', valid_until: '2027-01-01' }],
+    ['RL0002', { status: 'Active', valid_until: '2027-01-01' }],
+    ['RL0003', { status: 'Active', valid_until: '2027-01-01' }],
+  ]);
+  const changes = diffLicences(previous, [
+    { licenceNo: 'RL0001', status: 'Active', validUntil: '2027-01-01' },
+    { licenceNo: 'RL0002', status: 'Suspended', validUntil: '2027-01-01' },
+    { licenceNo: 'RL0004', status: 'Active', validUntil: '2028-01-01' },
+  ]);
+  assert.deepEqual(changes.map(c => [c.licenceNo, c.change, c.toStatus]), [
+    ['RL0002', 'changed', 'Suspended'], ['RL0004', 'added', 'Active'], ['RL0003', 'removed', 'Not listed'],
+  ]);
+});
