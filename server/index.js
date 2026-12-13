@@ -98,6 +98,32 @@ function startJourneySweep() {
   console.log(`Journey expiry sweep runs every ${period / 1000} s.`);
 }
 
+// Syncs the BMET RAIMS registry from inside the web service, which the uptime ping keeps awake (Render's
+// free plan has no cron jobs). Off unless REGISTRY_SYNC=on. Checks hourly; syncOnce itself fetches at most
+// once every 20 hours, failed attempts included.
+function startRegistrySync() {
+  if (process.env.REGISTRY_SYNC !== 'on') {
+    console.log('RAIMS registry sync is off (set REGISTRY_SYNC=on to enable).');
+    return;
+  }
+  const { syncOnce } = require('./db/raimsSync');
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await syncOnce();
+    } catch (error) {
+      console.error(error.message);
+    } finally {
+      running = false;
+    }
+  };
+  tick();
+  setInterval(tick, 3600_000).unref();
+  console.log('RAIMS registry sync is on (checked hourly, fetched at most daily).');
+}
+
 if (require.main === module) {
   const port = Number(process.env.PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -111,6 +137,7 @@ if (require.main === module) {
     Promise.all([checkConnection(), checkConnection(), checkConnection()])
       .catch(error => console.error('Database warm-up failed', error.code || error.name));
     startJourneySweep();
+    startRegistrySync();
   });
 }
 

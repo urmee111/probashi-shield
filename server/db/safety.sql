@@ -226,6 +226,44 @@ ALTER TABLE probashi_shield.caseworker_notifications DROP CONSTRAINT IF EXISTS c
 ALTER TABLE probashi_shield.caseworker_notifications ADD CONSTRAINT caseworker_notifications_kind_check
     CHECK (kind IN ('journey_rollback', 'journey_recovered', 'agency_licence_change'));
 
+-- Official licence registry (BMET RAIMS public page, read at most daily by db/raimsSync.js). Only licence
+-- number, name, status and validity are kept: never phone numbers or addresses. Every fetch attempt is one
+-- snapshot row; a failed fetch or parse changes nothing in registry_licences, so the last good data stays.
+CREATE TABLE IF NOT EXISTS probashi_shield.registry_snapshots (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source TEXT NOT NULL CHECK (source IN ('raims')),
+    source_url TEXT NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    outcome TEXT NOT NULL CHECK (outcome IN ('ok', 'failed')),
+    content_sha256 CHAR(64),
+    agency_count INTEGER CHECK (agency_count >= 0),
+    parse_error_count INTEGER CHECK (parse_error_count >= 0),
+    status_counts JSONB,
+    changes_count INTEGER CHECK (changes_count >= 0),
+    error TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_registry_snapshots_source ON probashi_shield.registry_snapshots (source, id DESC);
+CREATE TABLE IF NOT EXISTS probashi_shield.registry_licences (
+    licence_no TEXT PRIMARY KEY CHECK (licence_no ~ '^RL[0-9]+$'),
+    name TEXT NOT NULL,
+    status TEXT NOT NULL,
+    valid_until DATE,
+    first_seen_snapshot_id BIGINT NOT NULL REFERENCES probashi_shield.registry_snapshots (id),
+    last_seen_snapshot_id BIGINT NOT NULL REFERENCES probashi_shield.registry_snapshots (id)
+);
+CREATE TABLE IF NOT EXISTS probashi_shield.registry_licence_changes (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    snapshot_id BIGINT NOT NULL REFERENCES probashi_shield.registry_snapshots (id),
+    licence_no TEXT NOT NULL,
+    change TEXT NOT NULL CHECK (change IN ('added', 'changed', 'removed')),
+    from_status TEXT,
+    to_status TEXT,
+    from_valid_until DATE,
+    to_valid_until DATE
+);
+CREATE INDEX IF NOT EXISTS ix_registry_licence_changes_licence
+    ON probashi_shield.registry_licence_changes (licence_no, id DESC);
+
 -- Supabase exposes tables to its Data API through the anon and authenticated roles. This schema is
 -- private to the API, so make sure neither role can reach it even if a grant was added by hand.
 DO $$

@@ -11,6 +11,8 @@
     "seed:users": "node db/seedUsers.js",
     "demo:reset": "node db/resetDemo.js",
     "sweep": "node db/sweep.js",
+    "registry:sync": "node db/raimsSync.js",
+    "registry:probe": "node db/raimsProbe.js",
     "test": "node --test"
   },
   "keywords": [],
