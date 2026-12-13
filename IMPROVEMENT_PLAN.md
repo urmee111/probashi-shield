@@ -25,8 +25,8 @@ Tracks:
 | Phase | Days | Status | Finished | PR |
 |---|---|---|---|---|
 | 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
-| 1. Hero features | 2–7 | Built and tested; awaiting review, merge and the production migration | Dec 11 (code) | branch `phase-1-hero-features` |
-| 2. GovSync (RAIMS) | 5–9 | Not started | | |
+| 1. Hero features | 2–7 | Merged and deployed; the production schema migration is still to run (owner) | Dec 11 (code), Dec 13 (merged) | #10 |
+| 2. GovSync (RAIMS) | 5–9 | In progress: licence registry sync and threat response done; fee, country and circular sources wait for Track B data | | branch `phase-2-govsync` |
 | 3. AI depth | 7–10 | Not started | | |
 | 4. Worker tools | 9–11 | Not started | | |
 | 5. Proof and evaluation | 10–13 | Not started | | |
@@ -94,12 +94,12 @@ Rules for this source:
 - Credit "BMET RAIMS public registry" wherever the data appears. Consider emailing BMET to tell them about the use.
 
 Checklist:
-- [ ] Local proof of concept: fetch, parse, count agencies by status (owner reviews before going further)
-- [ ] RAIMS sync job with snapshots, parse-error counts and last-good fallback
-- [ ] Real licence verification by RL number: status and expiry
-- [ ] Licence expiry checking (warn before expiry, block after)
-- [ ] Change detection between snapshots that triggers the Threat Response Engine
-- [ ] `agencyRegistry.js` returns `official: true`, source and check time for registry matches
+- [x] Local proof of concept: fetch, parse, count agencies by status (Dec 13; the owner delegated the review). One fetch: 2,863 agencies, 0 parse problems, 0 duplicate licences. Active 2,206, Expired 257, Cancelled 235, Suspended 147, Server Locked 18. `npm run registry:probe`
+- [x] RAIMS sync job with snapshots, parse-error counts and last-good fallback (Dec 13). `npm run registry:sync`, or in the web service with `REGISTRY_SYNC=on` (off until the owner approves). At most one fetch every 20 hours, failures included. A page with 20% fewer rows than the last good one is treated as broken.
+- [x] Real licence verification by RL number: status and expiry (Dec 13). `GET /api/directory/licences/:licenceNo` and a card on the Directory page, credited to the BMET RAIMS public registry
+- [x] Licence expiry checking (warn before expiry, block after) (Dec 13). Warning in the last 30 days; an Active licence past its validity date counts as expired
+- [x] Change detection between snapshots that triggers the Threat Response Engine (Dec 13). The registry may lower a verified agency and lift only its own suspensions, never an administrator's decision. A licence quoted under a plainly different name is not linked.
+- [x] `agencyRegistry.js` returns `official: true`, source and check time for registry matches (Dec 13). Demo agencies (`DEMO-RL-…`) never match and stay `official: false`.
 - [ ] Fee rules with source URL, effective date, last-verified date and versions
 - [ ] Country-specific migration rules
 - [ ] BOESL job circulars imported with source; "matches an official circular" check
