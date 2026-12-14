@@ -27,7 +27,7 @@ Tracks:
 | 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
 | 1. Hero features | 2–7 | Done | Dec 14 (production migration) | #10 |
 | 2. GovSync (RAIMS) | 5–9 | In progress: the licence registry is live (daily sync on since Dec 14); fee, country and circular sources wait for Track B data | | #11 (merged) |
-| 3. AI depth | 7–10 | Built and tested; awaiting review and merge | Dec 14 (code) | branch `phase-3-ai-depth` |
+| 3. AI depth | 7–10 | Built and tested; awaiting review and merge | Dec 14 (code) | #12 (open) |
 | 4. Worker tools | 9–11 | Not started | | |
 | 5. Proof and evaluation | 10–13 | Not started | | |
 | 6. Submission | 13–15 | Not started | | |
