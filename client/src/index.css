@@ -7,8 +7,9 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
-    --font-heading: 'Space Grotesk', 'Noto Sans Bengali Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-sans: 'IBM Plex Sans', 'Noto Sans Bengali Variable', ui-sans-serif, system-ui, sans-serif;
+    /* The device's own Bangla fonts are named because an unnamed fallback is slow to find: it held up the first text. */
+    --font-heading: 'Space Grotesk', 'Noto Sans Bengali Variable', 'Noto Sans Bengali', 'Nirmala UI', 'Bangla Sangam MN', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', 'Noto Sans Bengali Variable', 'Noto Sans Bengali', 'Nirmala UI', 'Bangla Sangam MN', ui-sans-serif, system-ui, sans-serif;
     /* ShottiKina passport palette */
     --color-ink: var(--ink);
     --color-pass: var(--pass);

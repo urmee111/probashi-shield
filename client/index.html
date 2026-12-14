@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="বিদেশে চাকরির মেসেজ বা বিজ্ঞাপন সত্যি কিনা, এজেন্সির লাইসেন্স সচল কিনা, টাকা দেওয়ার আগে বিনামূল্যে যাচাই করুন। অ্যাকাউন্ট লাগে না।" />
     <!-- The preview shown when the link is shared on Facebook, Messenger or WhatsApp. The image needs a full address. -->
@@ -39,7 +40,8 @@
     <style>[data-boot="app"] #intro { display: none; }</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" />
+    <!-- Latin fonts only, so the page does not wait for them: media="print" keeps the file from blocking the first paint. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" media="print" onload="this.media='all'" />
     <title>সত্যি কিনা · ShottiKina</title>
   </head>
   <body>

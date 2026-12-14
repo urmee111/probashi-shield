@@ -13,6 +13,7 @@ import { EmptyState, ErrorAlert, PageHeader, Spinner } from '@/components/shared
 import { Button, buttonVariants } from '@/components/ui/button';
 import { RiskSignals } from '@/components/safety';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 
 export default function ForensicsPage() {
@@ -21,6 +22,7 @@ export default function ForensicsPage() {
   const isWorker = user.role === 'worker';
   const [documents, setDocuments] = useState([]);
   const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(isWorker);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
 
@@ -33,6 +35,8 @@ export default function ForensicsPage() {
       setReport(current => current ?? (latest ? { auditId: latest.id, ...latest.report } : null));
     } catch (failure) {
       setError(apiError(failure));
+    } finally {
+      setLoading(false);
     }
   }, [isWorker]);
 
@@ -86,7 +90,10 @@ export default function ForensicsPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
-          {isWorker ? (
+          {loading ? (
+            // Holds the space: the saved result sits above the documents and would push them down on arrival.
+            <Skeleton className="h-svh rounded-xl" />
+          ) : isWorker ? (
             <>
               <AuditResultCard report={report} />
               {report?.auditId && <div className="space-y-3">

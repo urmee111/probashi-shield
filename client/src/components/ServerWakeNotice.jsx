@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '@/api';
 import { useI18n } from '@/i18n';
 import { Spinner } from '@/components/shared';
@@ -44,9 +45,12 @@ export default function ServerWakeNotice() {
 
   if (state === 'checking' || state === 'ok') return null;
   return (
-    <div role="status" className="sticky top-0 z-50 border-b bg-card px-4 py-2.5 text-card-foreground shadow-sm">
+    // Over the page, above the phone tab bar: in the flow it would push everything down under a finger.
+    <div role="status" className="print:hidden fixed inset-x-0 bottom-0 z-50 border-t bg-card max-sm:bottom-16 px-4 py-2.5 text-card-foreground shadow-sm">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center text-sm">
-        {state === 'waking' ? (
+        {!navigator.onLine ? (
+          <span><b>{t('wake.offlineTitle')}</b> <Link className="underline underline-offset-4" to="/guide">{t('wake.offlineBody')}</Link></span>
+        ) : state === 'waking' ? (
           <>
             <Spinner className="size-4 shrink-0" />
             <span><b>{t('wake.title')}</b> {t('wake.body')}</span>

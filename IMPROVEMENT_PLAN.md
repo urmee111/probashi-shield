@@ -110,7 +110,7 @@ Checklist:
 **Track B**
 - [ ] Collect the latest official fee notices (PDF or link) per destination
 - [ ] Collect 5–10 recent BOESL job circulars
-- [ ] Collect embassy and helpline contacts per destination from official sites
+- [x] Collect embassy and helpline contacts per destination from official sites *(Dec 15: six destinations, in `client/src/data/officialGuide.js` with source and checked date)*
 
 **Done when:** a real licence status change, simulated against a stored snapshot, triggers the Threat Response Engine end to end.
 
@@ -134,7 +134,7 @@ Checklist:
 - [ ] **Complaint evidence pack** (→ SHOTTIKINA 5D): downloadable PDF with findings, decision trace, payment history and the official rules cited
 - [ ] **Migration debt risk simulator** (→ SHOTTIKINA 5E): loan, interest, salary and living costs to break-even month and debt-trap warnings
 - [ ] **Personalized safety risk timeline** (→ SHOTTIKINA 5F): upcoming deadlines, expiries and payment risks for the worker's journey
-- [ ] **Offline safety card** (→ SHOTTIKINA 4): emergency contacts and embassy information available without internet (PWA cache) and printable
+- [x] **Offline safety card** (→ SHOTTIKINA 4): emergency contacts and embassy information available without internet (PWA cache) and printable *(Dec 15: the card on `/guide`)*
 - [ ] **Community fraud pattern intelligence** (→ SHOTTIKINA 7, after the hackathon): cluster complaints and ledger reports (shared phone numbers, fee spikes by corridor), labelled as demo data
 
 **Done when:** each tool works on a phone and is reachable from the worker's main screens.

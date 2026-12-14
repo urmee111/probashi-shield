@@ -104,7 +104,7 @@ export default function AuditResultCard({ report }) {
           <Icon className="size-6 shrink-0" aria-hidden="true" />
           <div>
             <p className="text-xs opacity-90">{t('audit.label')} {report.auditId ? `#${report.auditId}` : ''}</p>
-            <h3 className="font-semibold">{t(`audit.${report.feeVerdict ?? 'unknown'}`, {}, t('audit.unknown'))}</h3>
+            <h2 className="font-semibold">{t(`audit.${report.feeVerdict ?? 'unknown'}`, {}, t('audit.unknown'))}</h2>
           </div>
         </div>
         <div className="text-right">
@@ -145,7 +145,7 @@ export default function AuditResultCard({ report }) {
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-4">
             <section>
-              <h4 className="mb-2 text-sm font-semibold">{t('audit.discrepancies', { count: mismatches.length })}</h4>
+              <h3 className="mb-2 text-sm font-semibold">{t('audit.discrepancies', { count: mismatches.length })}</h3>
               {mismatches.length ? (
                 <ul className="space-y-2">
                   {mismatches.map((mismatch, index) => {
@@ -163,7 +163,7 @@ export default function AuditResultCard({ report }) {
               ) : <p className="text-sm text-muted-foreground">{t('audit.noneFound')}</p>}
             </section>
             <section>
-              <h4 className="mb-2 text-sm font-semibold">{t('audit.registry')}</h4>
+              <h3 className="mb-2 text-sm font-semibold">{t('audit.registry')}</h3>
               <ul className="divide-y text-sm">
                 {agencyChecks.map(check => (
                   <li key={check.license} className="flex items-center justify-between gap-2 py-1.5">
@@ -176,7 +176,7 @@ export default function AuditResultCard({ report }) {
             </section>
           </div>
           <section>
-            <h4 className="mb-3 text-sm font-semibold">{t('audit.why')}</h4>
+            <h3 className="mb-3 text-sm font-semibold">{t('audit.why')}</h3>
             <FactorBars factors={fraudRisk?.topFactors} />
           </section>
         </div>
