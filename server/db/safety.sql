@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS probashi_shield.agency_accounts (
 
 -- Agency representation workflow. A person asks to represent a registry agency from an account with no worker
 -- records; an administrator approves (recording how representation was verified), rejects or later revokes.
--- verified stays the flag the API checks, and always equals status = 'approved'. This is ProbashiShield's own
+-- verified stays the flag the API checks, and always equals status = 'approved'. This is ShottiKina's own
 -- review of who speaks for an agency, not a government verification of the agency.
 ALTER TABLE probashi_shield.agency_accounts
     ADD COLUMN IF NOT EXISTS status TEXT,
@@ -263,6 +263,10 @@ CREATE TABLE IF NOT EXISTS probashi_shield.registry_licence_changes (
 );
 CREATE INDEX IF NOT EXISTS ix_registry_licence_changes_licence
     ON probashi_shield.registry_licence_changes (licence_no, id DESC);
+
+-- The app was renamed ShottiKina on Dec 14, 2026: seeded rule sources that name it follow. Idempotent.
+UPDATE probashi_shield.corridors SET rule_source = replace(rule_source, 'ProbashiShield proposal', 'ShottiKina proposal')
+    WHERE rule_source LIKE '%ProbashiShield proposal%';
 
 -- Supabase exposes tables to its Data API through the anon and authenticated roles. This schema is
 -- private to the API, so make sure neither role can reach it even if a grant was added by hand.

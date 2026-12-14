@@ -40,7 +40,7 @@ export const test = base.extend({
       const context = await browser.newContext({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL, acceptDownloads: true });
       await context.addInitScript(([language, colour]) => {
         if (!localStorage.getItem('ps_lang')) localStorage.setItem('ps_lang', language);
-        if (!localStorage.getItem('probashishield_theme')) localStorage.setItem('probashishield_theme', colour);
+        if (!localStorage.getItem('shottikina_theme')) localStorage.setItem('shottikina_theme', colour);
       }, [lang, theme]);
       contexts.push(context);
       return context.newPage();

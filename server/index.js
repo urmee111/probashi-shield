@@ -132,7 +132,7 @@ if (require.main === module) {
   if (!process.env.JWT_SECRET) throw new Error('Set JWT_SECRET in server/.env.');
 
   app.listen(port, () => {
-    console.log(`Shottikina API listening on port ${port}`);
+    console.log(`ShottiKina API listening on port ${port}`);
     // Open a few database connections now so early requests (some run queries in parallel) skip the ~2 s TLS handshake.
     Promise.all([checkConnection(), checkConnection(), checkConnection()])
       .catch(error => console.error('Database warm-up failed', error.code || error.name));

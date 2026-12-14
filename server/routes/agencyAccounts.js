@@ -5,7 +5,7 @@ const { authenticate, requireRole, isRecordId } = require('../middleware/auth');
 const { logAudit } = require('../services/auditLogger');
 const { requestError, cleanText } = require('../services/safetyRecords');
 
-// Agency representation: who may speak for a registry agency inside Shottikina. Approval is an
+// Agency representation: who may speak for a registry agency inside ShottiKina. Approval is an
 // administrator's review of the representative, recorded with how it was verified. It is not, and is never
 // shown as, a government verification of the agency itself.
 const router = express.Router();

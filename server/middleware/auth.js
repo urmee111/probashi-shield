@@ -9,7 +9,10 @@ const privilegedRoles = new Set(['admin', 'caseworker', 'agency']);
 const demoDomain = '@demo.com';
 const maxId = 9223372036854775807n;
 const resourceOwner = Symbol('resourceOwner');
-const tokenIssuer = 'probashi-shield';
+const tokenIssuer = 'shottikina';
+// Tokens signed before the rename carry the old issuer. They expire within an hour, so accepting it keeps
+// everyone signed in across the deploy. shortcut: drop 'probashi-shield' once a deploy is a day old.
+const acceptedIssuers = [tokenIssuer, 'probashi-shield'];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isRecordId(id) {
@@ -34,7 +37,7 @@ async function authenticate(req, res, next) {
   try {
     claims = jwt.verify(bearer[1], process.env.JWT_SECRET, {
       algorithms: ['HS256'],
-      issuer: tokenIssuer,
+      issuer: acceptedIssuers,
     });
   } catch {
     return res.status(401).json({ error: 'Unauthorized' });

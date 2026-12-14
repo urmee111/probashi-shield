@@ -57,7 +57,7 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
 
   async function call(actor, method, url, expected, body) {
     const headers = {};
-    if (actor) headers.authorization = `Bearer ${jwt.sign(actor, process.env.JWT_SECRET, { issuer: 'probashi-shield', expiresIn: '5m' })}`;
+    if (actor) headers.authorization = `Bearer ${jwt.sign(actor, process.env.JWT_SECRET, { issuer: 'shottikina', expiresIn: '5m' })}`;
     if (body && !(body instanceof FormData)) {
       headers['content-type'] = 'application/json';
       body = JSON.stringify(body);
@@ -74,6 +74,13 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     form.set('file', new Blob([text], { type: mime }), 'synthetic.pdf');
     return form;
   };
+
+  await t.test('tokens signed before the rename still work; any other issuer does not', async () => {
+    const asIssuer = async issuer => (await fetch(`${origin}/journeys`, { headers: {
+      authorization: `Bearer ${jwt.sign(worker, process.env.JWT_SECRET, { issuer, expiresIn: '5m' })}` } })).status;
+    assert.equal(await asIssuer('probashi-shield'), 200);
+    assert.equal(await asIssuer('someone-else'), 401);
+  });
 
   await t.test('evidence review, duplicate handling, privacy threshold and directory integration', async () => {
     const input = { agencyId: agency.id, corridorId: corridor.id, visaCategory: 'work', pattern: 'overcharge',
