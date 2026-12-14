@@ -128,7 +128,7 @@ const en = {
   'demo.blurb.nominee': 'Accept a private journey invitation.',
   'demo.blurb.admin': 'Live KPIs and the audit log.',
 
-  'login.welcome': 'Welcome to ProbashiShield',
+  'login.welcome': 'Welcome to Shottikina',
   'login.tagline': 'Safe, legal migration for Bangladeshi workers.',
   'login.signIn': 'Sign in',
   'login.register': 'Register',

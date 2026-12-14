@@ -171,13 +171,13 @@ function CaseDetails({ tracking, role, restored }) {
   const eventText = entry => [t(`s.${entry.action}`), entry.details?.to && t(`s.${entry.details.to}`), entry.details?.message].filter(Boolean).join(' · ');
   function download() {
     const lines = [
-      `ProbashiShield · ${t('s.cases')}`, t('s.localCase'),
+      `সত্যি কিনা · Shottikina · ${t('s.cases')}`, t('s.localCase'),
       `${t('s.tracking')} ${complaint.tracking_id}`, date(complaint.created_at), t(`s.${complaint.status}`),
       '', complaint.subject, complaint.description, '', findingText, findings?.needsConfirmation ? t('s.confirmation') : null,
       `${t('s.evidence')} (${evidence.length})`, '', t('s.timeline'),
       ...timeline.map(entry => `${date(entry.created_at)} · ${eventText(entry)}`),
     ].filter(value => value != null);
-    saveDownload(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), `ProbashiShield-${complaint.tracking_id}.txt`);
+    saveDownload(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), `Shottikina-${complaint.tracking_id}.txt`);
   }
   return (
     <Card>

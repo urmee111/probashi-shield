@@ -32,7 +32,7 @@
 
 | Phase | কাজ | জমার আগে লাগবে? | অবস্থা |
 |---|---|---|---|
-| 1 | নাম বদল | হ্যাঁ | শুরু হয়নি |
+| 1 | নাম বদল | হ্যাঁ | কোড তৈরি (১৪ ডিসেম্বর), PR বাকি; ট্রেডমার্ক খোঁজা বাকি |
 | 2 | লগইন ছাড়া ব্যবহার | হ্যাঁ | শুরু হয়নি |
 | 3 | বাংলা প্রথমে, Google-এ খুঁজে পাওয়া, মোবাইল | হ্যাঁ | শুরু হয়নি |
 | 4 | সরকারি লিংক আর অফলাইন সহায়তা | হ্যাঁ | শুরু হয়নি |
@@ -48,27 +48,31 @@
 ## Phase 1: নাম বদল (Rebrand)
 
 **যা বদলাবে (modify):**
-- [ ] [client/src/components/Brand.jsx](client/src/components/Brand.jsx): "ProbashiShield / প্রবাসী শিল্ড" বদলে "সত্যি কিনা / Shottikina"
-- [ ] লোগো: ঢালের ছবি (`ShieldMark`) বদলে নতুন চিহ্ন, যেমন ম্যাগনিফায়ারের ভেতরে প্রশ্নবোধক বা টিক চিহ্ন। নতুন চিহ্ন দিয়ে [client/public/favicon.svg](client/public/favicon.svg)-ও বদলাতে হবে
-- [ ] [client/src/components/AppNavbar.jsx](client/src/components/AppNavbar.jsx): `aria-label`
-- [ ] [client/src/i18n/en.js](client/src/i18n/en.js) আর [client/src/i18n/bn.js](client/src/i18n/bn.js): `login.welcome`
-- [ ] [client/src/i18n/safety.js](client/src/i18n/safety.js): যে চারটা বাক্যে নাম আছে (`publicRiskHint`, `localCase`, `representIntro`, `representQueueIntro`)
-- [ ] [client/src/pages/ComplaintsPage.jsx](client/src/pages/ComplaintsPage.jsx): ডাউনলোড ফাইলের শিরোনাম আর নাম (`Shottikina-<tracking>.txt`)
-- [ ] [client/index.html](client/index.html): `<title>` আর meta description (বাংলা অংশ Phase 3-এ)
-- [ ] [server/index.js](server/index.js): log বার্তা। [server/services/raimsRegistry.js](server/services/raimsRegistry.js): `USER_AGENT`। [server/services/ragAssistant.js](server/services/ragAssistant.js): উৎসের নাম আর উত্তরের লেখা
-- [ ] [server/routes/agencyAccounts.js](server/routes/agencyAccounts.js): কমেন্ট
-- [ ] ডকুমেন্টেশন: README, HACKATHON_SUBMISSION, DEPLOYMENT_RUNBOOK, docs/VIDEO_SCRIPT, docs/ProbashiShield-Documentation (html আর pdf)
-- [ ] README আর জমা দেওয়ার লেখায় এক লাইনে বলা: "probashishield.com-এর সাথে এই প্রজেক্টের কোনো সম্পর্ক নেই"
+- [x] [client/src/components/Brand.jsx](client/src/components/Brand.jsx): "ProbashiShield / প্রবাসী শিল্ড" বদলে "সত্যি কিনা / Shottikina"
+- [x] লোগো: ঢালের ছবি (`ShieldMark`) বদলে নতুন চিহ্ন, যেমন ম্যাগনিফায়ারের ভেতরে প্রশ্নবোধক বা টিক চিহ্ন। নতুন চিহ্ন দিয়ে [client/public/favicon.svg](client/public/favicon.svg)-ও বদলাতে হবে *(সোনালি ম্যাগনিফায়ারের ভেতরে টিক চিহ্ন, `BrandMark`। আগের favicon-টা Vite-এর নিজের লোগো ছিল)*
+- [x] [client/src/components/AppNavbar.jsx](client/src/components/AppNavbar.jsx): `aria-label`
+- [x] [client/src/i18n/en.js](client/src/i18n/en.js) আর [client/src/i18n/bn.js](client/src/i18n/bn.js): `login.welcome`
+- [x] [client/src/i18n/safety.js](client/src/i18n/safety.js): যে চারটা বাক্যে নাম আছে (`publicRiskHint`, `localCase`, `representIntro`, `representQueueIntro`)
+- [x] [client/src/pages/ComplaintsPage.jsx](client/src/pages/ComplaintsPage.jsx): ডাউনলোড ফাইলের শিরোনাম আর নাম (`Shottikina-<tracking>.txt`)
+- [x] [client/index.html](client/index.html): `<title>` আর meta description (বাংলা অংশ Phase 3-এ)
+- [x] [server/index.js](server/index.js): log বার্তা। [server/services/raimsRegistry.js](server/services/raimsRegistry.js): `USER_AGENT`। [server/services/ragAssistant.js](server/services/ragAssistant.js): উৎসের নাম আর উত্তরের লেখা
+- [x] [server/routes/agencyAccounts.js](server/routes/agencyAccounts.js): কমেন্ট
+- [x] ডকুমেন্টেশন: README, HACKATHON_SUBMISSION, DEPLOYMENT_RUNBOOK, docs/VIDEO_SCRIPT, docs/ProbashiShield-Documentation (html আর pdf) *(`docs/` Git-এ রাখা হয় না, তাই নতুন `Shottikina-Documentation.html` আর `.pdf` শুধু এই কম্পিউটারে আছে। পুরোনো দুটো ফাইল মুছিনি)*
+- [x] README আর জমা দেওয়ার লেখায় এক লাইনে বলা: "probashishield.com-এর সাথে এই প্রজেক্টের কোনো সম্পর্ক নেই"
 
 **যা বদলাবে না (data বা ব্যবহারকারী হারানোর ঝুঁকি আছে):**
 - ডেটাবেস schema `probashi_shield`। বদলালে সব query আর production ডেটা ভেঙে যাবে
 - `localStorage`-এর key `probashishield_theme`, আর `TOKEN_KEY` ও `USER_KEY`। বদলালে ব্যবহারকারীর সেটিং মুছে যাবে আর সবাই লগআউট হয়ে যাবেন
 - Vercel আর Render-এর URL। চাইলে পরে নতুন ডোমেইন যোগ করা যায়
 - `client/e2e-dist/` (build output, নিজে থেকেই নতুন করে তৈরি হয়)
+- JWT-এর `tokenIssuer: 'probashi-shield'` ([server/middleware/auth.js](server/middleware/auth.js)) আর test-এ তার কপি। বদলালে সবাই লগআউট হয়ে যাবেন
+- [server/db/safety.sql](server/db/safety.sql)-এর কমেন্ট। কমেন্ট বদলালেও migration ফাইলের hash বদলায়, তখন production আর Git-এর schema মেলে না
+- seed data-র `rule_source` লেখা ([server/db/seed.sql](server/db/seed.sql)) আর নভেম্বরের production fixture। production-এর corridor সারিতে এই লেখা আগে থেকেই আছে, আর fixture-টা পুরোনো অবস্থার রেকর্ড
+- সহায়কের নাম "প্রবাসী সহায়ক · Probashi Sahayak"। এটা ব্র্যান্ডের নাম না, আর প্ল্যানে এটা বদলাতে বলা নেই
 
 **অন্যান্য কাজ:**
-- [ ] ডোমেইন পাওয়া যায় কিনা দেখা: shottikina.com / .app / .org
-- [ ] বাংলাদেশে ট্রেডমার্কের তালিকায় নামটা খোঁজা (DPDT)
+- [x] ডোমেইন পাওয়া যায় কিনা দেখা: shottikina.com / .app / .org *(১৪ ডিসেম্বর RDAP-এ তিনটাই নিবন্ধিত নয় দেখাচ্ছে, অর্থাৎ খালি মনে হয়। কেনার আগে আবার দেখতে হবে)*
+- [ ] বাংলাদেশে ট্রেডমার্কের তালিকায় নামটা খোঁজা (DPDT) *(মালিকের কাজ: DPDT-র অনলাইনে খোঁজার মতো কোনো তালিকা আমি পাইনি)*
 
 **কাজ শেষ ধরা হবে যখন:** `grep -ri "probashi ?shield\|প্রবাসী শিল্ড"` চালালে শুধু উপরের "যা বদলাবে না" তালিকার জিনিস আসে, আর সব test পাস করে।
 

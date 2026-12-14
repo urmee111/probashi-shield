@@ -49,7 +49,7 @@ test('fetch sends the identifying User-Agent and hashes the content', async () =
   const fetchImpl = async (url, options) => { seen = { url, options }; return { ok: true, text: async () => page }; };
   const snapshot = await fetchRegistry({ fetchImpl });
   assert.equal(seen.url, 'https://raims.oep.gov.bd/agencies');
-  assert.match(seen.options.headers['User-Agent'], /ProbashiShield/);
+  assert.match(seen.options.headers['User-Agent'], /Shottikina/);
   assert.match(snapshot.contentSha256, /^[0-9a-f]{64}$/);
   await assert.rejects(fetchRegistry({ fetchImpl: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
 });
