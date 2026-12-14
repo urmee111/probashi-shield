@@ -39,7 +39,7 @@ export const test = base.extend({
     await use(async () => {
       const context = await browser.newContext({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL, acceptDownloads: true });
       await context.addInitScript(([language, colour]) => {
-        if (!localStorage.getItem('ps_lang')) localStorage.setItem('ps_lang', language);
+        if (!localStorage.getItem('ps_lang_choice')) localStorage.setItem('ps_lang_choice', language);
         if (!localStorage.getItem('shottikina_theme')) localStorage.setItem('shottikina_theme', colour);
       }, [lang, theme]);
       contexts.push(context);

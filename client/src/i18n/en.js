@@ -128,6 +128,11 @@ const en = {
   'demo.blurb.nominee': 'Accept a private journey invitation.',
   'demo.blurb.admin': 'Live KPIs and the audit log.',
 
+  'tab.label': 'Quick links',
+  'tab.check': 'Check',
+  'tab.agencies': 'Agencies',
+  'tab.journey': 'My journey',
+  'tab.shared': 'Shared journeys',
   'home.title': 'Check before you pay. Support until you fly.',
   'home.body': 'Got a job offer for abroad? Paste the message or type the agency\'s licence number. No account needed.',
   'home.accountTitle': 'Already talking to an agency?',

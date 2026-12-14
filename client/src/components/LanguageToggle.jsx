@@ -3,11 +3,11 @@ import { cn } from '@/lib/utils';
 import { useI18n } from '@/i18n';
 
 const options = [
-  { value: 'en', label: 'EN', name: 'English' },
   { value: 'bn', label: 'বাং', name: 'বাংলা' },
+  { value: 'en', label: 'EN', name: 'English' },
 ];
 
-// EN / বাং switch. `tone="dark"` sits on the ink nav, `tone="light"` on paper.
+// বাং / EN switch. `tone="dark"` sits on the ink nav, `tone="light"` on paper.
 export default function LanguageToggle({ className, tone = 'light' }) {
   const { lang, setLang, t } = useI18n();
   const dark = tone === 'dark';
