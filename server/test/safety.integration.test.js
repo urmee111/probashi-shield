@@ -192,6 +192,22 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     const { rows: [{ count: duplicates }] } = await pool.query(
       'SELECT count(*)::int FROM probashi_shield.documents WHERE worker_id = $1', [other.id]);
     assert.equal(duplicates, 3);
+    // Uploads are checked by content, not by the name or type the client claims, and the file itself is never
+    // kept: only its hash and the confirmed fields.
+    const disguised = new FormData();
+    disguised.set('doc_type', 'receipt');
+    disguised.set('allowExternalProcessing', 'true');
+    disguised.set('file', new Blob(['<html><script>alert(1)</script></html>'], { type: 'application/pdf' }), 'receipt.pdf');
+    assert.equal((await call(other, 'POST', '/documents/upload', 400, disguised)).data.code, 'INVALID_DOCUMENT_FILE');
+    const oversized = new FormData();
+    oversized.set('doc_type', 'receipt');
+    oversized.set('file', new Blob([Buffer.alloc(10 * 1024 * 1024 + 1, 0x25)], { type: 'application/pdf' }), 'big.pdf');
+    await call(other, 'POST', '/documents/upload', 413, oversized);
+    const { rows: [stored] } = await pool.query(
+      `SELECT count(*) FILTER (WHERE file_path IS NOT NULL)::int AS paths,
+              count(*) FILTER (WHERE extracted_data::text LIKE '%PDF-1.4%')::int AS bytes
+       FROM probashi_shield.documents WHERE worker_id = $1`, [other.id]);
+    assert.deepEqual(stored, { paths: 0, bytes: 0 });
 
     // Overcharge by country: averages and maxima use numeric multiples only, and every audit is counted.
     const country = `Testland ${fixture}`;
