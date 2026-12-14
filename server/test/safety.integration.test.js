@@ -203,11 +203,11 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     oversized.set('doc_type', 'receipt');
     oversized.set('file', new Blob([Buffer.alloc(10 * 1024 * 1024 + 1, 0x25)], { type: 'application/pdf' }), 'big.pdf');
     await call(other, 'POST', '/documents/upload', 413, oversized);
-    const { rows: [stored] } = await pool.query(
+    const { rows: [kept] } = await pool.query(
       `SELECT count(*) FILTER (WHERE file_path IS NOT NULL)::int AS paths,
               count(*) FILTER (WHERE extracted_data::text LIKE '%PDF-1.4%')::int AS bytes
        FROM probashi_shield.documents WHERE worker_id = $1`, [other.id]);
-    assert.deepEqual(stored, { paths: 0, bytes: 0 });
+    assert.deepEqual(kept, { paths: 0, bytes: 0 });
 
     // Overcharge by country: averages and maxima use numeric multiples only, and every audit is counted.
     const country = `Testland ${fixture}`;
