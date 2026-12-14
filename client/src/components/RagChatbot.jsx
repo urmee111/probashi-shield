@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Banknote, BookOpen, Building2, Check, ChevronDown, Compass, Palette, Route, Scale,
+  BadgeCheck, Banknote, BookOpen, Building2, Check, ChevronDown, Compass, Palette, Route, Scale,
   SearchCheck, SendHorizontal, ShieldAlert, Sparkles, SquarePen, X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
 import { useI18n } from '@/i18n';
+import { formatDate } from '@/format';
 
 const QUICK_PROMPTS = [
   { text: 'Malaysia jete 450000 taka chaitese, RL-9911 agency ki safe?', icon: Banknote },
   { text: 'Amar journey status ki?', icon: Route },
   { text: 'Agency amar passport rekhe dite chay, eta ki legal?', icon: ShieldAlert },
 ];
-const CITATION_ICONS = { corridor: Scale, agency: Building2, audit_check: SearchCheck, journey: Compass, static: BookOpen };
+const CITATION_ICONS = { corridor: Scale, agency: Building2, audit_check: SearchCheck, journey: Compass, static: BookOpen, registry: BadgeCheck };
 
 // Swatch colours mirror the theme variables in index.css. Passport is the app's own palette.
 const THEMES = [
@@ -74,15 +75,16 @@ function AssistantMessage({ message }) {
             <div className="mt-1 flex flex-wrap gap-1">
               {message.citations.map(citation => {
                 const Icon = CITATION_ICONS[citation.type] ?? BookOpen;
-                if (citation.type === 'static' && citation.url) return (
-                  <a key={citation.id} href={citation.url} target="_blank" rel="noreferrer" title={citation.source}
+                const label = citation.date ? `${citation.label} · ${formatDate(citation.date)}` : citation.label;
+                if (citation.url) return (
+                  <a key={`${citation.type}-${citation.id}`} href={citation.url} target="_blank" rel="noreferrer" title={citation.source}
                     className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--chat-soft)] px-2 py-0.5 text-[11px] text-[var(--chat-soft-fg)] underline">
-                    <Icon className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">{citation.label}</span>
+                    <Icon className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span>
                   </a>
                 );
                 return (
                   <span key={`${citation.type}-${citation.id}`} title={citation.source ?? ''} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--chat-soft)] px-2 py-0.5 text-[11px] text-[var(--chat-soft-fg)]">
-                    <Icon className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">{citation.label}</span>
+                    <Icon className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span>
                   </span>
                 );
               })}
