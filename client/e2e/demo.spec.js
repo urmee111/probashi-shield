@@ -73,7 +73,7 @@ test('original proposal demo: offer, audit, pathways, journey, expiry, alerts, c
     const audited = rahim.waitForResponse(response => response.url().endsWith('/documents/audit') && response.status() === 201);
     await rahim.getByRole('button', { name: t('forensics.runAudit') }).click();
     await audited;
-    await expect(rahim.getByText(t('mismatch.PROMISE_SALARY_LOWER'))).toBeVisible();
+    await expect(rahim.getByText(t('mismatch.PROMISE_SALARY_LOWER'), { exact: true })).toBeVisible();
     await rahim.getByRole('link', { name: t('pack.title') }).click();
     const pack = rahim.getByRole('article', { name: t('pack.title') });
     await expect(pack.getByRole('cell', { name: '1,500 MYR' })).toBeVisible();
