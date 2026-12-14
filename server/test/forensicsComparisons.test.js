@@ -92,3 +92,36 @@ test('a receipt for more than the fee in the contract is a warning; a smaller in
   assert.deepEqual(instalment.mismatches, []);
   assert.deepEqual(audit([doc(2, 'receipt', { total_fee_bdt: 250000 })]).mismatches, [], 'nothing to compare without an agreed fee');
 });
+
+test('visa expiry is checked against the departure date: expired, before departure, or too close after', () => {
+  const { runCrossDocumentAudit: audit, normalizeDocumentData } = require('../services/forensicsEngine');
+  const now = new Date('2026-12-14T12:00:00Z');
+  const docs = (visa, flight) => [
+    { id: 1, doc_type: 'visa', extraction_status: 'confirmed', extracted_data: { visa_expiry_date: visa } },
+    { id: 2, doc_type: 'other', extraction_status: 'confirmed', extracted_data: { departure_date: flight } },
+  ];
+  const visaCheck = report => report.mismatches.find(m => m.field === 'visa_expiry_date');
+
+  const before = audit({ documents: docs('2027-01-10', '2027-01-20'), now });
+  assert.equal(visaCheck(before).code, 'VISA_EXPIRES_BEFORE_DEPARTURE');
+  assert.equal(visaCheck(before).severity, 'warning');
+  assert.deepEqual(visaCheck(before).claims.map(c => c.value), ['2027-01-10', '2027-01-20']);
+  assert.match(before.explanationText, /visa expires on 2027-01-10, before the 2027-01-20 departure/);
+
+  const close = audit({ documents: docs('2027-02-01', '2027-01-20'), now });
+  assert.equal(visaCheck(close).code, 'VISA_EXPIRES_SOON_AFTER_DEPARTURE');
+  assert.equal(visaCheck(close).severity, 'review');
+  assert.equal(visaCheck(close).marginDays, 12);
+
+  assert.equal(visaCheck(audit({ documents: docs('2027-06-01', '2027-01-20'), now })), undefined);
+  assert.equal(visaCheck(audit({ documents: docs('2026-12-01', null), now })).code, 'VISA_EXPIRED');
+  assert.equal(visaCheck(audit({ documents: docs(null, '2027-01-20'), now })), undefined);
+  // A visa awaiting the worker's confirmation is not used.
+  const pending = docs('2027-01-10', '2027-01-20');
+  pending[0].extraction_status = 'needs_confirmation';
+  assert.equal(visaCheck(audit({ documents: pending, now })), undefined);
+
+  assert.equal(normalizeDocumentData({ visa_expiry_date: '২০২৭-০১-১০' }).visa_expiry_date, '2027-01-10');
+  assert.throws(() => normalizeDocumentData({ departure_date: '2027-02-30' }), /YYYY-MM-DD/);
+  assert.throws(() => normalizeDocumentData({ departure_date: '20/01/2027' }), /YYYY-MM-DD/);
+});

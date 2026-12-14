@@ -13,7 +13,7 @@ const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(
 const validExtraction = {
   employer_name: 'Demo Kuala Builders', agency_name: 'Demo Padma Recruitment', agency_license: 'DEMO-RL-001',
   destination_country: 'Malaysia', job_title: 'Construction Worker', monthly_salary_bdt: 45000, total_fee_bdt: 70000,
-  has_salary_clause: true, is_blurry_or_unclear: false,
+  visa_expiry_date: null, departure_date: null, has_salary_clause: true, is_blurry_or_unclear: false,
 };
 
 test('the guard finds instructions in English, Bangla and Banglish, and leaves contract wording alone', () => {

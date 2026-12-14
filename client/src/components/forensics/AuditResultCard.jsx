@@ -24,6 +24,10 @@ function describeMismatch(mismatch, t) {
     return [title, t('mismatch.salaryRange', { offered: mismatch.claims.map(claim => claim.value).join(', '),
       min: formatBdt(mismatch.range.min), max: formatBdt(mismatch.range.max) })];
   }
+  if (mismatch.code === 'VISA_EXPIRED') return [title, t('mismatch.visaExpired', { expiry: formatDate(mismatch.claims[0].value) })];
+  if (mismatch.code?.startsWith('VISA_EXPIRES')) {
+    return [title, t('mismatch.visaDates', { expiry: formatDate(mismatch.claims[0].value), departure: formatDate(mismatch.claims[1].value) })];
+  }
   if (mismatch.code === 'RECEIPT_ABOVE_AGREED_FEE') {
     return [title, t('mismatch.agreedFee', { agreed: mismatch.claims[0].value, receipt: mismatch.claims[1].value })];
   }
