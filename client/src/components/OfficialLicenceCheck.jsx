@@ -3,6 +3,7 @@ import { AlertTriangle, BadgeCheck } from 'lucide-react';
 import api, { apiError } from '@/api';
 import { formatDate } from '@/format';
 import { useI18n } from '@/i18n';
+import CheckYourself from '@/components/CheckYourself';
 import { ErrorAlert, Spinner } from '@/components/shared';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,7 @@ export default function OfficialLicenceCheck() {
               </AlertDescription>
             </Alert>
           )}
+          {outcome && <CheckYourself />}
         </div>
       </CardContent>
     </Card>

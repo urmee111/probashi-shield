@@ -4,16 +4,18 @@ import { AuthProvider, homeFor, landingFor, useAuth } from '@/auth';
 import { I18nProvider, useI18n } from '@/i18n';
 import { ThemeProvider } from '@/theme';
 import AppNavbar from '@/components/AppNavbar';
-import RagChatbot from '@/components/RagChatbot';
 import ServerWakeNotice from '@/components/ServerWakeNotice';
 import TabBar, { hasTabBar } from '@/components/TabBar';
 import { Spinner } from '@/components/shared';
 import { Toaster } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
+// The guide is in the main file, not loaded on demand, so public/sw.js keeps it for use without internet.
+import GuidePage from '@/pages/GuidePage';
 import HomePage from '@/pages/HomePage';
-import LoginPage from '@/pages/LoginPage';
 import ScamCheckPage from '@/pages/ScamCheckPage';
 
+const RagChatbot = lazy(() => import('@/components/RagChatbot'));
+const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
 const DirectoryPage = lazy(() => import('@/pages/DirectoryPage'));
 const ForensicsPage = lazy(() => import('@/pages/ForensicsPage'));
@@ -28,7 +30,7 @@ const SharingPage = lazy(() => import('@/pages/SharingPage'));
 const PROTECTED = ['/forensics', '/pathways', '/journey', '/risk', '/complaints', '/complaints/:tracking', '/sharing', '/profile', '/admin'];
 
 // The browser tab and search results name the public pages; everything else carries the app's name alone.
-const TITLES = { '/scam-check': 'scam.title', '/directory': 'dir.title', '/login': 'login.signIn' };
+const TITLES = { '/scam-check': 'scam.title', '/directory': 'dir.title', '/guide': 'guide.title', '/login': 'login.signIn' };
 
 function usePageTitle() {
   const { pathname } = useLocation();
@@ -50,22 +52,22 @@ function Page({ children }) {
   const tabs = hasTabBar(user);
   return (
     // --tabbar is the height the phone tab bar covers; the footer and the chat button stay above it.
-    <div className={cn('min-h-svh bg-background', tabs && 'max-sm:[--tabbar:4rem]')}>
+    <div className={cn('min-h-svh bg-background print:min-h-0', tabs && 'max-sm:[--tabbar:4rem]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2">
         {t('skip')}
       </a>
       <AppNavbar />
       {/* Keyed by user so a role switch remounts pages with correctly scoped data. */}
       <main id="main" className="mx-auto max-w-[1320px] px-4 pt-7 pb-10 sm:px-8 sm:pt-9 lg:px-12" key={user?.id}>
-        <Suspense fallback={<div className="flex justify-center py-16"><Spinner className="size-6" /></div>}>
+        <Suspense fallback={<div className="flex min-h-svh justify-center py-16"><Spinner className="size-6" /></div>}>
           {children}
         </Suspense>
       </main>
-      <footer className="mx-auto max-w-[1320px] px-4 pt-6 pb-[calc(7rem+var(--tabbar,0px))] text-center text-[11.5px] text-muted-foreground sm:px-8 lg:px-12">
+      <footer className="print:hidden mx-auto max-w-[1320px] px-4 pt-6 pb-[calc(7rem+var(--tabbar,0px))] text-center text-[11.5px] text-muted-foreground sm:px-8 lg:px-12">
         {t('footer.text')}
       </footer>
       {/* The assistant answers from the person's own records, so it needs an account. */}
-      {user && <RagChatbot key={`chat-${user.id}`} />}
+      {user && <div className="print:hidden"><Suspense><RagChatbot key={`chat-${user.id}`} /></Suspense></div>}
       {tabs && <TabBar user={user} />}
     </div>
   );
@@ -73,13 +75,14 @@ function Page({ children }) {
 
 function PublicShell() {
   const { pathname } = useLocation();
-  if (pathname === '/login') return <LoginPage />;
+  if (pathname === '/login') return <Suspense><LoginPage /></Suspense>;
   return (
     <Page>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/scam-check" element={<ScamCheckPage />} />
         <Route path="/directory" element={<DirectoryPage />} />
+        <Route path="/guide" element={<GuidePage />} />
         {PROTECTED.map(path => <Route key={path} path={path} element={<ToLogin />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -111,6 +114,7 @@ function Shell() {
         <Route path="/sharing" element={canShare ? <SharingPage /> : fallback} />
         <Route path="/scam-check" element={<ScamCheckPage />} />
         <Route path="/directory" element={<DirectoryPage />} />
+        <Route path="/guide" element={<GuidePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/admin" element={user.role === 'admin' ? <AdminPage /> : fallback} />
         <Route path="/login" element={<Navigate to={landingFor(user.role, location)} replace />} />

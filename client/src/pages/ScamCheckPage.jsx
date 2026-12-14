@@ -4,8 +4,10 @@ import { CheckCircle2, MessageSquareWarning, ShieldAlert, ShieldCheck } from 'lu
 import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
 import { useAuth } from '@/auth';
+import { COUNTRIES } from '@/data/officialGuide';
 import { formatBdt, formatNumber } from '@/format';
 import { useI18n } from '@/i18n';
+import CheckYourself from '@/components/CheckYourself';
 import { TraceDetails } from '@/components/DecisionTrace';
 import { TextArea } from '@/components/safety';
 import { AgencyStatusBadge, ErrorAlert, Field, PageHeader, Spinner, SwitchRow, Tone } from '@/components/shared';
@@ -40,10 +42,11 @@ function scamTrace(result) {
 
 function Result({ result }) {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const style = levelStyle[result.level];
   const Icon = style.icon;
   const { checks } = result;
+  const country = COUNTRIES.find(entry => entry.name === checks.destination)?.label[lang === 'bn' ? 1 : 0] ?? checks.destination;
   return (
     <Card className="animate-in fade-in-0 gap-0 py-0" aria-live="polite">
       <div className={cn('flex items-center gap-3 rounded-t-xl px-5 py-4', style.className)}>
@@ -81,13 +84,13 @@ function Result({ result }) {
             {checks.fee != null && (
               <div className="rounded-lg bg-muted/50 p-3 text-sm">
                 {t('scam.feeLine', { fee: formatBdt(checks.fee) })}
-                {checks.cap != null && <span className="block text-muted-foreground">{t('scam.capLine', { cap: formatBdt(checks.cap), country: checks.destination, multiple: formatNumber(checks.feeMultiple) })}</span>}
+                {checks.cap != null && <span className="block text-muted-foreground">{t('scam.capLine', { cap: formatBdt(checks.cap), country, multiple: formatNumber(checks.feeMultiple) })}</span>}
               </div>
             )}
             {checks.salary != null && (
               <div className="rounded-lg bg-muted/50 p-3 text-sm">
                 {t('scam.salaryLine', { salary: formatBdt(checks.salary) })}
-                {checks.salaryCeiling != null && <span className="block text-muted-foreground">{t('scam.ceilingLine', { ceiling: formatBdt(checks.salaryCeiling), country: checks.destination })}</span>}
+                {checks.salaryCeiling != null && <span className="block text-muted-foreground">{t('scam.ceilingLine', { ceiling: formatBdt(checks.salaryCeiling), country })}</span>}
               </div>
             )}
           </section>
@@ -104,6 +107,7 @@ function Result({ result }) {
             <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} to="/directory">{t('scam.openDirectory')}</Link>
             {result.level !== 'low' && <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} to="/risk">{t('scam.report')}</Link>}
           </div>
+          <CheckYourself country={checks.destination} />
         </section>
         {result.ai.requested && result.ai.status === 'unavailable' && <p className="text-xs text-muted-foreground">{t('scam.aiUnavailable')}</p>}
         <TraceDetails steps={scamTrace(result)} />

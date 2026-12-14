@@ -1,0 +1,11 @@
+{
+  "name": "সত্যি কিনা · ShottiKina",
+  "short_name": "সত্যি কিনা",
+  "description": "টাকা দেওয়ার আগে চাকরির মেসেজ আর এজেন্সির লাইসেন্স যাচাই করুন।",
+  "lang": "bn",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D2B22",
+  "theme_color": "#0D2B22",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -20,6 +20,7 @@ const links = [
   { to: '/journey', key: 'nav.journey', roles: ['worker', 'admin'] },
   { to: '/scam-check', key: 'nav.scam', roles: ['worker', 'nominee'], public: true },
   { to: '/directory', key: 'nav.directory', public: true },
+  { to: '/guide', key: 'nav.guide', roles: ['worker', 'nominee', 'caseworker'], public: true },
   { to: '/risk', key: 's.risk', roles: ['worker', 'admin', 'agency'] },
   { to: '/complaints', key: 's.cases', roles: ['worker', 'admin', 'caseworker'] },
   { to: '/sharing', key: 's.sharing', roles: ['worker', 'nominee'] },
@@ -60,10 +61,10 @@ export default function AppNavbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-gold/30 bg-ink text-[#EDEFE4]">
+    <header className="print:hidden sticky top-0 z-40 border-b border-gold/30 bg-ink text-[#EDEFE4]">
       <div className="mx-auto flex max-w-[1320px] items-center gap-4 px-4 py-3 md:gap-9 sm:px-8 md:py-[18px] lg:px-12">
         <NavLink to={user ? homeFor(user.role) : '/'} aria-label="সত্যি কিনা · ShottiKina" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand /></NavLink>
-        <nav className="hidden items-center gap-4 xl:flex" aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
+        <nav className="hidden items-center gap-4 min-[1400px]:flex" aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-5">
           <div className="flex items-center gap-1">
@@ -100,7 +101,7 @@ export default function AppNavbar() {
         </div>
       </div>
       {/* On phones a visitor has these same links in the tab bar. */}
-      <nav className={cn('flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 xl:hidden [&_a]:h-11', !user && 'max-sm:hidden')} aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
+      <nav className={cn('flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 min-[1400px]:hidden [&_a]:h-11', !user && 'max-sm:hidden')} aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
     </header>
   );
 }

@@ -20,6 +20,8 @@ test('original proposal demo: offer, audit, pathways, journey, expiry, alerts, c
     await expect(rahim.getByRole('alert')).toBeVisible();
     await signIn(rahim, users.rahim, 'worker');
     // Keyboard users reach the skip link first.
+    // The address changes just before the page is drawn, and a Tab pressed in between is lost.
+    await expect(rahim.getByRole('heading', { name: t('forensics.title'), level: 1 })).toBeVisible();
     await rahim.keyboard.press('Tab');
     await expect(rahim.getByRole('link', { name: t('skip') })).toBeFocused();
   });

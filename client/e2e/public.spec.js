@@ -1,4 +1,5 @@
 import { expect, prepareDatabase, test } from './fixtures.js';
+import { COUNTRIES, GENERAL_LINKS, HOTLINES } from '../src/data/officialGuide.js';
 
 // A first-time visitor: both checks work straight from the home page without an account, a personal page leads to
 // the login page and back, and signing out leaves nothing of that page for the next person.
@@ -59,4 +60,24 @@ test('the site opens in Bangla until the visitor picks English', async ({ browse
   await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
   await expect(html).toHaveAttribute('lang', 'en');
   await context.close();
+});
+
+// Every link and number shows where and when it was checked, and the card opens with no internet at all.
+test('the guide names its official sources and its safety card opens offline', async ({ newPerson, t, axe }) => {
+  for (const item of [HOTLINES, ...GENERAL_LINKS, ...COUNTRIES.flatMap(country => [...country.links, ...country.missions])]) {
+    expect(item.source, 'an official source').toMatch(/^https:\/\//);
+    expect(item.checked, 'the date it was checked').toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  }
+  const visitor = await newPerson();
+  await visitor.goto('/guide');
+  await visitor.getByLabel(t('guide.country')).selectOption('Cambodia');
+  await expect(visitor.getByRole('link', { name: '+66 81 870 8443' })).toHaveAttribute('href', 'tel:+66818708443');
+  await axe(visitor, 'guide');
+
+  await visitor.evaluate(() => navigator.serviceWorker.ready);
+  await visitor.context().setOffline(true);
+  await visitor.goto('/guide');
+  await expect(visitor.getByRole('link', { name: '+66 81 870 8443' })).toBeVisible();
+  await expect(visitor.getByText('16135', { exact: true })).toBeVisible();
+  await visitor.context().setOffline(false);
 });
