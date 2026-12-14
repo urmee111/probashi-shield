@@ -51,3 +51,36 @@ test('assistant uses known fee data, names its source and recovers when retrieva
   assert.match(degraded.reply, /১৬১৩৫/);
   assert.ok(degraded.citations.some(citation => citation.id === 'helpline' && citation.url.includes('probashi.gov.bd')));
 });
+
+test('assistant answers RL numbers from the official registry, with its source and date, in every language', async () => {
+  const fetched = '2026-12-14T15:29:13.757Z';
+  const registry = {
+    RL0001: { licence_no: 'RL0001', name: 'Synthetic Active Overseas', status: 'Active', valid_until: '2030-01-01' },
+    RL2058: { licence_no: 'RL2058', name: 'Synthetic Expired Travels', status: 'Active', valid_until: '2020-01-01' },
+  };
+  const db = { query: async (sql, params) => {
+    if (sql.includes('registry_snapshots')) return { rows: [{ fetched_at: fetched }] };
+    if (sql.includes('registry_licences')) return { rows: params[0].map(no => registry[no]).filter(Boolean) };
+    return { rows: [] };
+  } };
+  const en = await answer({ db, userId: 1, language: 'en', message: 'Is agency rl-1 safe? And RL 2058, RL7777?' });
+  assert.match(en.reply, /BMET RAIMS public registry \(copied 2026-12-14\): licence RL0001 \(Synthetic Active Overseas\) is Active, valid until 2030-01-01\./);
+  assert.match(en.reply, /RL2058 .*validity date has passed: do not pay/);
+  assert.match(en.reply, /Licence RL7777 is not in the BMET RAIMS public registry/);
+  assert.doesNotMatch(en.reply, /was not found in the registry/, 'no duplicate generic answer');
+  const cited = en.citations.filter(c => c.type === 'registry');
+  assert.deepEqual(cited.map(c => c.id), ['RL0001', 'RL2058', 'RL7777']);
+  assert.ok(cited.every(c => c.date === fetched && c.url === 'https://raims.oep.gov.bd/agencies' && c.source === 'BMET RAIMS public registry'));
+
+  const bn = await answer({ db, userId: 1, language: 'auto', message: 'RL০০০১ এজেন্সি কি নিরাপদ?' });
+  assert.equal(bn.language, 'bn');
+  assert.match(bn.reply, /BMET RAIMS সরকারি রেজিস্ট্রি \(2026-12-14-এ কপি\): লাইসেন্স RL0001/);
+  const banglish = await answer({ db, userId: 1, language: 'auto', message: 'RL7777 agency ki safe?' });
+  assert.equal(banglish.language, 'banglish');
+  assert.match(banglish.reply, /RL7777 BMET RAIMS sarkari registry te nei/);
+
+  // Before the first sync the assistant still answers, from the directory alone.
+  const unsynced = { query: async sql => ({ rows: sql.includes('registry_snapshots') ? [] : [] }) };
+  const fallback = await answer({ db: unsynced, userId: 1, language: 'en', message: 'Is RL7777 safe?' });
+  assert.match(fallback.reply, /RL7777 was not found in the registry/);
+});

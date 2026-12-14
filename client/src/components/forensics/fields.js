@@ -11,9 +11,11 @@ export const TEXT_FIELDS = [
 
 export const AMOUNT_FIELDS = ['total_fee_bdt', 'monthly_salary_bdt'];
 
+export const DATE_FIELDS = ['visa_expiry_date', 'departure_date'];
+
 export const EMPTY_FIELDS = {
   agency_name: '', agency_license: '', destination_country: '', job_title: '', employer_name: '',
-  total_fee_bdt: '', monthly_salary_bdt: '', has_salary_clause: '', is_blurry_or_unclear: false,
+  total_fee_bdt: '', monthly_salary_bdt: '', visa_expiry_date: '', departure_date: '', has_salary_clause: '', is_blurry_or_unclear: false,
 };
 
 export function fieldsFrom(data = {}) {
@@ -35,6 +37,7 @@ export function toPayload(fields, { includeBlurry = true } = {}) {
     const raw = String(fields[key]).replace(/,/g, '').trim();
     if (raw) payload[key] = Number(raw);
   }
+  for (const key of DATE_FIELDS) if (fields[key]) payload[key] = fields[key];
   if (fields.has_salary_clause) payload.has_salary_clause = fields.has_salary_clause === 'yes';
   if (includeBlurry) payload.is_blurry_or_unclear = Boolean(fields.is_blurry_or_unclear);
   return payload;

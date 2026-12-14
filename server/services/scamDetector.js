@@ -1,5 +1,6 @@
-const { normalizeDigits, licenseKey, generateWithGemini } = require('./forensicsEngine');
+const { licenseKey, generateWithGemini } = require('./forensicsEngine');
 const { instructionPattern } = require('./injectionGuard');
+const { maskText } = require('./sensitiveData');
 
 // Recruitment scam check for a pasted WhatsApp, Messenger or SMS message in Bangla, Banglish or English.
 // Rules decide: each red flag is an indicator with the matching text as evidence, licences are checked in the
@@ -12,13 +13,6 @@ const maxLength = 4000;
 const minLength = 10;
 
 // Personal identifiers are masked before anything is shown back, logged or sent to an AI model.
-const maskRules = [
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]'],
-  [/(?:\+?\s?88[\s-]?)?0?1[3-9](?:[\s-]?\d){8}\b/g, '[phone]'],
-  [/\b[A-Z]{1,2}\d{7}\b/g, '[passport]'],
-  [/\b\d{10,17}\b/g, '[id number]'],
-];
-
 // Invisible characters can split a word so that no rule sees it ("guar\u200Bantee"). Joiners shape
 // Bangla letters, so they are removed only next to Latin letters.
 function stripInvisible(text) {
@@ -26,7 +20,7 @@ function stripInvisible(text) {
 }
 
 function maskMessage(text) {
-  return maskRules.reduce((masked, [pattern, label]) => masked.replace(pattern, label), normalizeDigits(stripInvisible(text)));
+  return maskText(stripInvisible(text));
 }
 
 // Rule indicators. Bangla script has no word boundaries in JavaScript regular expressions, so patterns match

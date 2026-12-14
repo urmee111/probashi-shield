@@ -2,6 +2,8 @@ const {
   countryKey, licenseKey, normalizeText, normalizeDigits, feeBand,
 } = require('./forensicsEngine');
 const { evaluateJourneyState } = require('./journeyEngine');
+const { assessLicence } = require('./agencyRegistry');
+const { SOURCE_NAME: REGISTRY_SOURCE, SOURCE_URL: REGISTRY_URL, canonicalLicenceNo } = require('./raimsRegistry');
 
 const languages = new Set(['auto', 'en', 'bn', 'banglish']);
 
@@ -140,7 +142,7 @@ async function retrieveRows(db, userId) {
     db.query(`SELECT id, document_type, extraction_status, extracted_data, created_at
               FROM probashi_shield.documents WHERE worker_id = $1
               ORDER BY created_at DESC, id DESC LIMIT 20`, [userId]),
-    db.query(`SELECT ac.id, ac.result, ac.created_at, ac.details->>'feeVerdict' AS fee_verdict,
+    db.query(`SELECT ac.id, ac.result, to_char(ac.created_at, 'YYYY-MM-DD') AS created_at, ac.details->>'feeVerdict' AS fee_verdict,
                      ac.details->'overchargeMultiple' AS overcharge_multiple,
                      ac.details->'chargedFeeBdt' AS charged_fee_bdt,
                      ac.details->>'destinationCountry' AS destination_country,
@@ -168,6 +170,30 @@ async function retrieveRows(db, userId) {
     documents: documents.rows,
     audits: audits.rows,
     journeys: journeys.rows,
+  };
+}
+
+// RL numbers in the question, looked up in the latest good snapshot of the official BMET RAIMS registry.
+// Returns null when there is nothing to look up or the registry has not been synced; the answer then falls
+// back to the directory alone.
+async function retrieveOfficialLicences(db, message) {
+  const licenceNos = [...new Set([...normalizeDigits(message).matchAll(/\bRL[\s-]?\d{1,6}\b/gi)]
+    .map(([value]) => canonicalLicenceNo(value)).filter(Boolean))].slice(0, 5);
+  if (!licenceNos.length) return null;
+  const { rows: [snapshot] } = await db.query(
+    `SELECT fetched_at FROM probashi_shield.registry_snapshots
+     WHERE source = 'raims' AND outcome = 'ok' ORDER BY id DESC LIMIT 1`,
+  );
+  if (!snapshot) return null;
+  const { rows } = await db.query(
+    `SELECT licence_no, name, status, valid_until::text AS valid_until FROM probashi_shield.registry_licences
+     WHERE licence_no = ANY($1::text[])`, [licenceNos],
+  );
+  const checkedAt = new Date(snapshot.fetched_at).toISOString();
+  return {
+    checkedAt,
+    found: rows.map(row => ({ ...row, ...assessLicence(row) })),
+    notListed: licenceNos.filter(no => !rows.some(row => row.licence_no === no)),
   };
 }
 
@@ -210,10 +236,12 @@ function matchContext(message, rows) {
   return { active, corridors, agencies, unknownLicenses, quotedFee, offTopic };
 }
 
-function buildContext(rows, match, now = new Date()) {
+function buildContext(rows, match, now = new Date(), official = null) {
   const items = [];
   const citations = [];
-  const cite = (type, id, label, source, url) => citations.push({ type, id, label, source, url });
+  // Every citation carries the date its data is from, when there is one: a rule's effective date, the
+  // registry snapshot time, or when a personal record was made.
+  const cite = (type, id, label, source, url, date = null) => citations.push({ type, id, label, source, url, date });
 
   for (const corridor of match.corridors) {
     const cap = corridor.max_legal_fee_bdt === null ? null : Number(corridor.max_legal_fee_bdt);
@@ -237,7 +265,7 @@ function buildContext(rows, match, now = new Date()) {
     }
     items.push(item);
     cite('corridor', corridor.id, `${corridor.country}${corridor.job_category ? ` (${corridor.job_category})` : ''} fee cap`,
-      corridor.rule_source);
+      corridor.rule_source, undefined, corridor.effective_date ?? null);
   }
 
   for (const agency of match.agencies) {
@@ -247,7 +275,22 @@ function buildContext(rows, match, now = new Date()) {
     });
     cite('agency', agency.id, `${agency.name} (${agency.license_no})`, 'ProbashiShield agency registry (synthetic demo data)');
   }
-  for (const license of match.unknownLicenses) {
+  if (official) {
+    const date = official.checkedAt.slice(0, 10);
+    for (const licence of official.found) {
+      items.push({ kind: 'official_licence', licenseNo: licence.licence_no, name: licence.name, registryStatus: licence.status,
+        validUntil: licence.validUntil, verified: licence.verified, expired: licence.expired, expiryWarning: licence.expiryWarning,
+        expiresInDays: licence.expiresInDays, checkedDate: date });
+      cite('registry', licence.licence_no, `${licence.licence_no} (${licence.name}): ${licence.status}`, REGISTRY_SOURCE, REGISTRY_URL, official.checkedAt);
+    }
+    for (const licenseNo of official.notListed) {
+      items.push({ kind: 'official_not_listed', licenseNo, checkedDate: date });
+      cite('registry', licenseNo, `${licenseNo}: not listed`, REGISTRY_SOURCE, REGISTRY_URL, official.checkedAt);
+    }
+  }
+  // The official registry answers for any RL number it covers; the generic "not found" is for the rest.
+  const officiallyAnswered = new Set([...(official?.found.map(l => l.licence_no) ?? []), ...(official?.notListed ?? [])]);
+  for (const license of match.unknownLicenses.filter(no => !officiallyAnswered.has(canonicalLicenceNo(no)))) {
     items.push({ kind: 'agency_not_found', licenseNo: license, displayStatus: 'Not found in registry' });
   }
 
@@ -264,7 +307,7 @@ function buildContext(rows, match, now = new Date()) {
         chargedFeeBdt: audit.charged_fee_bdt,
         destinationCountry: audit.destination_country, fraudProbability: audit.fraud_probability, riskTier: audit.risk_tier,
       });
-      cite('audit_check', audit.id, `Your document audit #${audit.id}`, 'Your ProbashiShield audit');
+      cite('audit_check', audit.id, `Your document audit #${audit.id}`, 'Your ProbashiShield audit', undefined, audit.created_at ?? null);
     }
   }
   if (wantsPersonal && match.active.documents) {
@@ -297,11 +340,11 @@ function buildContext(rows, match, now = new Date()) {
         ruleSource: corridor.rule_source,
       })),
     });
-    for (const corridor of rows.corridors) cite('corridor', corridor.id, `${corridor.country} fee cap`, corridor.rule_source);
+    for (const corridor of rows.corridors) cite('corridor', corridor.id, `${corridor.country} fee cap`, corridor.rule_source, undefined, corridor.effective_date ?? null);
   }
 
   const facts = staticFacts.filter(fact => fact.always || fact.topics.some(topic => match.active[topic])
-    || (fact.id === 'licence-check' && match.agencies.length));
+    || (fact.id === 'licence-check' && (match.agencies.length || official)));
   for (const fact of facts) cite('static', fact.id, fact.text.en, fact.source, fact.url);
   return { items, facts, citations };
 }
@@ -347,6 +390,16 @@ const phrases = {
     banglish: (a) => `Licence ${a.licenseNo} registry te pawa jayni, tai eta unverified dhore nin.`,
     bn: (a) => `লাইসেন্স ${a.licenseNo} রেজিস্ট্রিতে পাওয়া যায়নি, তাই এটিকে অযাচাইকৃত ধরুন।`,
   },
+  official: {
+    en: (l) => `BMET RAIMS public registry (copied ${l.checkedDate}): licence ${l.licenseNo} (${l.name}) is ${l.registryStatus}${l.validUntil ? `, valid until ${l.validUntil}` : ''}.${l.verified ? (l.expiryWarning ? ` It expires in ${l.expiresInDays} days.` : '') : l.expired ? ' The validity date has passed: do not pay this agency.' : ' It is not active: do not pay this agency.'}`,
+    banglish: (l) => `BMET RAIMS sarkari registry (${l.checkedDate} e copy): licence ${l.licenseNo} (${l.name}) er obostha ${l.registryStatus}${l.validUntil ? `, meyad ${l.validUntil} porjonto` : ''}.${l.verified ? (l.expiryWarning ? ` ${l.expiresInDays} din por meyad sesh.` : '') : l.expired ? ' Meyad sesh hoye geche: ei agency ke taka diben na.' : ' Eta active na: ei agency ke taka diben na.'}`,
+    bn: (l) => `BMET RAIMS সরকারি রেজিস্ট্রি (${l.checkedDate}-এ কপি): লাইসেন্স ${l.licenseNo} (${l.name})-এর অবস্থা ${l.registryStatus}${l.validUntil ? `, মেয়াদ ${l.validUntil} পর্যন্ত` : ''}।${l.verified ? (l.expiryWarning ? ` ${l.expiresInDays} দিনের মধ্যে মেয়াদ শেষ হবে।` : '') : l.expired ? ' মেয়াদ শেষ হয়ে গেছে: এই এজেন্সিকে টাকা দেবেন না।' : ' এটি সক্রিয় নয়: এই এজেন্সিকে টাকা দেবেন না।'}`,
+  },
+  officialNotListed: {
+    en: (l) => `Licence ${l.licenseNo} is not in the BMET RAIMS public registry (copied ${l.checkedDate}). Treat the agency as unlicensed and do not pay.`,
+    banglish: (l) => `Licence ${l.licenseNo} BMET RAIMS sarkari registry te nei (${l.checkedDate} e copy). Agency ke licence-chara dhore nin, taka diben na.`,
+    bn: (l) => `লাইসেন্স ${l.licenseNo} BMET RAIMS সরকারি রেজিস্ট্রিতে নেই (${l.checkedDate}-এ কপি)। এজেন্সিকে লাইসেন্সবিহীন ধরুন, টাকা দেবেন না।`,
+  },
   audit: {
     en: (a) => `Your latest audit${a.destinationCountry ? ` for ${a.destinationCountry}` : ''} gave a ${a.feeVerdict ?? 'pending'} fee verdict${a.overchargeMultiple != null ? ` at ${a.overchargeMultiple}x the cap` : ''}${a.riskTier ? ` with ${a.riskTier} fraud risk` : ''}.`,
     banglish: (a) => `Apnar shesh audit${a.destinationCountry ? ` (${a.destinationCountry})` : ''} e fee verdict ${a.feeVerdict ?? 'pending'}${a.overchargeMultiple != null ? `, cap er ${a.overchargeMultiple} gun` : ''}${a.riskTier ? `, fraud risk ${a.riskTier}` : ''}.`,
@@ -372,6 +425,10 @@ function deterministicReply(context, language) {
       if (item.feeVerdict) lines.push(phrases.quote[language](item));
     } else if (item.kind === 'agency') {
       lines.push(phrases.agency[language](item, statusLabels[item.status]?.[language] ?? item.status));
+    } else if (item.kind === 'official_licence') {
+      lines.push(phrases.official[language](item));
+    } else if (item.kind === 'official_not_listed') {
+      lines.push(phrases.officialNotListed[language](item));
     } else if (item.kind === 'agency_not_found') {
       lines.push(phrases.notFound[language](item));
     } else if (item.kind === 'my_audit') {
@@ -422,18 +479,20 @@ async function answer({ db, userId, message, language: requested = 'auto' }) {
   const intent = smallTalkIntent(message);
   if (intent) return assistantReply(intent, language, message);
   let rows;
+  let official = null;
   let degraded = false;
   try {
-    rows = await retrieveRows(db, userId);
+    [rows, official] = await Promise.all([retrieveRows(db, userId), retrieveOfficialLicences(db, message)]);
   } catch (error) {
     console.error('Assistant retrieval failed', error.code || error.name);
     rows = { corridors: [], agencies: [], documents: [], audits: [], journeys: [] };
+    official = null;
     degraded = true;
   }
   const match = matchContext(message, rows);
   // Unrelated questions get a fixed scope reply; no records are shared and Gemini is not called.
-  if (match.offTopic) return assistantReply('offTopic', language);
-  const context = buildContext(rows, match);
+  if (match.offTopic && !official) return assistantReply('offTopic', language);
+  const context = buildContext(rows, match, new Date(), official);
   const base = { citations: context.citations, retrievedCount: context.items.length + context.facts.length, language };
   if (degraded) base.degraded = true;
 

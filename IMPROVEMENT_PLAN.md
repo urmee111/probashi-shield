@@ -25,9 +25,9 @@ Tracks:
 | Phase | Days | Status | Finished | PR |
 |---|---|---|---|---|
 | 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
-| 1. Hero features | 2–7 | Merged and deployed; the production schema migration is still to run (owner) | Dec 11 (code), Dec 13 (merged) | #10 |
-| 2. GovSync (RAIMS) | 5–9 | In progress: licence registry sync and threat response done; fee, country and circular sources wait for Track B data | | #11 (open) |
-| 3. AI depth | 7–10 | Not started | | |
+| 1. Hero features | 2–7 | Done | Dec 14 (production migration) | #10 |
+| 2. GovSync (RAIMS) | 5–9 | In progress: the licence registry is live (daily sync on since Dec 14); fee, country and circular sources wait for Track B data | | #11 (merged) |
+| 3. AI depth | 7–10 | Built and tested; awaiting review and merge | Dec 14 (code) | #12 (open) |
 | 4. Worker tools | 9–11 | Not started | | |
 | 5. Proof and evaluation | 10–13 | Not started | | |
 | 6. Submission | 13–15 | Not started | | |
@@ -116,12 +116,12 @@ Checklist:
 
 ## Phase 3: AI depth (Day 7–10)
 
-- [ ] **Voice-assisted Bangla interface:** speech input (bn-BD), Bangla spoken answers, layered on the existing assistant
-- [ ] **RAG upgrade:** retrieval over the Phase 2 official sources, citation and date on every answer, in Bangla, Banglish and English
-- [ ] **Sensitive data masking:** passport, NID and phone numbers masked before logs, traces and LLM calls
-- [ ] **Secure document upload:** type and size limits, magic-byte checks, no raw file storage
-- [ ] **AI failure fallback:** every AI feature degrades to rules or manual input with a clear message
-- [ ] **Visa and date checks (moved from Phase 1):** extract visa expiry and departure dates, and warn when the visa expires before or soon after departure
+- [x] **Voice-assisted Bangla interface:** speech input (bn-BD), Bangla spoken answers, layered on the existing assistant *(Dec 14: browser Web Speech API, no new dependency. A spoken question fills the box to check before sending; the chat says the browser's speech service converts the audio (Google in Chrome). Read-aloud says so when the device has no Bangla voice. Not yet tried on a real phone.)*
+- [x] **RAG upgrade:** retrieval over the Phase 2 official sources, citation and date on every answer, in Bangla, Banglish and English *(Dec 14: RL numbers are answered from the BMET RAIMS snapshot, including "not listed: do not pay"; every citation carries its data's date (snapshot, rule effective date, audit date). Fee notices join when Track B supplies them.)*
+- [x] **Sensitive data masking:** passport, NID and phone numbers masked before logs, traces and LLM calls *(Dec 14: one shared module; every audit log entry, and so every decision trace, is masked on the way in; the scam check sends Gemini only the masked text. Limit: a document photo goes to Gemini as an image, which cannot be masked; it is sent only after the worker agrees, or the worker types the fields instead.)*
+- [x] **Secure document upload:** type and size limits, magic-byte checks, no raw file storage *(already built: 10 MB limit, content checked against the claimed type, files kept in memory only. Dec 14 added an HTTP test: a disguised file is refused, an oversized one gets 413, and no file bytes or paths are stored.)*
+- [x] **AI failure fallback:** every AI feature degrades to rules or manual input with a clear message *(document extraction falls back to manual entry, the scam check to the rules alone, voice to typing; the assistant uses no AI. Each has a test and a message in the app.)*
+- [x] **Visa and date checks (moved from Phase 1):** extract visa expiry and departure dates, and warn when the visa expires before or soon after departure *(Dec 14: a warning when the visa has expired or expires before departure; a check when it expires within 30 days after departure.)*
 
 **Done when:** each AI feature works with Gemini switched off (fallback) and on, and no unmasked identifiers reach logs or the LLM.
 

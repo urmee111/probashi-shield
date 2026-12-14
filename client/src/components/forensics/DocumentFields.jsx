@@ -3,7 +3,7 @@ import { Field } from '@/components/shared';
 import { Checkbox } from '@/components/forensics/Checkbox';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { AMOUNT_FIELDS, TEXT_FIELDS } from './fields';
+import { AMOUNT_FIELDS, DATE_FIELDS, TEXT_FIELDS } from './fields';
 
 // Shared editor for manual entry and blurry-extraction confirmation.
 export default function DocumentFields({ idPrefix, fields, onChange, showBlurry = true }) {
@@ -19,6 +19,11 @@ export default function DocumentFields({ idPrefix, fields, onChange, showBlurry 
       {AMOUNT_FIELDS.map(key => (
         <Field key={key} id={`${idPrefix}-${key}`} label={t(`field.${key}`)}>
           <Input id={`${idPrefix}-${key}`} inputMode="decimal" value={fields[key]} onChange={set(key)} />
+        </Field>
+      ))}
+      {DATE_FIELDS.map(key => (
+        <Field key={key} id={`${idPrefix}-${key}`} label={t(`field.${key}`)}>
+          <Input id={`${idPrefix}-${key}`} type="date" value={fields[key]} onChange={set(key)} />
         </Field>
       ))}
       <Field id={`${idPrefix}-salary-clause`} label={t('field.salaryClause')}>
