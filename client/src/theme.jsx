@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 // Must match the inline script in index.html, which applies the theme before React mounts.
-export const THEME_STORAGE_KEY = 'probashishield_theme';
+export const THEME_STORAGE_KEY = 'shottikina_theme';
+// The key before the rename, read once so nobody loses their setting; the next save moves it to the new key.
+const LEGACY_THEME_KEY = 'probashishield_theme';
 const PREFERENCES = ['light', 'dark', 'system'];
 const darkQuery = '(prefers-color-scheme: dark)';
 
@@ -9,7 +11,7 @@ const ThemeContext = createContext(null);
 
 function storedPreference() {
   try {
-    const value = localStorage.getItem(THEME_STORAGE_KEY);
+    const value = localStorage.getItem(THEME_STORAGE_KEY) ?? localStorage.getItem(LEGACY_THEME_KEY);
     return PREFERENCES.includes(value) ? value : 'system';
   } catch {
     return 'system';
@@ -41,7 +43,10 @@ export function ThemeProvider({ children }) {
   const setPreference = useCallback((value) => {
     if (!PREFERENCES.includes(value)) return;
     setPreferenceState(value);
-    try { localStorage.setItem(THEME_STORAGE_KEY, value); } catch { /* storage may be blocked */ }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, value);
+      localStorage.removeItem(LEGACY_THEME_KEY);
+    } catch { /* storage may be blocked */ }
   }, []);
 
   const value = useMemo(() => ({ preference, resolved, setPreference }), [preference, resolved, setPreference]);

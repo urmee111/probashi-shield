@@ -26,11 +26,11 @@ export default function Brand({ className, subtitle = true, tone = 'dark', size 
             tone === 'dark' ? 'text-[#EDEFE4]' : 'text-foreground',
           )}
         >
-          সত্যি কিনা
+          {large ? 'SHOTTI KINA' : 'সত্যি কিনা'}
         </span>
         {subtitle && (
           <span className={cn('mt-0.5 block', large ? 'mt-1 text-[13.5px]' : 'text-[11px]', tone === 'dark' ? 'text-[#9FB3A7]' : 'text-muted-foreground')}>
-            Shottikina
+            {large ? 'সত্যি কিনা' : 'ShottiKina'}
           </span>
         )}
       </span>

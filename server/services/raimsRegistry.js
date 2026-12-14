@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 
 const SOURCE_URL = 'https://raims.oep.gov.bd/agencies';
 const SOURCE_NAME = 'BMET RAIMS public registry';
-const USER_AGENT = 'Shottikina-RegistrySync/0.1 (+https://probashi-shield.onrender.com)';
+const USER_AGENT = 'ShottiKina-RegistrySync/0.1 (+https://probashi-shield.onrender.com)';
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
 function decodeText(html) {

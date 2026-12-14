@@ -1,4 +1,4 @@
-# Shottikina — Operations and Deployment Runbook
+# ShottiKina — Operations and Deployment Runbook
 
 **Who this is for:** the project owner, or whoever operates the Supabase, Render and Vercel accounts.
 **Last verified:** December 10, 2026, against branch `fix/security-and-proposal-completion`.

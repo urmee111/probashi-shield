@@ -1,12 +1,12 @@
-# ProbashiShield: GenHacks Open improvement plan
+# ShottiKina: GenHacks Open improvement plan
 
-**Goal:** submit a polished, evidence-backed ProbashiShield to GenHacks Open.
+**Goal:** submit a polished, evidence-backed ShottiKina to GenHacks Open.
 **Deadline:** submission period ends **December 26, 2026**. Target submit: **December 25, 2026** (one day buffer).
 **Plan start:** December 11, 2026.
 
 Product story: **Detect → Verify → Act → Explain → Prove.**
 
-> **Dec 14: the work continues in [SHOTTIKINA_PLAN.md](SHOTTIKINA_PLAN.md)** (rename to সত্যি কিনা · Shottikina, public access, Bangla first). The owner set the order: SHOTTIKINA Phases 1–6, then Phase 6 here (submission). The open items of Phases 4 and 5 below are done inside SHOTTIKINA Phases 4, 5 and 6; each item says where. Its rules (branch and PR per phase, no merge or deploy without approval) still apply.
+> **Dec 14: the work continues in [SHOTTIKINA_PLAN.md](SHOTTIKINA_PLAN.md)** (rename to সত্যি কিনা · ShottiKina, public access, Bangla first). The owner set the order: SHOTTIKINA Phases 1–6, then Phase 6 here (submission). The open items of Phases 4 and 5 below are done inside SHOTTIKINA Phases 4, 5 and 6; each item says where. Its rules (branch and PR per phase, no merge or deploy without approval) still apply.
 
 ## How we work
 

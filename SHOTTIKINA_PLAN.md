@@ -1,6 +1,6 @@
-# সত্যি কিনা (Shottikina): উন্নয়ন পরিকল্পনা
+# সত্যি কিনা (ShottiKina): উন্নয়ন পরিকল্পনা
 
-**নতুন নাম:** সত্যি কিনা · Shottikina
+**নতুন নাম:** সত্যি কিনা · ShottiKina
 **ট্যাগলাইন:** টাকা দেওয়ার আগে যাচাই, যাত্রার শেষ পর্যন্ত পাশে।
 **জমা দেওয়ার শেষ দিন:** ২৫ ডিসেম্বর ২০২৬ (GenHacks Open)
 
@@ -24,7 +24,7 @@
 
 **আমাদের পরিচয়:** অন্যরা বলে কোথায় যাচাই করবেন। সত্যি কিনা নিজে যাচাই করে দেয়, প্রমাণ রেখে দেয়, আর সমাধান না হওয়া পর্যন্ত পাশে থাকে।
 
-**নাম যাচাই:** ১৪ ডিসেম্বর ওয়েবে খুঁজে "সত্যি কিনা" বা "Shottikina" নামে কোনো অ্যাপ বা সাইট পাইনি। ডোমেইন আর ট্রেডমার্ক এখনও দেখা হয়নি, সেটা Phase 1-এর কাজ।
+**নাম যাচাই:** ১৪ ডিসেম্বর ওয়েবে খুঁজে "সত্যি কিনা" বা "ShottiKina" নামে কোনো অ্যাপ বা সাইট পাইনি। ডোমেইন আর ট্রেডমার্ক এখনও দেখা হয়নি, সেটা Phase 1-এর কাজ।
 
 ---
 
@@ -32,7 +32,7 @@
 
 | Phase | কাজ | জমার আগে লাগবে? | অবস্থা |
 |---|---|---|---|
-| 1 | নাম বদল | হ্যাঁ | কোড তৈরি (১৪ ডিসেম্বর), PR #13 খোলা; ট্রেডমার্ক খোঁজা বাকি (মালিক) |
+| 1 | নাম বদল | হ্যাঁ | PR #13 merge হয়েছে (১৪ ডিসেম্বর); ShottiKina বানান আর বাকি নাম বদল `shottikina-1b-rename`-এ; ট্রেডমার্ক খোঁজা বাকি (মালিক) |
 | 2 | লগইন ছাড়া ব্যবহার | হ্যাঁ | শুরু হয়নি |
 | 3 | বাংলা প্রথমে, Google-এ খুঁজে পাওয়া, মোবাইল | হ্যাঁ | শুরু হয়নি |
 | 4 | সরকারি লিংক আর অফলাইন সহায়তা | হ্যাঁ | শুরু হয়নি |
@@ -48,27 +48,34 @@
 ## Phase 1: নাম বদল (Rebrand)
 
 **যা বদলাবে (modify):**
-- [x] [client/src/components/Brand.jsx](client/src/components/Brand.jsx): "ProbashiShield / প্রবাসী শিল্ড" বদলে "সত্যি কিনা / Shottikina"
+- [x] [client/src/components/Brand.jsx](client/src/components/Brand.jsx): "ProbashiShield / প্রবাসী শিল্ড" বদলে "সত্যি কিনা / ShottiKina"
 - [x] লোগো: ঢালের ছবি (`ShieldMark`) বদলে নতুন চিহ্ন, যেমন ম্যাগনিফায়ারের ভেতরে প্রশ্নবোধক বা টিক চিহ্ন। নতুন চিহ্ন দিয়ে [client/public/favicon.svg](client/public/favicon.svg)-ও বদলাতে হবে *(সোনালি ম্যাগনিফায়ারের ভেতরে টিক চিহ্ন, `BrandMark`। আগের favicon-টা Vite-এর নিজের লোগো ছিল)*
 - [x] [client/src/components/AppNavbar.jsx](client/src/components/AppNavbar.jsx): `aria-label`
 - [x] [client/src/i18n/en.js](client/src/i18n/en.js) আর [client/src/i18n/bn.js](client/src/i18n/bn.js): `login.welcome`
 - [x] [client/src/i18n/safety.js](client/src/i18n/safety.js): যে চারটা বাক্যে নাম আছে (`publicRiskHint`, `localCase`, `representIntro`, `representQueueIntro`)
-- [x] [client/src/pages/ComplaintsPage.jsx](client/src/pages/ComplaintsPage.jsx): ডাউনলোড ফাইলের শিরোনাম আর নাম (`Shottikina-<tracking>.txt`)
+- [x] [client/src/pages/ComplaintsPage.jsx](client/src/pages/ComplaintsPage.jsx): ডাউনলোড ফাইলের শিরোনাম আর নাম (`ShottiKina-<tracking>.txt`)
 - [x] [client/index.html](client/index.html): `<title>` আর meta description (বাংলা অংশ Phase 3-এ)
 - [x] [server/index.js](server/index.js): log বার্তা। [server/services/raimsRegistry.js](server/services/raimsRegistry.js): `USER_AGENT`। [server/services/ragAssistant.js](server/services/ragAssistant.js): উৎসের নাম আর উত্তরের লেখা
 - [x] [server/routes/agencyAccounts.js](server/routes/agencyAccounts.js): কমেন্ট
-- [x] ডকুমেন্টেশন: README, HACKATHON_SUBMISSION, DEPLOYMENT_RUNBOOK, docs/VIDEO_SCRIPT, docs/ProbashiShield-Documentation (html আর pdf) *(`docs/` Git-এ রাখা হয় না, তাই নতুন `Shottikina-Documentation.html` আর `.pdf` শুধু এই কম্পিউটারে আছে। পুরোনো দুটো ফাইল মুছিনি)*
+- [x] ডকুমেন্টেশন: README, HACKATHON_SUBMISSION, DEPLOYMENT_RUNBOOK, docs/VIDEO_SCRIPT, docs/ProbashiShield-Documentation (html আর pdf) *(`docs/` Git-এ রাখা হয় না, তাই নতুন `ShottiKina-Documentation.html` আর `.pdf` শুধু এই কম্পিউটারে আছে। পুরোনো দুটো ফাইল মুছিনি)*
 - [x] README আর জমা দেওয়ার লেখায় এক লাইনে বলা: "probashishield.com-এর সাথে এই প্রজেক্টের কোনো সম্পর্ক নেই"
 
-**যা বদলাবে না (data বা ব্যবহারকারী হারানোর ঝুঁকি আছে):**
-- ডেটাবেস schema `probashi_shield`। বদলালে সব query আর production ডেটা ভেঙে যাবে
-- `localStorage`-এর key `probashishield_theme`, আর `TOKEN_KEY` ও `USER_KEY`। বদলালে ব্যবহারকারীর সেটিং মুছে যাবে আর সবাই লগআউট হয়ে যাবেন
-- Vercel আর Render-এর URL। চাইলে পরে নতুন ডোমেইন যোগ করা যায়
+**১৪ ডিসেম্বর মালিক বললেন "যতটুকু নিরাপদে করা যায়, সব জায়গায় ShottiKina":**
+- [x] ইংরেজি বানান সব জায়গায় **ShottiKina**। login পেজে বড় করে **SHOTTI KINA**, নিচে সত্যি কিনা
+- [x] GitHub repo: `urmee111/probashi-shield` থেকে `urmee111/shottikina`। পুরোনো লিংক GitHub নিজেই নতুনটায় পাঠিয়ে দেয়
+- [x] থিমের `localStorage` key এখন `shottikina_theme`। পুরোনো `probashishield_theme` একবার পড়া হয়, তাই কারো সেটিং হারায় না
+- [x] JWT issuer এখন `shottikina`। পুরোনো `probashi-shield` token-ও চলে, তাই deploy-এর সময় কেউ লগআউট হন না। token-এর মেয়াদ ১ ঘণ্টা, তাই deploy-এর এক দিন পরে পুরোনোটা সরিয়ে ফেলা যায়
+- [x] seed data আর production-এর corridor সারিতে "ProbashiShield proposal" লেখা বদলে "ShottiKina proposal" (safety.sql-এ একটা idempotent UPDATE)। **এতে migration ফাইল বদলেছে, তাই merge-এর আগে production migration আবার চালাতে হবে**
+- [ ] Vercel-এ নতুন ঠিকানা `shottikina.vercel.app` যোগ করা (মালিক: Vercel → Project → Settings → Domains; ১৪ ডিসেম্বর ঠিকানাটা খালি ছিল), তারপর Render-এর `CLIENT_ORIGINS`-এ সেটা যোগ করা। পুরোনো ঠিকানাও চালু থাকবে
+- [ ] Render-এর API ঠিকানা (`probashi-shield.onrender.com`) Render-এ বদলানো যায় না, শুধু নতুন service বানিয়ে বা নিজের ডোমেইন দিয়ে বদলানো যায়। ব্যবহারকারীরা এটা দেখেন না, তাই আপাতত থাকছে
+
+**যা বদলাবে না (নিরাপদ নয়):**
+- ডেটাবেস schema `probashi_shield` আর `probashi_app` role। প্রতিটা query-তে এই নাম আছে। বদলালে migration আর deploy-এর মাঝের কয়েক মিনিট লাইভ সাইট বন্ধ থাকবে
+- `TOKEN_KEY` (`ps_token`) আর `USER_KEY` (`ps_user`)। এগুলোতে পুরোনো নাম নেই, আর বদলালে সবাই লগআউট হয়ে যাবেন
+- নভেম্বরের production fixture ([server/test/fixtures/production-2026-11-seed.sql](server/test/fixtures/production-2026-11-seed.sql))। এটা পুরোনো অবস্থার রেকর্ড, migration test এটা থেকে upgrade করে দেখে
 - `client/e2e-dist/` (build output, নিজে থেকেই নতুন করে তৈরি হয়)
-- JWT-এর `tokenIssuer: 'probashi-shield'` ([server/middleware/auth.js](server/middleware/auth.js)) আর test-এ তার কপি। বদলালে সবাই লগআউট হয়ে যাবেন
-- [server/db/safety.sql](server/db/safety.sql)-এর কমেন্ট। কমেন্ট বদলালেও migration ফাইলের hash বদলায়, তখন production আর Git-এর schema মেলে না
-- seed data-র `rule_source` লেখা ([server/db/seed.sql](server/db/seed.sql)) আর নভেম্বরের production fixture। production-এর corridor সারিতে এই লেখা আগে থেকেই আছে, আর fixture-টা পুরোনো অবস্থার রেকর্ড
-- সহায়কের নাম "প্রবাসী সহায়ক · Probashi Sahayak"। এটা ব্র্যান্ডের নাম না, আর প্ল্যানে এটা বদলাতে বলা নেই
+- এই কম্পিউটারের ফোল্ডারের নাম। VS Code আর Claude-এর memory এই path-এ বাঁধা
+- সহায়কের নাম "প্রবাসী সহায়ক · Probashi Sahayak"। এটা ব্র্যান্ডের নাম না
 
 **অন্যান্য কাজ:**
 - [x] ডোমেইন পাওয়া যায় কিনা দেখা: shottikina.com / .app / .org *(১৪ ডিসেম্বর RDAP-এ তিনটাই নিবন্ধিত নয় দেখাচ্ছে, অর্থাৎ খালি মনে হয়। কেনার আগে আবার দেখতে হবে)*

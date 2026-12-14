@@ -70,9 +70,9 @@ const staticFacts = [
   {
     id: 'payment-freeze',
     topics: ['journey'],
-    source: 'Shottikina journey rules',
+    source: 'ShottiKina journey rules',
     text: {
-      en: 'When a clearance expires, Shottikina blocks affected simulated payment approvals and revokes flight readiness until the required stages pass again.',
+      en: 'When a clearance expires, ShottiKina blocks affected simulated payment approvals and revokes flight readiness until the required stages pass again.',
       banglish: 'Clearance er meyad sesh hole flight readiness off hoy, ar required step pass na kora porjonto affected simulated payment approve hobe na.',
       bn: 'ছাড়পত্রের মেয়াদ শেষ হলে প্রয়োজনীয় ধাপগুলো আবার পাস করা পর্যন্ত সংশ্লিষ্ট অনুশীলনের পেমেন্ট অনুমোদন স্থগিত থাকে এবং ফ্লাইট প্রস্তুতি বাতিল হয়।',
     },
@@ -273,7 +273,7 @@ function buildContext(rows, match, now = new Date(), official = null) {
       kind: 'agency', name: agency.name, licenseNo: agency.license_no, status: agency.status,
       displayStatus: statusLabels[agency.status]?.en ?? agency.status,
     });
-    cite('agency', agency.id, `${agency.name} (${agency.license_no})`, 'Shottikina agency directory (synthetic demo data)');
+    cite('agency', agency.id, `${agency.name} (${agency.license_no})`, 'ShottiKina agency directory (synthetic demo data)');
   }
   if (official) {
     const date = official.checkedAt.slice(0, 10);
@@ -307,7 +307,7 @@ function buildContext(rows, match, now = new Date(), official = null) {
         chargedFeeBdt: audit.charged_fee_bdt,
         destinationCountry: audit.destination_country, fraudProbability: audit.fraud_probability, riskTier: audit.risk_tier,
       });
-      cite('audit_check', audit.id, `Your document audit #${audit.id}`, 'Your Shottikina audit', undefined, audit.created_at ?? null);
+      cite('audit_check', audit.id, `Your document audit #${audit.id}`, 'Your ShottiKina audit', undefined, audit.created_at ?? null);
     }
   }
   if (wantsPersonal && match.active.documents) {
@@ -326,7 +326,7 @@ function buildContext(rows, match, now = new Date(), official = null) {
         blockedBySteps: recoveryPlan.blockedBySteps, nextRequiredAction: recoveryPlan.nextRequiredAction,
         paymentFrozenReason: recoveryPlan.paymentFrozenReason,
       });
-      cite('journey', row.id, `Your journey #${row.id} (${row.country})`, 'Your Shottikina journey');
+      cite('journey', row.id, `Your journey #${row.id} (${row.country})`, 'Your ShottiKina journey');
     }
   }
   // The fee-cap overview only helps general or fee questions (not, say, passport retention).

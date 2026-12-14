@@ -18,8 +18,8 @@ INSERT INTO probashi_shield.corridors (country, country_code, max_legal_fee_bdt,
 SELECT seed.country, seed.country_code, seed.max_legal_fee_bdt, seed.corridor_risk_level, seed.rule_source
 FROM (
     VALUES
-        ('Malaysia', 'MY', 78990.00, 'medium', 'ProbashiShield proposal historical cap. Risk level is a demo fixture.'),
-        ('Cambodia', 'KH', NULL, 'high', 'ProbashiShield proposal risk scenario. Fee cap unspecified.'),
+        ('Malaysia', 'MY', 78990.00, 'medium', 'ShottiKina proposal historical cap. Risk level is a demo fixture.'),
+        ('Cambodia', 'KH', NULL, 'high', 'ShottiKina proposal risk scenario. Fee cap unspecified.'),
         ('Saudi Arabia', 'SA', 150000.00, 'medium', 'Synthetic demo fixture for the fee cap and risk level.'),
         ('United Arab Emirates', 'AE', 125000.00, 'low', 'Synthetic demo fixture for the fee cap and risk level.'),
         ('Qatar', 'QA', 110000.00, 'low', 'Synthetic demo fixture for the fee cap and risk level.'),
@@ -40,7 +40,7 @@ SET job_category = demo.job_category,
     rule_source = corridor.rule_source || ' Job category and salary range are synthetic demo data.'
 FROM (
     VALUES
-        ('MY', 'Plantation/Factory', 35000.00, 55000.00, 'ProbashiShield proposal historical cap. Risk level is a demo fixture.'),
+        ('MY', 'Plantation/Factory', 35000.00, 55000.00, 'ShottiKina proposal historical cap. Risk level is a demo fixture.'),
         ('SA', 'Construction', 38000.00, 62000.00, 'Synthetic demo fixture for the fee cap and risk level.'),
         ('AE', 'Hospitality', 42000.00, 70000.00, 'Synthetic demo fixture for the fee cap and risk level.'),
         ('QA', 'Construction', 43000.00, 68000.00, 'Synthetic demo fixture for the fee cap and risk level.'),
