@@ -1,0 +1,198 @@
+# সত্যি কিনা (Shottikina): উন্নয়ন পরিকল্পনা
+
+**নতুন নাম:** সত্যি কিনা · Shottikina
+**ট্যাগলাইন:** টাকা দেওয়ার আগে যাচাই, যাত্রার শেষ পর্যন্ত পাশে।
+**জমা দেওয়ার শেষ দিন:** ২৫ ডিসেম্বর ২০২৬ (GenHacks Open)
+
+> এই ফাইলের Phase নম্বর [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md)-এর Phase নম্বর থেকে আলাদা। ওই প্ল্যানের Phase 4 আর Phase 5-এর যেসব কাজ এখানে নেওয়া হয়েছে, সেগুলোর পাশে "(পুরোনো Phase X)" লেখা আছে। কাজের নিয়ম আগের মতোই: প্রতিটা Phase নিজের branch-এ হবে, PR থাকবে, আর অনুমতি ছাড়া merge বা deploy হবে না।
+
+---
+
+## কেন এই পরিকল্পনা
+
+একই নামে আর একই বিষয়ে আরেকটা সাইট আগে থেকে আছে ([probashishield.com](https://www.probashishield.com/))। ওই সাইট লগইন ছাড়াই খোলে, বাংলায় শুরু হয়, আর সরকারি সাইটের লিংক হাতের কাছে রাখে। তবে ওরা শুধু নম্বরের ফরম্যাট চেক করে, আর ওদের রিপোর্ট কেউ যাচাই করে না। এই বাজারে অন্যরা কী করে:
+
+| প্ল্যাটফর্ম | কী করে |
+|---|---|
+| Ami Probashi (সরকার) | BMET রেজিস্ট্রেশন, ট্রেনিং, ক্লিয়ারেন্স কার্ড, চাকরি খোঁজা |
+| BMET Online Complaint Module | অফিসিয়াল অভিযোগ জমা আর মামলার অগ্রগতি দেখা |
+| BdeshJaatra (IOM) | নিরাপদ অভিবাসনের তথ্য |
+| SafeStep (RMMRU, Winrock) | দালালের মুখের প্রতিশ্রুতি রেকর্ড করা |
+| ScamCheck (সরকার, ২০২৫) | সন্দেহজনক লিংক চেক করে, কিন্তু বাংলায় নেই আর অভিবাসনের জন্য বানানো না |
+
+**ফাঁকটা হলো:** টাকা দেওয়ার আগে কাগজ নিজে যাচাই করে দেয়, প্রমাণ রেখে দেয়, আর সমস্যা মেটা পর্যন্ত পাশে থাকে, এমন কোনো প্ল্যাটফর্ম নেই।
+
+**আমাদের পরিচয়:** অন্যরা বলে কোথায় যাচাই করবেন। সত্যি কিনা নিজে যাচাই করে দেয়, প্রমাণ রেখে দেয়, আর সমাধান না হওয়া পর্যন্ত পাশে থাকে।
+
+**নাম যাচাই:** ১৪ ডিসেম্বর ওয়েবে খুঁজে "সত্যি কিনা" বা "Shottikina" নামে কোনো অ্যাপ বা সাইট পাইনি। ডোমেইন আর ট্রেডমার্ক এখনও দেখা হয়নি, সেটা Phase 1-এর কাজ।
+
+---
+
+## অগ্রগতি
+
+| Phase | কাজ | জমার আগে লাগবে? | অবস্থা |
+|---|---|---|---|
+| 1 | নাম বদল | হ্যাঁ | শুরু হয়নি |
+| 2 | লগইন ছাড়া ব্যবহার | হ্যাঁ | শুরু হয়নি |
+| 3 | বাংলা প্রথমে, Google-এ খুঁজে পাওয়া, মোবাইল | হ্যাঁ | শুরু হয়নি |
+| 4 | সরকারি লিংক আর অফলাইন সহায়তা | হ্যাঁ | শুরু হয়নি |
+| 5 | নতুন ফিচার, যা অন্য কারো নেই | A, D, E আর F হ্যাঁ, B আর C সময় থাকলে | শুরু হয়নি |
+| 6 | প্রমাণ আর বিশ্বাসযোগ্যতা | হ্যাঁ (বাদ দেওয়া যাবে না) | শুরু হয়নি |
+| জমা | ভিডিও, Devpost, জমা দেওয়া ([IMPROVEMENT_PLAN Phase 6](IMPROVEMENT_PLAN.md)) | হ্যাঁ | শুরু হয়নি |
+| 7 | হ্যাকাথনের পরে | না | — |
+
+**কাজের ক্রম (১৪ ডিসেম্বর মালিক ঠিক করেছেন):** এই প্ল্যানের Phase 1 থেকে 6 ক্রমানুসারে, তারপর IMPROVEMENT_PLAN-এর Phase 6 (জমা দেওয়া)। IMPROVEMENT_PLAN-এর Phase 4 আর 5-এর কাজ এখানকার Phase 4, 5 আর 6-এর ভেতরে হবে।
+
+---
+
+## Phase 1: নাম বদল (Rebrand)
+
+**যা বদলাবে (modify):**
+- [ ] [client/src/components/Brand.jsx](client/src/components/Brand.jsx): "ProbashiShield / প্রবাসী শিল্ড" বদলে "সত্যি কিনা / Shottikina"
+- [ ] লোগো: ঢালের ছবি (`ShieldMark`) বদলে নতুন চিহ্ন, যেমন ম্যাগনিফায়ারের ভেতরে প্রশ্নবোধক বা টিক চিহ্ন। নতুন চিহ্ন দিয়ে [client/public/favicon.svg](client/public/favicon.svg)-ও বদলাতে হবে
+- [ ] [client/src/components/AppNavbar.jsx](client/src/components/AppNavbar.jsx): `aria-label`
+- [ ] [client/src/i18n/en.js](client/src/i18n/en.js) আর [client/src/i18n/bn.js](client/src/i18n/bn.js): `login.welcome`
+- [ ] [client/src/i18n/safety.js](client/src/i18n/safety.js): যে চারটা বাক্যে নাম আছে (`publicRiskHint`, `localCase`, `representIntro`, `representQueueIntro`)
+- [ ] [client/src/pages/ComplaintsPage.jsx](client/src/pages/ComplaintsPage.jsx): ডাউনলোড ফাইলের শিরোনাম আর নাম (`Shottikina-<tracking>.txt`)
+- [ ] [client/index.html](client/index.html): `<title>` আর meta description (বাংলা অংশ Phase 3-এ)
+- [ ] [server/index.js](server/index.js): log বার্তা। [server/services/raimsRegistry.js](server/services/raimsRegistry.js): `USER_AGENT`। [server/services/ragAssistant.js](server/services/ragAssistant.js): উৎসের নাম আর উত্তরের লেখা
+- [ ] [server/routes/agencyAccounts.js](server/routes/agencyAccounts.js): কমেন্ট
+- [ ] ডকুমেন্টেশন: README, HACKATHON_SUBMISSION, DEPLOYMENT_RUNBOOK, docs/VIDEO_SCRIPT, docs/ProbashiShield-Documentation (html আর pdf)
+- [ ] README আর জমা দেওয়ার লেখায় এক লাইনে বলা: "probashishield.com-এর সাথে এই প্রজেক্টের কোনো সম্পর্ক নেই"
+
+**যা বদলাবে না (data বা ব্যবহারকারী হারানোর ঝুঁকি আছে):**
+- ডেটাবেস schema `probashi_shield`। বদলালে সব query আর production ডেটা ভেঙে যাবে
+- `localStorage`-এর key `probashishield_theme`, আর `TOKEN_KEY` ও `USER_KEY`। বদলালে ব্যবহারকারীর সেটিং মুছে যাবে আর সবাই লগআউট হয়ে যাবেন
+- Vercel আর Render-এর URL। চাইলে পরে নতুন ডোমেইন যোগ করা যায়
+- `client/e2e-dist/` (build output, নিজে থেকেই নতুন করে তৈরি হয়)
+
+**অন্যান্য কাজ:**
+- [ ] ডোমেইন পাওয়া যায় কিনা দেখা: shottikina.com / .app / .org
+- [ ] বাংলাদেশে ট্রেডমার্কের তালিকায় নামটা খোঁজা (DPDT)
+
+**কাজ শেষ ধরা হবে যখন:** `grep -ri "probashi ?shield\|প্রবাসী শিল্ড"` চালালে শুধু উপরের "যা বদলাবে না" তালিকার জিনিস আসে, আর সব test পাস করে।
+
+---
+
+## Phase 2: লগইন ছাড়া ব্যবহার (Public access)
+
+এটাই probashishield.com-এর থেকে আমাদের সবচেয়ে বড় পিছিয়ে থাকা। এখন কেউ সাইটে এলেই লগইন পেজ দেখে ([client/src/App.jsx:27](client/src/App.jsx#L27))।
+
+**লগইন ছাড়া যা খোলা থাকবে:** Scam check, RL নম্বর যাচাই, এজেন্সির তালিকা (Directory), দেশভিত্তিক গাইড (Phase 4)।
+**লগইন লাগবে যেগুলোতে:** Forensics, Journey, Complaint, Sharing, Profile, Admin।
+
+**Client (modify):**
+- [ ] `App.jsx`: লগইন না থাকলে public route গুলো খুলবে। protected route-এ গেলে `/login`-এ নিয়ে যাবে, আর লগইনের পর আগের পেজে ফিরিয়ে আনবে
+- [ ] Public navbar: যাচাই, এজেন্সি, গাইড, লগইন
+- [ ] হোম পেজ (`/`): এক লাইনে পরিচয়, তারপর সাথে সাথে "বিজ্ঞাপন বা মেসেজ পেস্ট করুন" আর "RL নম্বর দিন" এর বাক্স
+
+**Server (modify):**
+- [ ] [server/routes/scam.js](server/routes/scam.js): এখন `authenticate` বাধ্যতামূলক, আর rate limit `req.user.id` দিয়ে গোনা হয়। লগইন না থাকলেও চালানো যাবে, তখন rate limit IP দিয়ে হবে আর লগইন করা ব্যবহারকারীর চেয়ে কম থাকবে। ইনপুট যাচাই আর নম্বর লুকানো (masking) আগের মতোই থাকবে
+- [ ] Directory-র API (`/api/directory/agencies`, `/licences/:licenceNo`) আগে থেকেই খোলা। শুধু UI-তে খুলে দিতে হবে
+- [ ] লগইন ছাড়া করা চেক ডেটাবেসে ব্যক্তির নামে রাখা হবে না, শুধু মোট সংখ্যা রাখা হবে
+
+**Test (add):**
+- [ ] API test: লগইন ছাড়া scam check কাজ করে, IP অনুযায়ী rate limit-এ 429 আসে, protected API-তে 401 আসে
+- [ ] e2e test: লগইন না করে RL যাচাই করা যায়, Journey-তে গেলে লগইন পেজে নিয়ে যায়
+
+**কাজ শেষ ধরা হবে যখন:** নতুন একজন ব্যবহারকারী লগইন না করেই ১০ সেকেন্ডের মধ্যে প্রথম যাচাইয়ের ফল দেখতে পান।
+
+---
+
+## Phase 3: বাংলা প্রথমে, Google-এ খুঁজে পাওয়া, মোবাইল
+
+**Modify:**
+- [ ] [client/src/i18n/index.jsx:13](client/src/i18n/index.jsx#L13): শুরুর ভাষা হবে বাংলা। কেউ নিজে ইংরেজি বেছে নিলে সেটাই মনে রাখা হবে। এখন ফোনের ভাষা দেখে ঠিক হয়, তাই বেশিরভাগ শ্রমিক ইংরেজি দেখেন
+- [ ] ভাষা বদলালে `document.documentElement.lang`-ও বদলাতে হবে (screen reader আর Google-এর জন্য দরকার)
+- [ ] [client/index.html](client/index.html): `lang="bn"`, বাংলায় meta description, Open Graph tag (Facebook বা WhatsApp-এ লিংক শেয়ার করলে প্রিভিউ দেখানোর জন্য)
+- [ ] `index.html`-এর `#root`-এর ভেতরে আসল বাংলা লেখা রাখা (শিরোনাম, কী করে, তিনটা ধাপ)। React চালু হলে এটা নিজে থেকেই সরে যায়। এতে নতুন dependency ছাড়াই Google লেখাগুলো পড়তে পারে
+
+**Add:**
+- [ ] মোবাইলে নিচে tab bar: যাচাই · এজেন্সি · গাইড · আমার যাত্রা
+- [ ] `robots.txt` আর `sitemap.xml` (public পেজগুলোর জন্য)
+
+**ইতিমধ্যে আছে (কিছু করতে হবে না):** বাংলা ফন্ট (`Noto Sans Bengali Variable`, [client/src/index.css:10](client/src/index.css#L10))।
+
+**কাজ শেষ ধরা হবে যখন:** ইংরেজিতে সেট করা ফোনেও সাইট বাংলায় খোলে, Lighthouse-এর SEO আর Accessibility স্কোর ৯০-এর বেশি হয়, আর ৩৬০px চওড়া স্ক্রিনেও কিছু ভাঙে না।
+
+---
+
+## Phase 4: সরকারি লিংক আর অফলাইন সহায়তা
+
+**Add:**
+- [ ] **দেশভিত্তিক গাইড আর সরকারি লিংক।** BMET-এর এজেন্সি তালিকা, Saudi MOFA visa check, Musaned, Wafid (GCC মেডিকেল), e-Passport, প্রবাস বন্ধু কল সেন্টার, Ami Probashi, BMET-এর online complaint। প্রতিটা লিংকের সাথে থাকবে: `source_url`, কবে শেষবার যাচাই করা হয়েছে, আর বাংলায় ধাপে ধাপে নির্দেশনা। এটা IMPROVEMENT_PLAN Phase 2 Track B-এর "embassy and helpline contacts" কাজের সাথে এক
+- [ ] **অফলাইন safety card** (পুরোনো Phase 4): জরুরি নম্বর আর দূতাবাসের তথ্য, ইন্টারনেট ছাড়াও দেখা যাবে (PWA cache), প্রিন্টও করা যাবে
+- [ ] Scam check বা RL যাচাইয়ের ফলাফলের নিচে "সরকারি সাইটে নিজে মিলিয়ে দেখুন" লিংক
+
+**নিয়ম:** কোনো হটলাইন নম্বর সরকারি সাইট থেকে যাচাই না করে দেখানো হবে না। ব্লগ বা গাইড সাইট থেকে নেওয়া নম্বর চলবে না।
+
+**কাজ শেষ ধরা হবে যখন:** প্রতিটা লিংকের পাশে যাচাইয়ের তারিখ দেখা যায়, আর airplane mode-এও safety card খোলে।
+
+---
+
+## Phase 5: নতুন ফিচার, যা অন্য কারো নেই
+
+### A. দালালের প্রতিশ্রুতি মিলিয়ে দেখা (সবচেয়ে গুরুত্বপূর্ণ)
+দালাল মুখে যা বলেছে (বেতন, ফি, চাকরি, দেশ), শ্রমিক সেটা লিখে বা ভয়েসে রেখে দেবেন, সাথে তারিখ থাকবে। পরে contract বা receipt আপলোড করলে audit নিজে থেকে দেখাবে কোথায় কথার সাথে কাগজ মেলে না। SafeStep শুধু রেকর্ড করে রাখে, মিলিয়ে দেখে না।
+- [ ] নতুন ডকুমেন্টের ধরন `verbal_promise`: forensics-এর `DOC_TYPES`-এ, server-এর ধরন যাচাইয়ে, আর i18n-এ `doctype.verbal_promise`
+- [ ] ভয়েস দিয়ে লেখা: আগের browser speech input (Phase 3-এ বানানো) আবার ব্যবহার হবে
+- [ ] Audit rule: প্রতিশ্রুতির সাথে কাগজের বেতন, ফি বা দেশ না মিললে সেটা আলাদা finding হিসেবে দেখাবে, decision trace-এও থাকবে
+- [ ] Test: প্রতিশ্রুত বেতন ১,৫০০ রিঙ্গিত কিন্তু contract-এ ১,০০০ লেখা থাকলে finding আসে। দুটো মিললে কোনো finding আসে না
+
+### B. বিজ্ঞাপনের স্ক্রিনশট যাচাই (সময় থাকলে)
+- [ ] Scam check-এ স্ক্রিনশট আপলোড করা যাবে, ব্যবহারকারী অনুমতি দিলে। Gemini লেখাটা পড়বে, তারপর আগের rule দিয়ে যাচাই হবে
+- [ ] সীমাবদ্ধতা: ছবির ভেতরের নম্বর লুকানো (masking) যায় না। তাই document upload-এর মতোই আগে অনুমতি নিতে হবে, নইলে ব্যবহারকারী লেখাটা নিজে পেস্ট করবেন
+
+### C. Azure দিয়ে বাংলা কণ্ঠ (সময় থাকলে)
+- [ ] ফোনে বাংলা ভয়েস না থাকলে Azure Neural TTS-এর `bn-BD` কণ্ঠ (Nabanita বা Pradeep) দিয়ে উত্তর পড়ে শোনানো
+- [ ] Server-এ একটা ছোট endpoint থাকবে, key থাকবে `.env`-এ, rate limit থাকবে। কোন লেখা পাঠানো হচ্ছে সেটা আগে masking হবে
+- [ ] কথা বলে প্রশ্ন করার (speech-to-text) জন্য browser-এর সেবাই থাকবে, কারণ Azure-এ শুধু `bn-IN` পাওয়া গেছে, `bn-BD` পাওয়া যায়নি
+
+### E. অভিবাসনের ঋণ ঝুঁকি সিমুলেটর (পুরোনো Phase 4, মালিক ১৪ ডিসেম্বর রাখতে বলেছেন)
+- [ ] ঋণ, সুদ, বেতন আর থাকা-খাওয়ার খরচ দিলে কোন মাসে ঋণ শোধ হবে (break-even) আর ঋণের ফাঁদের সতর্কতা দেখাবে
+
+### F. ব্যক্তিগত নিরাপত্তা টাইমলাইন (পুরোনো Phase 4, মালিক ১৪ ডিসেম্বর রাখতে বলেছেন)
+- [ ] শ্রমিকের যাত্রার সামনের সময়সীমা, কাগজের মেয়াদ শেষ আর পেমেন্টের ঝুঁকি এক জায়গায় দেখানো
+
+### D. Evidence pack PDF (পুরোনো Phase 4)
+- [ ] Finding, decision trace, পেমেন্টের ইতিহাস, প্রযোজ্য সরকারি নিয়ম, আর দালালের প্রতিশ্রুতি বনাম কাগজের তুলনা (ফিচার A)
+- [ ] এমনভাবে সাজানো যাতে BMET-এর online complaint module-এ সরাসরি জমা দেওয়া যায়
+
+**কাজ শেষ ধরা হবে যখন:** demo ভিডিওতে রহিমের গল্পে দেখানো যায়, দালাল মুখে ১,৫০০ বলেছিল কিন্তু contract-এ ১,০০০, আর সেটা evidence pack-এ চলে এসেছে।
+
+---
+
+## Phase 6: প্রমাণ আর বিশ্বাসযোগ্যতা (বাদ দেওয়া যাবে না)
+
+IMPROVEMENT_PLAN Phase 5-এর সব কাজ এখানেও থাকবে। নতুন যা যোগ হবে:
+- [ ] **Kaggle-এ প্রকাশ।** লেবেল করা benchmark (synthetic আর গোপন তথ্য মুছে ফেলা বাস্তব উদাহরণ) Kaggle dataset হিসেবে, আর ফলাফলের notebook (precision, recall, F1, false positive)। notebook public লিংকে থাকবে
+- [ ] **বাইরের সাথে তুলনা:** EMSCAD (Kaggle-এর fake job postings dataset)। স্পষ্ট লিখতে হবে যে এটা আমেরিকার ইংরেজি বিজ্ঞাপন, তাই এটা আমাদের আসল পরীক্ষা না, শুধু বাইরের একটা তুলনা
+- [ ] **"আমরা কীভাবে মাপি" পেজ।** প্রতিটা সংখ্যার উৎস আর সীমাবদ্ধতা লেখা থাকবে। উৎস না জানিয়ে দেওয়া পরিসংখ্যান থেকে আমাদের আলাদা করে এটাই
+- [ ] সাইটে স্পষ্ট লেখা: "আমরা সরকারি প্রতিষ্ঠান নই। কোনো কাগজকে চূড়ান্তভাবে আসল বা নকল ঘোষণা করি না।"
+
+**কাজ শেষ ধরা হবে যখন:** README আর Devpost থেকে Kaggle notebook-এর লিংক খোলে, আর সব সংখ্যা সেখান থেকে আবার চালিয়ে মেলানো যায়।
+
+---
+
+## Phase 7: হ্যাকাথনের পরে
+
+- [ ] **WhatsApp বা Messenger bot:** প্রতারণা সেখানেই সবচেয়ে বেশি হয়। Meta business verification-এ সময় লাগে, তাই এখনই শুরু করা যাবে না
+- [ ] **বিশেষজ্ঞকে প্রশ্ন করা:** RMMRU, BRAC Migration বা WARBE-এর সাথে partnership করে। নেপালের Shuvayatra-য় এই ফিচারই ব্যবহার সবচেয়ে বাড়িয়েছিল
+- [ ] **বিদেশে পৌঁছানোর পরের সহায়তা:** মালয়েশিয়া আর সৌদির হেল্পলাইন, বেতন না পেলে কী করবেন
+- [ ] **একসাথে প্রতারণার ধরন খোঁজা** (পুরোনো Phase 4): একই ফোন নম্বর বারবার আসছে কিনা, কোন রুটে ফি হঠাৎ বেড়েছে
+
+---
+
+## যা বানাব না
+
+- **চাকরির বাজার:** Ami Probashi আর BdeshJaatra এটা আগেই করে
+- **যাচাই ছাড়া খোলা রিভিউ:** ভুয়া রিপোর্ট দিয়ে যে কোনো এজেন্সির নাম নষ্ট করা যায়। আমাদের moderation (দুটো আলাদা অ্যাকাউন্ট আর দুটো আলাদা ফাইল লাগে) আগের মতোই থাকবে
+- **সরকারি রেজিস্ট্রেশন নিজে করা:** এর বদলে Ami Probashi-তে লিংক দেব
+
+---
+
+## উৎস
+
+- [Ami Probashi (TBS)](https://www.tbsnews.net/bangladesh/ami-probashi-app-empowers-migrant-workers-saving-time-costs-ceo-845276) · [BMET complaint module (Prothom Alo)](https://en.prothomalo.com/bangladesh/tf29nqrz54) · [BdeshJaatra (TBS)](https://www.tbsnews.net/node/163552) · [SafeStep (Daily Star)](https://www.thedailystar.net/city/news/one-stop-info-service-migrant-workers-2001921)
+- [Digital recruitment scams, ScamCheck (Global Voices)](https://globalvoices.org/2025/11/30/when-dreams-meet-digital-recruitment-scams-bangladeshi-workers-in-crisis/) · [Shuvayatra (Asia Foundation)](https://asiafoundation.org/wp-content/uploads/2016/08/The-Safe-Migration-App.pdf) · [Recruitment Advisor (ILO)](https://www.ilo.org/resource/news/new-online-ratings-help-migrant-workers-avoid-unscrupulous-recruiters)
+- [Azure Speech language support](https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts) · [EMSCAD on Kaggle](https://baselight.app/u/kaggle/dataset/shivamb_real_or_fake_fake_jobposting_prediction)
