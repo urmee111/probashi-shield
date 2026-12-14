@@ -53,11 +53,21 @@ export const test = base.extend({
   axe: async ({}, use, testInfo) => {
     const results = [];
     await use(async (page, label) => {
-      // Let entrance animations (fades, rises) finish first: axe would otherwise measure text mid-fade. Endless
-      // decorative loops are skipped because they never finish.
-      await page.evaluate(() => Promise.all(document.getAnimations()
-        .filter(animation => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
-        .map(animation => animation.finished.catch(() => {}))));
+      // Let entrance animations and transitions (fades, rises, a button re-enabling after its data loads) finish
+      // first: axe would otherwise measure text mid-fade. Data arriving late can start a new transition after the
+      // first wait, so wait for the network to settle and repeat until a frame passes with nothing running.
+      // Endless decorative loops are skipped because they never finish.
+      await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+      await page.evaluate(async () => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        for (let round = 0; round < 10; round += 1) {
+          const running = document.getAnimations()
+            .filter(animation => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime));
+          if (!running.length) return;
+          await Promise.all(running.map(animation => animation.finished.catch(() => {})));
+          await frame();
+        }
+      });
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       results.push({ page: label, violations: violations.map(({ id, impact, help, nodes }) => ({
         id, impact, help, nodes: nodes.length,
