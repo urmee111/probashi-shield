@@ -210,7 +210,7 @@ export default function RagChatbot() {
     <div className="ps-chat contents" data-chat-theme={theme}>
       {open && (
         <section
-          className="ps-chat-glow fixed right-3 bottom-[5.25rem] z-50 flex h-[min(38rem,calc(100svh-7rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[20px] border border-[var(--chat-border)] bg-[var(--chat-bg)] animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 sm:right-7 sm:bottom-[6.5rem]"
+          className="ps-chat-glow fixed right-3 bottom-[calc(5.25rem+var(--tabbar,0px))] z-50 flex h-[min(38rem,calc(100svh-7rem-var(--tabbar,0px)))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[20px] border border-[var(--chat-border)] bg-[var(--chat-bg)] animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 sm:right-7 sm:bottom-[6.5rem]"
           role="dialog" aria-labelledby="chat-title"
         >
           <header className="ps-chat-head relative py-3 pr-2 pl-[18px]">
@@ -354,7 +354,7 @@ export default function RagChatbot() {
       <button
         type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}
         aria-label={t('chat.fab')}
-        className="ps-chat-launch ps-chat-glow fixed right-3 bottom-3 z-50 inline-flex size-12 items-center justify-center gap-2.5 rounded-full text-[13px] font-bold transition hover:-translate-y-0.5 active:translate-y-0 sm:right-7 sm:bottom-7 sm:h-[58px] sm:w-auto sm:justify-start sm:pr-5 sm:pl-3.5"
+        className="ps-chat-launch ps-chat-glow fixed right-3 bottom-[calc(0.75rem+var(--tabbar,0px))] z-50 inline-flex size-12 items-center justify-center gap-2.5 rounded-full text-[13px] font-bold transition hover:-translate-y-0.5 active:translate-y-0 sm:right-7 sm:bottom-7 sm:h-[58px] sm:w-auto sm:justify-start sm:pr-5 sm:pl-3.5"
       >
         <span className="ps-chat-accent grid size-[30px] place-items-center rounded-full">
           {open ? <ChevronDown className="size-4" aria-hidden="true" /> : <Shield className="h-4 w-3.5" />}

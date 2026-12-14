@@ -157,7 +157,8 @@
     @apply bg-background text-foreground;
     }
   html {
-    @apply font-sans;
+    /* Focused fields scroll clear of the phone tab bar. */
+    @apply font-sans max-sm:scroll-pb-20;
     -webkit-text-size-adjust: 100%;
     }
   h1, h2, h3, h4 {

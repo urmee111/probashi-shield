@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="ShottiKina detects illegal recruitment fees, finds legal migration pathways, and runs a self-healing pre-departure journey for Bangladeshi migrant workers." />
+    <meta name="description" content="বিদেশে চাকরির মেসেজ বা বিজ্ঞাপন সত্যি কিনা, এজেন্সির লাইসেন্স সচল কিনা, টাকা দেওয়ার আগে বিনামূল্যে যাচাই করুন। অ্যাকাউন্ট লাগে না।" />
+    <!-- The preview shown when the link is shared on Facebook, Messenger or WhatsApp. The image needs a full address. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="সত্যি কিনা · ShottiKina" />
+    <meta property="og:title" content="সত্যি কিনা? টাকা দেওয়ার আগে যাচাই করুন" />
+    <meta property="og:description" content="বিদেশে চাকরির মেসেজ পেস্ট করুন অথবা এজেন্সির লাইসেন্স নম্বর দিন। ফল সাথে সাথে, বিনামূল্যে, অ্যাকাউন্ট ছাড়াই।" />
+    <meta property="og:image" content="https://shottikina.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="সত্যি কিনা · ShottiKina: টাকা দেওয়ার আগে যাচাই" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0D2B22" />
     <script>
       // Apply the saved theme before React mounts, so there is no light flash. Keep in sync with src/theme.jsx.
@@ -14,15 +25,38 @@
         var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+
+        // The Bangla text in #root is for search engines and slow connections on the home page. Hide it where it
+        // would flash before a different page: English chosen, signed in, or another address. Keys: src/i18n, src/api.js.
+        var intro = location.pathname === '/';
+        try {
+          if (localStorage.getItem('ps_lang_choice') === 'en') { intro = false; document.documentElement.lang = 'en'; }
+          if (sessionStorage.getItem('ps_token')) intro = false;
+        } catch (e) {}
+        if (!intro) document.documentElement.dataset.boot = 'app';
       })();
     </script>
+    <style>[data-boot="app"] #intro { display: none; }</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" />
     <title>সত্যি কিনা · ShottiKina</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced when React starts. The title and the first paragraph match home.title and home.body in src/i18n/bn.js. -->
+      <main id="intro" class="mx-auto max-w-[1320px] px-4 pt-24 pb-10 sm:px-8 lg:px-12">
+        <h1 class="max-w-[720px] text-[clamp(24px,3.4vw,38px)] leading-tight font-bold">টাকা দেওয়ার আগে যাচাই, যাত্রার শেষ পর্যন্ত পাশে।</h1>
+        <p class="mt-2 max-w-[720px] text-[15px] text-muted-foreground">বিদেশে চাকরির প্রস্তাব পেয়েছেন? বিজ্ঞাপন বা মেসেজটা পেস্ট করুন, অথবা এজেন্সির লাইসেন্স নম্বর লিখুন। অ্যাকাউন্ট লাগবে না।</p>
+        <p class="mt-4 max-w-[720px] text-[15px]">সত্যি কিনা (ShottiKina) বিদেশগামী বাংলাদেশি কর্মীদের জন্য। চাকরির মেসেজে প্রতারণার লক্ষণ আছে কিনা আর রিক্রুটিং এজেন্সির লাইসেন্স সরকারি রেজিস্ট্রিতে সচল কিনা, তা মিলিয়ে দেখায়।</p>
+        <h2 class="mt-6 text-lg font-semibold">তিন ধাপে যাচাই</h2>
+        <ol class="mt-2 max-w-[720px] list-decimal space-y-1 pl-5 text-[15px]">
+          <li>হোয়াটসঅ্যাপ, মেসেঞ্জার বা এসএমএস-এ পাওয়া <a class="underline" href="/scam-check">চাকরির মেসেজটা পেস্ট করুন</a>।</li>
+          <li>এজেন্সির RL নম্বর দিয়ে <a class="underline" href="/directory">লাইসেন্স আর এজেন্সির তালিকা</a> দেখুন।</li>
+          <li>সন্দেহ হলে টাকা বা পাসপোর্ট দেবেন না, প্রবাসী হেল্পলাইন ১৬১৩৫-এ ফোন করুন।</li>
+        </ol>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, homeFor, landingFor, useAuth } from '@/auth';
 import { I18nProvider, useI18n } from '@/i18n';
@@ -6,8 +6,10 @@ import { ThemeProvider } from '@/theme';
 import AppNavbar from '@/components/AppNavbar';
 import RagChatbot from '@/components/RagChatbot';
 import ServerWakeNotice from '@/components/ServerWakeNotice';
+import TabBar, { hasTabBar } from '@/components/TabBar';
 import { Spinner } from '@/components/shared';
 import { Toaster } from '@/components/ui/sonner';
+import { cn } from '@/lib/utils';
 import HomePage from '@/pages/HomePage';
 import LoginPage from '@/pages/LoginPage';
 import ScamCheckPage from '@/pages/ScamCheckPage';
@@ -25,6 +27,18 @@ const SharingPage = lazy(() => import('@/pages/SharingPage'));
 // Pages that need an account. Without one they lead to the login page, which returns here afterwards.
 const PROTECTED = ['/forensics', '/pathways', '/journey', '/risk', '/complaints', '/complaints/:tracking', '/sharing', '/profile', '/admin'];
 
+// The browser tab and search results name the public pages; everything else carries the app's name alone.
+const TITLES = { '/scam-check': 'scam.title', '/directory': 'dir.title', '/login': 'login.signIn' };
+
+function usePageTitle() {
+  const { pathname } = useLocation();
+  const { t } = useI18n();
+  useEffect(() => {
+    const key = TITLES[pathname];
+    document.title = `${key ? `${t(key)} · ` : ''}সত্যি কিনা · ShottiKina`;
+  }, [pathname, t]);
+}
+
 function ToLogin() {
   const { pathname, search } = useLocation();
   return <Navigate to="/login" replace state={{ from: pathname + search }} />;
@@ -33,8 +47,10 @@ function ToLogin() {
 function Page({ children }) {
   const { user } = useAuth();
   const { t } = useI18n();
+  const tabs = hasTabBar(user);
   return (
-    <div className="min-h-svh bg-background">
+    // --tabbar is the height the phone tab bar covers; the footer and the chat button stay above it.
+    <div className={cn('min-h-svh bg-background', tabs && 'max-sm:[--tabbar:4rem]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2">
         {t('skip')}
       </a>
@@ -45,11 +61,12 @@ function Page({ children }) {
           {children}
         </Suspense>
       </main>
-      <footer className="mx-auto max-w-[1320px] px-4 pt-6 pb-28 text-center text-[11.5px] text-muted-foreground sm:px-8 lg:px-12">
+      <footer className="mx-auto max-w-[1320px] px-4 pt-6 pb-[calc(7rem+var(--tabbar,0px))] text-center text-[11.5px] text-muted-foreground sm:px-8 lg:px-12">
         {t('footer.text')}
       </footer>
       {/* The assistant answers from the person's own records, so it needs an account. */}
       {user && <RagChatbot key={`chat-${user.id}`} />}
+      {tabs && <TabBar user={user} />}
     </div>
   );
 }
@@ -73,6 +90,7 @@ function PublicShell() {
 function Shell() {
   const { user } = useAuth();
   const location = useLocation();
+  usePageTitle();
   if (!user) return <PublicShell />;
 
   const home = homeFor(user.role);
@@ -111,7 +129,7 @@ export default function App() {
         <ServerWakeNotice />
         <AuthProvider>
           <Shell />
-          <Toaster position="bottom-left" richColors closeButton visibleToasts={2} />
+          <Toaster position="bottom-left" richColors closeButton visibleToasts={2} mobileOffset={{ bottom: 80 }} />
         </AuthProvider>
       </BrowserRouter>
     </I18nProvider>

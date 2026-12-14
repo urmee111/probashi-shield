@@ -99,7 +99,8 @@ export default function AppNavbar() {
           </DropdownMenu>}
         </div>
       </div>
-      <nav className="flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 xl:hidden [&_a]:h-11" aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
+      {/* On phones a visitor has these same links in the tab bar. */}
+      <nav className={cn('flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 xl:hidden [&_a]:h-11', !user && 'max-sm:hidden')} aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
     </header>
   );
 }

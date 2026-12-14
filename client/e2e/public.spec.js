@@ -25,7 +25,8 @@ test('a visitor checks a licence and a message without signing in, and is return
   await expect(visitor.getByText(t('scam.privacyPublic'))).toBeVisible();
   await axe(visitor, 'public home with results');
 
-  await visitor.getByRole('link', { name: t('nav.directory'), exact: true }).filter({ visible: true }).first().click();
+  // The header link on a desktop, the bottom tab on a phone.
+  await visitor.getByRole('link', { name: new RegExp(`^(${t('nav.directory')}|${t('tab.agencies')})$`) }).filter({ visible: true }).first().click();
   await expect(visitor).toHaveURL(/\/directory$/);
   await expect(visitor.getByText('DEMO-RL-001')).toBeVisible();
 
@@ -40,4 +41,22 @@ test('a visitor checks a licence and a message without signing in, and is return
   await visitor.getByRole('link', { name: t('login.signIn'), exact: true }).click();
   await signInWith(users.karim);
   await expect(visitor).toHaveURL(/\/forensics$/);
+});
+
+// An English phone still opens in Bangla, and English stays once chosen. The browser here is en-US.
+test('the site opens in Bangla until the visitor picks English', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, locale: 'en-US' });
+  const page = await context.newPage();
+  const html = page.locator('html');
+  // What an earlier version stored by itself on an English phone does not count as a choice.
+  await page.addInitScript(() => localStorage.setItem('ps_lang', 'en'));
+  await page.goto('/');
+  await expect(page.getByRole('radio', { name: 'বাংলা' })).toBeChecked();
+  await expect(html).toHaveAttribute('lang', 'bn');
+  await page.getByRole('radio', { name: 'English' }).click();
+  await expect(html).toHaveAttribute('lang', 'en');
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+  await expect(html).toHaveAttribute('lang', 'en');
+  await context.close();
 });
