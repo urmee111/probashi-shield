@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, MessageSquareWarning, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import api, { apiError } from '@/api';
+import { useAuth } from '@/auth';
 import { formatBdt, formatNumber } from '@/format';
 import { useI18n } from '@/i18n';
 import { TraceDetails } from '@/components/DecisionTrace';
@@ -38,6 +39,7 @@ function scamTrace(result) {
 }
 
 function Result({ result }) {
+  const { user } = useAuth();
   const { t } = useI18n();
   const style = levelStyle[result.level];
   const Icon = style.icon;
@@ -105,13 +107,15 @@ function Result({ result }) {
         </section>
         {result.ai.requested && result.ai.status === 'unavailable' && <p className="text-xs text-muted-foreground">{t('scam.aiUnavailable')}</p>}
         <TraceDetails steps={scamTrace(result)} />
-        <p className="text-xs text-muted-foreground">{t('scam.privacy')}</p>
+        <p className="text-xs text-muted-foreground">{t(user ? 'scam.privacy' : 'scam.privacyPublic')}</p>
       </CardContent>
     </Card>
   );
 }
 
-export default function ScamCheckPage() {
+// The message box and its result. `beside` fills the second column until there is a result, then follows it.
+export function ScamChecker({ beside }) {
+  const { user } = useAuth();
   const { t } = useI18n();
   const [text, setText] = useState('');
   const [useAi, setUseAi] = useState(false);
@@ -135,37 +139,50 @@ export default function ScamCheckPage() {
   }
 
   return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('scam.pasteTitle')}</CardTitle>
+          <CardDescription>{t('scam.pasteHint')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={check} className="space-y-4">
+            <Field id="scam-text" label={t('scam.message')}>
+              <TextArea id="scam-text" rows={beside ? 4 : 8} maxLength={4000} value={text} onChange={event => setText(event.target.value)} />
+            </Field>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('scam.examples')}>
+              {Object.keys(EXAMPLES).map(key => (
+                <Button key={key} type="button" size="sm" variant="ghost" onClick={() => { setText(EXAMPLES[key]); setResult(null); }}>{t(`scam.example.${key}`)}</Button>
+              ))}
+            </div>
+            {user && (
+              <>
+                <SwitchRow id="scam-ai" label={t('scam.useAi')} checked={useAi} onChange={setUseAi} />
+                <p className="text-xs text-muted-foreground">{t('scam.useAiHint')}</p>
+              </>
+            )}
+            <ErrorAlert error={error} />
+            <Button type="submit" className="h-11 w-full" disabled={busy}>{busy && <Spinner />}{t('scam.check')}</Button>
+          </form>
+        </CardContent>
+      </Card>
+      <div className="min-w-0 space-y-6">
+        {result && <Result result={result} />}
+        {beside}
+        {!result && !beside && (
+          <p className="rounded-[18px] border border-dashed border-foreground/15 p-8 text-center text-sm text-muted-foreground">{t('scam.empty')}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ScamCheckPage() {
+  const { t } = useI18n();
+  return (
     <div>
       <PageHeader title={t('scam.title')} description={t('scam.description')} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('scam.pasteTitle')}</CardTitle>
-            <CardDescription>{t('scam.pasteHint')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={check} className="space-y-4">
-              <Field id="scam-text" label={t('scam.message')}>
-                <TextArea id="scam-text" rows={8} maxLength={4000} value={text} onChange={event => setText(event.target.value)} />
-              </Field>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t('scam.examples')}>
-                {Object.keys(EXAMPLES).map(key => (
-                  <Button key={key} type="button" size="sm" variant="ghost" onClick={() => { setText(EXAMPLES[key]); setResult(null); }}>{t(`scam.example.${key}`)}</Button>
-                ))}
-              </div>
-              <SwitchRow id="scam-ai" label={t('scam.useAi')} checked={useAi} onChange={setUseAi} />
-              <p className="text-xs text-muted-foreground">{t('scam.useAiHint')}</p>
-              <ErrorAlert error={error} />
-              <Button type="submit" className="h-11 w-full" disabled={busy}>{busy && <Spinner />}{t('scam.check')}</Button>
-            </form>
-          </CardContent>
-        </Card>
-        <div className="min-w-0">
-          {result ? <Result result={result} /> : (
-            <p className="rounded-[18px] border border-dashed border-foreground/15 p-8 text-center text-sm text-muted-foreground">{t('scam.empty')}</p>
-          )}
-        </div>
-      </div>
+      <ScamChecker />
     </div>
   );
 }

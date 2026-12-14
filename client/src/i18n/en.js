@@ -128,6 +128,13 @@ const en = {
   'demo.blurb.nominee': 'Accept a private journey invitation.',
   'demo.blurb.admin': 'Live KPIs and the audit log.',
 
+  'home.title': 'Check before you pay. Support until you fly.',
+  'home.body': 'Got a job offer for abroad? Paste the message or type the agency\'s licence number. No account needed.',
+  'home.accountTitle': 'Already talking to an agency?',
+  'home.accountBody': 'With a free account you can check your papers against each other, track every step of your journey and file a complaint.',
+  'home.accountAction': 'Sign in or register',
+  'login.browse': 'Check a message or licence without signing in',
+  'scam.privacyPublic': 'Your message is not saved. We only count how many checks were made, not who made them.',
   'login.welcome': 'Welcome to ShottiKina',
   'login.tagline': 'Safe, legal migration for Bangladeshi workers.',
   'login.signIn': 'Sign in',

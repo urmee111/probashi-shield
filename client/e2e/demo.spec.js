@@ -10,7 +10,7 @@ test('original proposal demo: offer, audit, pathways, journey, expiry, alerts, c
   const visible = locator => locator.filter({ visible: true });
 
   await test.step('setup: the chosen language and theme apply, and a wrong password shows an error', async () => {
-    await rahim.goto('/');
+    await rahim.goto('/login');
     await expect(rahim.locator('html')).toHaveAttribute('lang', lang);
     await expect(rahim.locator('html')).toHaveAttribute('data-theme', theme);
     await axe(rahim, 'login');

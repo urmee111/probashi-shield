@@ -916,7 +916,6 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
 
   await t.test('the scam check answers from the rules and the registry, and stores nothing but the outcome', async () => {
     const message = 'Malaysia factory job, 100% visa guarantee. Khoroch 3 lakh, advance 50k bkash e 01712345678. Licence RL-0000.';
-    await call(null, 'POST', '/scam/check', 401, { text: message });
     await call(worker, 'POST', '/scam/check', 400, { text: 'short' });
     await call(worker, 'POST', '/scam/check', 400, { text: message, useAi: 'yes' });
     await call(worker, 'POST', '/scam/check', 400, { text: message, store: true });
@@ -933,5 +932,18 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     const logged = JSON.stringify(rows[0].details);
     // Indicator codes are logged; no words of the message are.
     for (const fragment of ['bkash', '01712345678', 'Khoroch', 'RL-0000', 'factory']) assert.ok(!logged.includes(fragment), fragment);
+
+    // Without signing in: the same answer, no audit entry, only the day's total.
+    const totals = async () => {
+      const { rows: [row] } = await pool.query(
+        `SELECT (SELECT count(*)::int FROM probashi_shield.audit_logs) AS logs,
+                (SELECT COALESCE(sum(checks), 0)::int FROM probashi_shield.public_check_counts WHERE kind = 'scam' AND outcome = 'high') AS checks`);
+      return row;
+    };
+    const before = await totals();
+    const { data: open } = await call(null, 'POST', '/scam/check', 200, { text: message });
+    assert.equal(open.level, 'high');
+    assert.equal((await call(null, 'POST', '/scam/check', 401, { text: message, useAi: true })).data.code, 'aiNeedsSignIn');
+    assert.deepEqual(await totals(), { logs: before.logs, checks: before.checks + 1 });
   });
 });

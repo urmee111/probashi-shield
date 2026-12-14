@@ -2,15 +2,16 @@
 
 **টাকা দেওয়ার আগে যাচাই, যাত্রার শেষ পর্যন্ত পাশে।** Check the offer. Protect the journey. Keep the evidence.
 
-> Not affiliated with probashishield.com. The live site and API addresses still carry this project's earlier working name.
+> Not affiliated with probashishield.com. The API address still carries this project's earlier working name.
 
 ShottiKina helps Bangladeshi migrant workers review recruitment documents, compare migration options, and keep a clear record when something goes wrong. A worker may see a job offer, receipt, and contract from different people, each claiming a different fee, destination, or salary. The app brings those claims together while the worker can still ask questions, pause a planned payment, or seek help. It also gives a trusted person a limited view of the journey when the worker consents.
 
+- **Anyone, without an account,** can check a recruitment message for scam signs, look up a recruiting licence (RL number) in a daily copy of the BMET RAIMS registry, and browse the agency directory. These checks are only counted; the message and the person are not recorded.
 - **Workers** can audit documents, compare estimated costs and salaries, track clearances, report suspicious recruitment and file an in-app complaint.
 - **Trusted people** can accept a private invitation to see the destination and stage progress of the selected journey.
 - **Reviewers and caseworkers** can moderate reports, manage assigned complaints and give workers a visible next step.
 
-**[Live app](https://probashi-shield-two.vercel.app/)** · [GenHacks Open submission and demo script](HACKATHON_SUBMISSION.md) · [Deployment and operations runbook](DEPLOYMENT_RUNBOOK.md)
+**[Live app](https://shottikina.vercel.app/)** · [GenHacks Open submission and demo script](HACKATHON_SUBMISSION.md) · [Deployment and operations runbook](DEPLOYMENT_RUNBOOK.md)
 
 ## From offer to resolution
 
@@ -90,7 +91,7 @@ WHERE lower(email) = 'caseworker@example.test' AND role = 'worker';
 3. Set the Vercel root to `client`, framework to Vite, output to `dist` and `VITE_API_URL` to the Render URL followed by `/api`. The [SPA rewrite](client/vercel.json) allows direct visits to complaint and sharing URLs. Set both demo flags only for a separate synthetic environment. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 4. On staging verify sign-in, document audit, report review, case assignment, invitation revocation and an expiry rollback. Check that the hosted app's origin is allowed and an invited user only sees the shared projection. Rotate the signing secret if retiring the old deployment or known shared credentials. Keep recovery builds on the consent-enforcing API when reusing the same database.
 
-The [live app](https://probashi-shield-two.vercel.app/) and its [API health endpoint](https://probashi-shield.onrender.com/api/health) run the current `main`. The production database was migrated and verified on December 10, 2026 ([record](DEPLOYMENT_RUNBOOK.md#production-migration-record--december-10-2026)).
+The [live app](https://shottikina.vercel.app/) and its [API health endpoint](https://probashi-shield.onrender.com/api/health) run the current `main`. The production database was migrated and verified on December 10, 2026 ([record](DEPLOYMENT_RUNBOOK.md#production-migration-record--december-10-2026)).
 
 ## Test results
 

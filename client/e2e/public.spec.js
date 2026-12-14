@@ -1,0 +1,43 @@
+import { expect, prepareDatabase, test } from './fixtures.js';
+
+// A first-time visitor: both checks work straight from the home page without an account, a personal page leads to
+// the login page and back, and signing out leaves nothing of that page for the next person.
+test('a visitor checks a licence and a message without signing in, and is returned to the page they wanted', async ({ newPerson, t, axe }) => {
+  const { users } = prepareDatabase();
+  const visitor = await newPerson();
+  const signInWith = async (user) => {
+    await visitor.locator('#email').fill(user.email);
+    await visitor.locator('#password').fill(user.password);
+    await visitor.locator('#password').press('Enter');
+  };
+
+  await visitor.goto('/');
+  await expect(visitor.getByRole('heading', { name: t('home.title') })).toBeVisible();
+  await axe(visitor, 'public home');
+  await visitor.getByLabel(t('lic.label')).fill('rl-1');
+  await visitor.getByRole('button', { name: t('lic.check') }).click();
+  await expect(visitor.getByText(/E2E Synthetic Overseas/)).toBeVisible();
+
+  await visitor.getByRole('button', { name: t('scam.example.bn') }).click();
+  await expect(visitor.locator('#scam-ai')).toHaveCount(0);
+  await visitor.getByRole('button', { name: t('scam.check'), exact: true }).click();
+  await expect(visitor.getByRole('heading', { name: t('scam.level.high') })).toBeVisible();
+  await expect(visitor.getByText(t('scam.privacyPublic'))).toBeVisible();
+  await axe(visitor, 'public home with results');
+
+  await visitor.getByRole('link', { name: t('nav.directory'), exact: true }).filter({ visible: true }).first().click();
+  await expect(visitor).toHaveURL(/\/directory$/);
+  await expect(visitor.getByText('DEMO-RL-001')).toBeVisible();
+
+  await visitor.goto('/journey?agency=1');
+  await expect(visitor).toHaveURL(/\/login$/);
+  await signInWith(users.rahim);
+  await expect(visitor).toHaveURL(/\/journey\?agency=1$/);
+
+  await visitor.getByRole('button', { name: t('header.menu') }).click();
+  await visitor.getByRole('menuitem', { name: t('header.logout') }).click();
+  await expect(visitor).toHaveURL(/:\d+\/$/);
+  await visitor.getByRole('link', { name: t('login.signIn'), exact: true }).click();
+  await signInWith(users.karim);
+  await expect(visitor).toHaveURL(/\/forensics$/);
+});
