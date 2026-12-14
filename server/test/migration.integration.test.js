@@ -125,6 +125,9 @@ test('migrations install fresh, upgrade the November production schema, and are 
     // The new roles are accepted after the upgrade.
     await upgrade.query(`INSERT INTO probashi_shield.users (name, email, password_hash, role)
       VALUES ('Agency login', 'agency-nov@example.test', 'hash-c', 'agency')`);
+    // So is the promise document type.
+    await upgrade.query(`INSERT INTO probashi_shield.documents (worker_id, document_type, sha256, extracted_data, extraction_status)
+      VALUES (101, 'verbal_promise', repeat('b', 64), '{}', 'confirmed')`);
   });
 
   await t.test('policies from the unreleased RLS revision are removed and the Data API roles are locked out', async () => {

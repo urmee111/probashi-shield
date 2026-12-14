@@ -10,7 +10,7 @@ import { pathwayTrace } from '@/lib/trace';
 import { TraceDetails } from '@/components/DecisionTrace';
 import { useI18n } from '@/i18n';
 import { AgencyStatusBadge, ErrorAlert, Field, PageHeader, RiskLevelBadge, Spinner, SwitchRow, Tone } from '@/components/shared';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -285,6 +285,7 @@ export default function PathwaysPage() {
   return (
     <div className="pb-24">
       <PageHeader title={t('path.title')} description={t('path.description')}>
+        <Link className={buttonVariants({ variant: 'outline' })} to="/debt">{t('debt.title')}</Link>
         <Button variant="outline" className="h-11" onClick={runDemo} disabled={busy}><Zap />{t('path.conflictDemo')}</Button>
       </PageHeader>
 

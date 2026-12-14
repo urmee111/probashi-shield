@@ -64,12 +64,13 @@ DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM pg_constraint
-        WHERE conrelid = 'probashi_shield.documents'::regclass AND conname = 'ck_documents_type'
+        WHERE conrelid = 'probashi_shield.documents'::regclass AND conname = 'ck_documents_type_v2'
     ) THEN
         ALTER TABLE probashi_shield.documents
             DROP CONSTRAINT IF EXISTS documents_document_type_check,
-            ADD CONSTRAINT ck_documents_type CHECK (
-                document_type IN ('job_offer', 'offer_letter', 'receipt', 'demand_letter', 'contract', 'visa', 'other')
+            DROP CONSTRAINT IF EXISTS ck_documents_type,
+            ADD CONSTRAINT ck_documents_type_v2 CHECK (
+                document_type IN ('job_offer', 'offer_letter', 'receipt', 'demand_letter', 'contract', 'visa', 'verbal_promise', 'other')
             );
     END IF;
 END;

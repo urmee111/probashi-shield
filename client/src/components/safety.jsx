@@ -11,6 +11,7 @@ export function useSafetyData(path, interval = 0, version = '') {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const active = useRef(null);
   const reload = useCallback(async () => {
+    if (!path) return;
     active.current?.abort();
     const request = new AbortController();
     active.current = request;

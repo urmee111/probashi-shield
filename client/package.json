@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "test": "node --test test/planning.test.js",
     "test:e2e": "playwright test"
   },
   "dependencies": {

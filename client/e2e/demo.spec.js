@@ -54,6 +54,35 @@ test('original proposal demo: offer, audit, pathways, journey, expiry, alerts, c
     await axe(rahim, 'forensics with audit');
   });
 
+  await test.step("the agent's spoken promise is set against the contract, and both reach the evidence pack", async () => {
+    const save = async () => {
+      const saved = rahim.waitForResponse(response => response.url().endsWith('/documents/upload') && response.status() === 201);
+      await rahim.locator('form button[type=submit]').click();
+      await saved;
+    };
+    await rahim.getByRole('button', { name: t('promise.start') }).click();
+    await rahim.locator('#promise-text').fill('1,500 ringgit a month, synthetic promise');
+    await rahim.locator('#promise-monthly_salary_foreign').fill('1500');
+    await rahim.locator('#promise-salary_currency').selectOption('MYR');
+    await axe(rahim, 'promise form');
+    await save();
+    await rahim.locator('#doc-type').selectOption('contract');
+    await rahim.locator('#manual-monthly_salary_foreign').fill('1000');
+    await rahim.locator('#manual-salary_currency').selectOption('MYR');
+    await save();
+    const audited = rahim.waitForResponse(response => response.url().endsWith('/documents/audit') && response.status() === 201);
+    await rahim.getByRole('button', { name: t('forensics.runAudit') }).click();
+    await audited;
+    await expect(rahim.getByText(t('mismatch.PROMISE_SALARY_LOWER'))).toBeVisible();
+    await rahim.getByRole('link', { name: t('pack.title') }).click();
+    const pack = rahim.getByRole('article', { name: t('pack.title') });
+    await expect(pack.getByRole('cell', { name: '1,500 MYR' })).toBeVisible();
+    await expect(pack.getByRole('cell', { name: /^1,000 MYR/ })).toBeVisible();
+    await expect(pack.getByText('1,500 ringgit a month, synthetic promise')).toBeVisible();
+    await axe(rahim, 'evidence pack');
+    await rahim.goto('/forensics');
+  });
+
   await test.step('4. the worker gets safer pathway suggestions', async () => {
     await rahim.getByRole('link', { name: t('nav.pathways'), exact: true }).last().click();
     await expect(rahim).toHaveURL(/\/pathways$/);
@@ -149,6 +178,7 @@ test('original proposal demo: offer, audit, pathways, journey, expiry, alerts, c
     await expect(stepper.getByRole('listitem').filter({ hasText: t('step.medical') }).getByText(t('status.expired'), { exact: true })).toBeVisible();
     await expect(rahim.getByText(t('action.STEP_EXPIRED_ROLLBACK')).first()).toBeVisible();
     await expect(rahim.getByText(t('s.blocked'), { exact: true }).first()).toBeVisible();
+    await expect(rahim.getByRole('list', { name: t('timeline.title') }).getByText(t('timeline.dontPay'))).toBeVisible();
     await expect(rahim.getByRole('button', { name: t('s.paymentApprove') })).toHaveCount(0);
   });
 

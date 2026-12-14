@@ -41,6 +41,7 @@ function CreateComplaint({ onCreated }) {
             <TextArea id="case-description" name="description" minLength={10} maxLength={3000} required />
           </Field>
           <Button type="submit" disabled={action.busy}>{t('s.submitCase')}</Button>
+          <p className="text-sm text-muted-foreground">{t('pack.hint')} <Link className="underline underline-offset-4" to="/evidence">{t('pack.title')}</Link></p>
           <SafetyFeedback loading={action.busy} error={action.error} notice={action.notice} />
         </form>
       </CardContent>

@@ -125,3 +125,55 @@ test('visa expiry is checked against the departure date: expired, before departu
   assert.throws(() => normalizeDocumentData({ departure_date: '2027-02-30' }), /YYYY-MM-DD/);
   assert.throws(() => normalizeDocumentData({ departure_date: '20/01/2027' }), /YYYY-MM-DD/);
 });
+
+test("an agent's spoken promise is set against the papers: a worse paper is a finding, a match is not", () => {
+  const promise = data => doc(9, 'verbal_promise', data);
+  const ringgit = amount => ({ monthly_salary_foreign: amount, salary_currency: 'MYR' });
+  const lower = audit([promise({ ...ringgit(1500), promise_date: '2026-11-02' }), doc(1, 'contract', ringgit(1000))]);
+  assert.deepEqual(codes(lower), ['PROMISE_SALARY_LOWER:warning']);
+  assert.deepEqual(lower.mismatches[0].claims, [{ value: '1,500 MYR', documentIds: [9] }, { value: '1,000 MYR', documentIds: [1] }]);
+  assert.equal(lower.promiseChecks[0].saidOn, '2026-11-02');
+  assert.deepEqual(lower.promiseChecks[0].rows.map(({ field, result }) => [field, result]),
+    [['monthly_salary_foreign', 'broken'], ['destination_country', 'match']]);
+
+  assert.deepEqual(codes(audit([promise(ringgit(1500)), doc(1, 'contract', ringgit(1500))])), []);
+  assert.deepEqual(codes(audit([promise(ringgit(1500)), doc(1, 'contract', ringgit(1800))])), [], 'better than promised');
+  // Different currencies are never compared.
+  const sar = audit([promise(ringgit(1500)), doc(1, 'contract', { monthly_salary_foreign: 1000, salary_currency: 'SAR' })]);
+  assert.deepEqual(codes(sar), []);
+  assert.equal(sar.promiseChecks[0].rows[0].result, 'not_found');
+
+  const rest = audit([
+    promise({ destination_country: 'মালয়েশিয়া', total_fee_bdt: 70000, job_title: 'Electrician' }),
+    doc(1, 'contract', { destination_country: 'Cambodia', job_title: 'Construction Helper' }),
+    doc(2, 'receipt', { destination_country: 'Cambodia', total_fee_bdt: 250000 }),
+  ]);
+  assert.deepEqual(codes(rest), ['PROMISE_FEE_HIGHER:warning', 'PROMISE_COUNTRY_DIFFERENT:warning', 'PROMISE_JOB_DIFFERENT:warning']);
+});
+
+test('a promise never counts as a paper: no fee verdict, salary conflict or licence check comes from it', () => {
+  const report = audit([doc(9, 'verbal_promise', { total_fee_bdt: 450000, agency_license: 'RL-9911', monthly_salary_bdt: 40000 }), doc(1, 'contract', { monthly_salary_bdt: 45000 })]);
+  assert.equal(report.chargedFeeBdt, null);
+  assert.equal(report.feeVerdict, null);
+  assert.deepEqual(report.agencyChecks, []);
+  assert.deepEqual(report.mismatches, []);
+});
+
+test('promise and foreign salary fields are validated, and absent ones leave the stored data unchanged', () => {
+  const { normalizeDocumentData } = require('../services/forensicsEngine');
+  const data = normalizeDocumentData({ monthly_salary_foreign: '১,৫০০', salary_currency: 'myr', promise_text: ' ১৫০০ রিঙ্গিত\nবলেছে ', promise_date: '2026-11-02' });
+  assert.deepEqual([data.monthly_salary_foreign, data.salary_currency, data.promise_text, data.promise_date], [1500, 'MYR', '১৫০০ রিঙ্গিত বলেছে', '2026-11-02']);
+  assert.equal('promise_text' in normalizeDocumentData({ job_title: 'Cook' }), false);
+  assert.throws(() => normalizeDocumentData({ monthly_salary_foreign: 1500 }), /together with its currency/);
+  assert.throws(() => normalizeDocumentData({ monthly_salary_foreign: 1500, salary_currency: 'XYZ' }), /together with its currency/);
+  assert.throws(() => normalizeDocumentData({ promise_text: 'x'.repeat(1001) }), /at most 1000/);
+  assert.throws(() => normalizeDocumentData({ promise_date: '2026-11-02' }), /at least one field/);
+});
+
+test('two papers with different salaries in the same foreign currency disagree', () => {
+  const report = audit([
+    doc(1, 'job_offer', { monthly_salary_foreign: 1500, salary_currency: 'MYR' }),
+    doc(2, 'contract', { monthly_salary_foreign: 1000, salary_currency: 'MYR' }),
+  ]);
+  assert.deepEqual(codes(report), ['SALARY_MISMATCH:warning']);
+});

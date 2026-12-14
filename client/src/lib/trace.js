@@ -26,6 +26,10 @@ export function auditTrace(report) {
       steps.push({ stage: 'rule', code: 'receiptAboveAgreed', params: { agreed: mismatch.claims[0].value, receipt: mismatch.claims[1].value } });
       continue;
     }
+    if (mismatch.code.startsWith('PROMISE_')) {
+      steps.push({ stage: 'rule', code: 'promiseBroken', params: { field: mismatch.field, promised: mismatch.claims[0].value, paper: mismatch.claims[1].value } });
+      continue;
+    }
     steps.push({ stage: 'rule', code: mismatch.severity === 'review' ? 'documentsReview' : 'documentsDisagree', params: { field: mismatch.field } });
   }
   if (report.feeVerdict) {

@@ -5,6 +5,7 @@ import { TraceDetails } from '@/components/DecisionTrace';
 import { formatBdt, formatDate, formatNumber } from '@/format';
 import { useI18n } from '@/i18n';
 import { AgencyStatusBadge, FactorBars, RiskGauge, TierBadge, VerdictBadge } from '@/components/shared';
+import PromiseComparison from './PromiseComparison';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
@@ -15,7 +16,7 @@ const verdictStyle = {
 };
 const fallbackStyle = { icon: AlertTriangle, className: 'bg-muted text-foreground' };
 
-function describeMismatch(mismatch, t) {
+export function describeMismatch(mismatch, t) {
   const title = t(`mismatch.${mismatch.code}`, {}, mismatch.code);
   if (mismatch.registryName) {
     return [title, t('mismatch.agencyName', { document: mismatch.claims[0].value, license: mismatch.license, registry: mismatch.registryName })];
@@ -31,6 +32,7 @@ function describeMismatch(mismatch, t) {
   if (mismatch.code === 'RECEIPT_ABOVE_AGREED_FEE') {
     return [title, t('mismatch.agreedFee', { agreed: mismatch.claims[0].value, receipt: mismatch.claims[1].value })];
   }
+  if (mismatch.code?.startsWith('PROMISE_')) return [title, t('mismatch.promise', { promised: mismatch.claims[0].value, paper: mismatch.claims[1].value })];
   if (mismatch.claims) return [title, mismatch.claims.map(claim => claim.value).join(' vs ')];
   if (mismatch.documentIds) return [title, t('mismatch.document', { ids: mismatch.documentIds.join(', ') })];
   return [title, ''];
@@ -141,6 +143,7 @@ export default function AuditResultCard({ report }) {
           </div>
         )}
 
+        {report.promiseChecks?.length > 0 && <><Separator /><PromiseComparison checks={report.promiseChecks} /></>}
         <Separator />
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-4">

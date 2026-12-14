@@ -89,7 +89,8 @@ export default function DocumentList({ documents, onChanged }) {
     <ul className="divide-y rounded-lg border">
       {documents.map(doc => {
         const data = doc.extracted_json ?? {};
-        const summary = [data.agency_license, data.destination_country, data.total_fee_bdt != null && formatBdt(data.total_fee_bdt)].filter(Boolean);
+        const summary = [data.agency_license, data.destination_country, data.total_fee_bdt != null && formatBdt(data.total_fee_bdt),
+          data.monthly_salary_foreign != null && `${data.monthly_salary_foreign} ${data.salary_currency}`, data.promise_text].filter(Boolean);
         return (
           <li key={doc.id} className="p-3">
             <div className="flex items-center gap-3">
