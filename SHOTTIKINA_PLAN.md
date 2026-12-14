@@ -32,8 +32,8 @@
 
 | Phase | কাজ | জমার আগে লাগবে? | অবস্থা |
 |---|---|---|---|
-| 1 | নাম বদল | হ্যাঁ | PR #13 merge হয়েছে (১৪ ডিসেম্বর); ShottiKina বানান আর বাকি নাম বদল `shottikina-1b-rename`-এ; ট্রেডমার্ক খোঁজা বাকি (মালিক) |
-| 2 | লগইন ছাড়া ব্যবহার | হ্যাঁ | শুরু হয়নি |
+| 1 | নাম বদল | হ্যাঁ | PR #13 merge হয়েছে (১৪ ডিসেম্বর); ShottiKina বানান আর বাকি নাম বদল PR #14-এ merge হয়েছে, migration চালানো হয়েছে; ট্রেডমার্ক খোঁজা বাকি (মালিক) |
+| 2 | লগইন ছাড়া ব্যবহার | হ্যাঁ | কোড তৈরি (১৪ ডিসেম্বর), commit, CI আর PR বাকি |
 | 3 | বাংলা প্রথমে, Google-এ খুঁজে পাওয়া, মোবাইল | হ্যাঁ | শুরু হয়নি |
 | 4 | সরকারি লিংক আর অফলাইন সহায়তা | হ্যাঁ | শুরু হয়নি |
 | 5 | নতুন ফিচার, যা অন্য কারো নেই | A, D, E আর F হ্যাঁ, B আর C সময় থাকলে | শুরু হয়নি |
@@ -66,7 +66,7 @@
 - [x] থিমের `localStorage` key এখন `shottikina_theme`। পুরোনো `probashishield_theme` একবার পড়া হয়, তাই কারো সেটিং হারায় না
 - [x] JWT issuer এখন `shottikina`। পুরোনো `probashi-shield` token-ও চলে, তাই deploy-এর সময় কেউ লগআউট হন না। token-এর মেয়াদ ১ ঘণ্টা, তাই deploy-এর এক দিন পরে পুরোনোটা সরিয়ে ফেলা যায়
 - [x] seed data আর production-এর corridor সারিতে "ProbashiShield proposal" লেখা বদলে "ShottiKina proposal" (safety.sql-এ একটা idempotent UPDATE)। **এতে migration ফাইল বদলেছে, তাই merge-এর আগে production migration আবার চালাতে হবে**
-- [ ] Vercel-এ নতুন ঠিকানা `shottikina.vercel.app` যোগ করা (মালিক: Vercel → Project → Settings → Domains; ১৪ ডিসেম্বর ঠিকানাটা খালি ছিল), তারপর Render-এর `CLIENT_ORIGINS`-এ সেটা যোগ করা। পুরোনো ঠিকানাও চালু থাকবে
+- [x] Vercel project-এর নাম `shottikina`, নতুন ঠিকানা `shottikina.vercel.app`, আর Render-এর `CLIENT_ORIGINS`-এ সেটা যোগ করা হয়েছে (মালিক, ১৪ ডিসেম্বর)। হ্যাকাথনের জন্য একটাই লাইভ ঠিকানা রাখতে মালিক পুরোনো `probashi-shield-two.vercel.app` সরিয়ে দিচ্ছেন। README, জমার লেখা আর GitHub-এর Website ঘরেও এখন নতুন ঠিকানা
 - [ ] Render-এর API ঠিকানা (`probashi-shield.onrender.com`) Render-এ বদলানো যায় না, শুধু নতুন service বানিয়ে বা নিজের ডোমেইন দিয়ে বদলানো যায়। ব্যবহারকারীরা এটা দেখেন না, তাই আপাতত থাকছে
 
 **যা বদলাবে না (নিরাপদ নয়):**
@@ -93,18 +93,18 @@
 **লগইন লাগবে যেগুলোতে:** Forensics, Journey, Complaint, Sharing, Profile, Admin।
 
 **Client (modify):**
-- [ ] `App.jsx`: লগইন না থাকলে public route গুলো খুলবে। protected route-এ গেলে `/login`-এ নিয়ে যাবে, আর লগইনের পর আগের পেজে ফিরিয়ে আনবে
-- [ ] Public navbar: যাচাই, এজেন্সি, গাইড, লগইন
-- [ ] হোম পেজ (`/`): এক লাইনে পরিচয়, তারপর সাথে সাথে "বিজ্ঞাপন বা মেসেজ পেস্ট করুন" আর "RL নম্বর দিন" এর বাক্স
+- [x] `App.jsx`: লগইন না থাকলে public route গুলো খুলবে। protected route-এ গেলে `/login`-এ নিয়ে যাবে, আর লগইনের পর আগের পেজে ফিরিয়ে আনবে
+- [x] Public navbar: যাচাই, এজেন্সি, গাইড, লগইন *(গাইড পেজ Phase 4-এ তৈরি হবে, তখন তার লিংক যোগ হবে)*
+- [x] হোম পেজ (`/`): এক লাইনে পরিচয়, তারপর সাথে সাথে "বিজ্ঞাপন বা মেসেজ পেস্ট করুন" আর "RL নম্বর দিন" এর বাক্স
 
 **Server (modify):**
-- [ ] [server/routes/scam.js](server/routes/scam.js): এখন `authenticate` বাধ্যতামূলক, আর rate limit `req.user.id` দিয়ে গোনা হয়। লগইন না থাকলেও চালানো যাবে, তখন rate limit IP দিয়ে হবে আর লগইন করা ব্যবহারকারীর চেয়ে কম থাকবে। ইনপুট যাচাই আর নম্বর লুকানো (masking) আগের মতোই থাকবে
-- [ ] Directory-র API (`/api/directory/agencies`, `/licences/:licenceNo`) আগে থেকেই খোলা। শুধু UI-তে খুলে দিতে হবে
-- [ ] লগইন ছাড়া করা চেক ডেটাবেসে ব্যক্তির নামে রাখা হবে না, শুধু মোট সংখ্যা রাখা হবে
+- [x] [server/routes/scam.js](server/routes/scam.js): এখন `authenticate` বাধ্যতামূলক, আর rate limit `req.user.id` দিয়ে গোনা হয়। লগইন না থাকলেও চালানো যাবে, তখন rate limit IP দিয়ে হবে আর লগইন করা ব্যবহারকারীর চেয়ে কম থাকবে। ইনপুট যাচাই আর নম্বর লুকানো (masking) আগের মতোই থাকবে *(১৪ ডিসেম্বর: লগইন ছাড়া IP প্রতি মিনিটে ১০ বার, লগইন করলে ৩০ বার। Gemini শুধু লগইন করলে, যাতে AI quota বাইরের কেউ শেষ করতে না পারে)*
+- [x] Directory-র API (`/api/directory/agencies`, `/licences/:licenceNo`) আগে থেকেই খোলা। শুধু UI-তে খুলে দিতে হবে
+- [x] লগইন ছাড়া করা চেক ডেটাবেসে ব্যক্তির নামে রাখা হবে না, শুধু মোট সংখ্যা রাখা হবে *(নতুন টেবিল `public_check_counts`: দিন, ধরন, ফল আর সংখ্যা। **production migration লাগবে**; টেবিল না থাকলেও চেক চলে, শুধু গোনা হয় না)*
 
 **Test (add):**
-- [ ] API test: লগইন ছাড়া scam check কাজ করে, IP অনুযায়ী rate limit-এ 429 আসে, protected API-তে 401 আসে
-- [ ] e2e test: লগইন না করে RL যাচাই করা যায়, Journey-তে গেলে লগইন পেজে নিয়ে যায়
+- [x] API test: লগইন ছাড়া scam check কাজ করে, IP অনুযায়ী rate limit-এ 429 আসে, protected API-তে 401 আসে *(`server/test/publicAccess.test.js`)*
+- [ ] e2e test (লেখা হয়েছে, CI-তে চালানো বাকি: `client/e2e/public.spec.js`): লগইন না করে RL যাচাই করা যায়, Journey-তে গেলে লগইন পেজে নিয়ে যায়
 
 **কাজ শেষ ধরা হবে যখন:** নতুন একজন ব্যবহারকারী লগইন না করেই ১০ সেকেন্ডের মধ্যে প্রথম যাচাইয়ের ফল দেখতে পান।
 

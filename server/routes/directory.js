@@ -1,6 +1,8 @@
 const express = require('express');
 const { pool } = require('../db/pool');
+const { rateLimit } = require('../middleware/rateLimit');
 const { reviewedSignals } = require('../services/agencyRisk');
+const { countPublicCheck } = require('../services/publicChecks');
 const { officialResult } = require('../services/agencyRegistry');
 const { SOURCE_NAME, SOURCE_URL, canonicalLicenceNo } = require('../services/raimsRegistry');
 
@@ -128,8 +130,10 @@ router.get('/corridors', async (req, res) => {
   });
 });
 
-// Official licence check by RL number against the latest good RAIMS snapshot. Public data, public route.
-router.get('/licences/:licenceNo', async (req, res) => {
+// Official licence check by RL number against the latest good RAIMS snapshot. Public data, public route; checks
+// made without signing in are counted (a total only).
+router.get('/licences/:licenceNo', rateLimit({ limit: 60, windowMs: 60_000 }), async (req, res) => {
+  const anonymous = req.get('Authorization') === undefined;
   const licenceNo = canonicalLicenceNo(req.params.licenceNo);
   if (!licenceNo) return res.status(400).json({ error: 'Give a recruiting licence number such as RL1234.' });
   const { rows: [snapshot] } = await pool.query(
@@ -142,12 +146,14 @@ router.get('/licences/:licenceNo', async (req, res) => {
     [licenceNo],
   );
   if (!row) {
+    if (anonymous) await countPublicCheck('licence', 'not_listed');
     return res.status(404).json({
       error: `${licenceNo} is not in the official registry.`, code: 'licenceNotListed', licenceNo,
       source: SOURCE_NAME, sourceUrl: SOURCE_URL, checkedAt: new Date(snapshot.fetched_at).toISOString(),
     });
   }
   const { directoryStatus, ...licence } = officialResult({ ...row, fetched_at: snapshot.fetched_at });
+  if (anonymous) await countPublicCheck('licence', licence.verified ? 'verified' : 'not_verified');
   return res.json({ licence });
 });
 

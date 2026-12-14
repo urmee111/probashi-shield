@@ -79,6 +79,13 @@ async function authenticate(req, res, next) {
   return next();
 }
 
+// For routes that are open to everyone but treat signed-in people differently. No Authorization header means
+// an anonymous visitor (req.user stays undefined); a header that is sent must be valid, so an expired session
+// gets its 401 instead of being silently downgraded.
+function authenticateOptional(req, res, next) {
+  return req.get('Authorization') === undefined ? next() : authenticate(req, res, next);
+}
+
 // Every 403 is logged: record-level denials name the record's owner, and
 // role denials (for example a worker calling an admin route) name the endpoint.
 async function denyAccess(req, res, requiredRoles) {
@@ -137,4 +144,4 @@ function verifyResourceAccess(getOwnerIds) {
   };
 }
 
-module.exports = { authenticate, requireRole, verifyResourceAccess, tokenIssuer, isRecordId, demoAccountAllowed, privilegedRoles };
+module.exports = { authenticate, authenticateOptional, requireRole, verifyResourceAccess, tokenIssuer, isRecordId, demoAccountAllowed, privilegedRoles };

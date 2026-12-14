@@ -65,6 +65,13 @@ async function main() {
         `INSERT INTO probashi_shield.safety_evidence (report_id, sha256, extension, content) VALUES ($1, $2, 'pdf', $3)`,
         [report.id, createHash('sha256').update(content).digest('hex'), content]);
     }
+    // One synthetic snapshot of the official registry, for the public licence check.
+    const { rows: [snapshot] } = await db.query(
+      `INSERT INTO probashi_shield.registry_snapshots (source, source_url, outcome, agency_count)
+       VALUES ('raims', 'https://example.test/registry', 'ok', 1) RETURNING id`);
+    await db.query(
+      `INSERT INTO probashi_shield.registry_licences (licence_no, name, status, valid_until, first_seen_snapshot_id, last_seen_snapshot_id)
+       VALUES ('RL0001', 'E2E Synthetic Overseas', 'Active', '2099-01-01', $1, $1)`, [snapshot.id]);
     process.stdout.write(JSON.stringify({ users, agency, corridor, confidential }));
   } finally {
     await db.end();

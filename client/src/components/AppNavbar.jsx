@@ -18,8 +18,8 @@ const links = [
   { to: '/forensics', key: 'nav.forensics', roles: ['worker'] },
   { to: '/pathways', key: 'nav.pathways' },
   { to: '/journey', key: 'nav.journey', roles: ['worker', 'admin'] },
-  { to: '/scam-check', key: 'nav.scam', roles: ['worker', 'nominee'] },
-  { to: '/directory', key: 'nav.directory' },
+  { to: '/scam-check', key: 'nav.scam', roles: ['worker', 'nominee'], public: true },
+  { to: '/directory', key: 'nav.directory', public: true },
   { to: '/risk', key: 's.risk', roles: ['worker', 'admin', 'agency'] },
   { to: '/complaints', key: 's.cases', roles: ['worker', 'admin', 'caseworker'] },
   { to: '/sharing', key: 's.sharing', roles: ['worker', 'nominee'] },
@@ -30,7 +30,7 @@ export const initials = name => name.split(/\s+/).map(part => part[0]).join('').
 
 function NavItems({ role }) {
   const { t } = useI18n();
-  return links.filter(link => !link.roles || link.roles.includes(role)).map(link => (
+  return links.filter(link => (role ? !link.roles || link.roles.includes(role) : link.public)).map(link => (
     <NavLink
       key={link.to}
       to={link.to}
@@ -62,15 +62,17 @@ export default function AppNavbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-gold/30 bg-ink text-[#EDEFE4]">
       <div className="mx-auto flex max-w-[1320px] items-center gap-4 px-4 py-3 md:gap-9 sm:px-8 md:py-[18px] lg:px-12">
-        <NavLink to={homeFor(user.role)} aria-label="সত্যি কিনা · ShottiKina" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand /></NavLink>
-        <nav className="hidden items-center gap-4 xl:flex" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
+        <NavLink to={user ? homeFor(user.role) : '/'} aria-label="সত্যি কিনা · ShottiKina" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand /></NavLink>
+        <nav className="hidden items-center gap-4 xl:flex" aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-5">
           <div className="flex items-center gap-1">
             <LanguageToggle tone="dark" />
             <ThemeToggle tone="dark" />
           </div>
-          <DropdownMenu>
+          {!user ? (
+            <NavLink to="/login" className="inline-flex h-10 items-center rounded-lg bg-gold px-4 text-sm font-semibold whitespace-nowrap text-[#10241C] transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">{t('login.signIn')}</NavLink>
+          ) : <DropdownMenu>
             <DropdownMenuTrigger className="flex h-11 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-gold" aria-label={t('header.menu')}>
               <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-[#1F6B4C] font-heading text-[13px] font-bold">{initials(user.name)}</span>
               <span className="hidden leading-tight sm:block">
@@ -94,10 +96,10 @@ export default function AppNavbar() {
               <DropdownMenuItem onClick={() => navigate('/profile')}><UserRound />{t('nav.profile')}</DropdownMenuItem>
               <DropdownMenuItem onClick={logout}><LogOut />{t('header.logout')}</DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
       </div>
-      <nav className="flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 xl:hidden [&_a]:h-11" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
+      <nav className="flex gap-5 overflow-x-auto border-t border-white/10 px-4 sm:px-8 xl:hidden [&_a]:h-11" aria-label={t('nav.main')}><NavItems role={user?.role} /></nav>
     </header>
   );
 }

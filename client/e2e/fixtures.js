@@ -87,7 +87,7 @@ export const test = base.extend({
 });
 
 export async function signIn(page, user, role) {
-  await page.goto('/');
+  await page.goto('/login');
   await page.locator('#email').fill(user.email);
   await page.locator('#password').fill(user.password);
   await page.locator('#password').press('Enter');

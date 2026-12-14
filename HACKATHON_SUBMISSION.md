@@ -1,6 +1,6 @@
 # সত্যি কিনা · ShottiKina · Check the offer. Protect the journey. Keep the evidence.
 
-> Not affiliated with probashishield.com. The live site and API addresses still carry this project's earlier working name.
+> Not affiliated with probashishield.com. The API address still carries this project's earlier working name.
 
 Submission draft for **GenHacks Open** on Devpost. Each section below matches a Devpost project field and can be pasted as is. Items marked **Check** depend on GenHacks Open's rules, which this draft could not read automatically. Confirm them on the event's Rules page before you submit.
 
@@ -8,7 +8,7 @@ Submission draft for **GenHacks Open** on Devpost. Each section below matches a 
 
 | | |
 |---|---|
-| Live app | https://probashi-shield-two.vercel.app/ |
+| Live app | https://shottikina.vercel.app/ |
 | API health | https://probashi-shield.onrender.com/api/health |
 | Source code | https://github.com/urmee111/shottikina |
 | Video | Record a walkthrough of the current build (script below) and add the link here. |

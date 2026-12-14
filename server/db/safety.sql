@@ -264,6 +264,15 @@ CREATE TABLE IF NOT EXISTS probashi_shield.registry_licence_changes (
 CREATE INDEX IF NOT EXISTS ix_registry_licence_changes_licence
     ON probashi_shield.registry_licence_changes (licence_no, id DESC);
 
+-- Checks made without signing in: one total per day, kind and outcome. Nothing here can identify a person.
+CREATE TABLE IF NOT EXISTS probashi_shield.public_check_counts (
+    day DATE NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('scam', 'licence')),
+    outcome TEXT NOT NULL CHECK (outcome IN ('high', 'medium', 'low', 'verified', 'not_verified', 'not_listed')),
+    checks BIGINT NOT NULL DEFAULT 0 CHECK (checks >= 0),
+    PRIMARY KEY (day, kind, outcome)
+);
+
 -- The app was renamed ShottiKina on Dec 14, 2026: seeded rule sources that name it follow. Idempotent.
 UPDATE probashi_shield.corridors SET rule_source = replace(rule_source, 'ProbashiShield proposal', 'ShottiKina proposal')
     WHERE rule_source LIKE '%ProbashiShield proposal%';

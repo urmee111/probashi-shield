@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Banknote, Lock, Mail, MessageCircle, Route, UserRound } from 'lucide-react';
 import { DEMO_ACCOUNTS, apiError } from '@/api';
 import { useAuth } from '@/auth';
@@ -168,7 +169,7 @@ export default function LoginPage() {
       <div className="mx-auto flex min-h-svh max-w-[1120px] flex-col p-[clamp(16px,3vw,36px)]">
         {/* On small phones the language and theme switches move above the name so it keeps its full width. */}
         <header className="flex items-center gap-2 max-[480px]:flex-wrap max-[480px]:gap-y-0.5">
-          <Brand tone="light" size="lg" />
+          <Link to="/" aria-label="সত্যি কিনা · ShottiKina" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand tone="light" size="lg" /></Link>
           <div className="ml-auto flex items-center gap-1 max-[480px]:order-first max-[480px]:w-full max-[480px]:justify-end">
             <LanguageToggle />
             <ThemeToggle />
@@ -212,6 +213,7 @@ export default function LoginPage() {
                 {busy && <Spinner />}{mode === 'login' ? t('login.signIn') : t('login.create')}
               </Button>
             </form>
+            <p className="mt-3 text-center text-sm"><Link to="/" className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">{t('login.browse')}</Link></p>
 
             {!!DEMO_ACCOUNTS.length && <><div className="mt-5 mb-3 flex items-center gap-3 text-[12.5px] text-muted-foreground">
               <span className="h-px flex-1 bg-border" />{t('login.orDemo')}<span className="h-px flex-1 bg-border" />
