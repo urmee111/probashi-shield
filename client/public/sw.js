@@ -37,6 +37,7 @@ self.addEventListener('fetch', (event) => {
       return response;
     }).catch(async () => (await caches.match('/')) ?? Response.error()));
   } else if (url.pathname.startsWith('/assets/') || url.pathname === '/favicon.svg') {
-    event.respondWith(caches.match(request).then(held => held ?? fetch(request)));
+    // ignoreVary: some hosts send "Vary: Origin", which would hide a kept file from the page that asks for it.
+    event.respondWith(caches.match(request, { ignoreVary: true }).then(held => held ?? fetch(request)));
   }
 });
