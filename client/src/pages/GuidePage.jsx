@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, MessageCircle, Phone, Printer } from 'lucide-react';
 import { COUNTRIES, GENERAL_LINKS, HOTLINES } from '@/data/officialGuide';
 import { formatDate } from '@/format';
 import { useI18n } from '@/i18n';
+import OfflineStatus from '@/components/OfflineStatus';
 import { Field, PageHeader } from '@/components/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -127,6 +128,7 @@ export default function GuidePage() {
     <>
       <div className="print:hidden">
         <PageHeader title={t('guide.title')} description={t('guide.description')} />
+        <OfflineStatus />
         <Field id="guide-country" label={t('guide.country')} className="mb-6 max-w-xs">
           <NativeSelect id="guide-country" className="w-full" value={name} onChange={choose}>
             {COUNTRIES.map(entry => <NativeSelectOption key={entry.name} value={entry.name}>{pick(entry.label)}</NativeSelectOption>)}
@@ -144,6 +146,7 @@ export default function GuidePage() {
             </section>
           )}
           <section aria-labelledby="guide-general">
+            <p className="mb-6 rounded-[18px] border border-gold/40 bg-gold/10 p-5 text-sm">{t('debt.teaser')} <Link className="font-semibold underline underline-offset-4" to="/debt">{t('debt.title')}</Link></p>
             <h2 id="guide-general" className="mb-3 text-lg font-bold">{t('guide.general')}</h2>
             <ul className="space-y-3">{GENERAL_LINKS.map(item => <OfficialLink key={item.id} item={item} />)}</ul>
           </section>

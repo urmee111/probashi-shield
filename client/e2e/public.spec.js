@@ -62,6 +62,16 @@ test('the site opens in Bangla until the visitor picks English', async ({ browse
   await context.close();
 });
 
+// The sum runs in the browser, so it needs neither an account nor the server.
+test('a visitor sees a loan that can be repaid and one that never is', async ({ newPerson, t, axe }) => {
+  const visitor = await newPerson();
+  await visitor.goto('/debt');
+  await expect(visitor.getByRole('heading', { name: t('debt.months', { months: 14 }) })).toBeVisible();
+  await axe(visitor, 'loan calculator');
+  await visitor.locator('#debt-salary').fill('২০,০০০');
+  await expect(visitor.getByRole('heading', { name: t('debt.never') })).toBeVisible();
+});
+
 // Every link and number shows where and when it was checked, and the card opens with no internet at all.
 test('the guide names its official sources and its safety card opens offline', async ({ newPerson, t, axe }) => {
   for (const item of [HOTLINES, ...GENERAL_LINKS, ...COUNTRIES.flatMap(country => [...country.links, ...country.missions])]) {
@@ -74,10 +84,17 @@ test('the guide names its official sources and its safety card opens offline', a
   await expect(visitor.getByRole('link', { name: '+66 81 870 8443' })).toHaveAttribute('href', 'tel:+66818708443');
   await axe(visitor, 'guide');
 
-  await visitor.evaluate(() => navigator.serviceWorker.ready);
+  // The page says the card is kept only once it really is.
+  await expect(visitor.getByText(t('guide.offline.saved'))).toBeVisible();
   await visitor.context().setOffline(true);
   await visitor.goto('/guide');
   await expect(visitor.getByRole('link', { name: '+66 81 870 8443' })).toBeVisible();
   await expect(visitor.getByText('16135', { exact: true })).toBeVisible();
+
+  // A page that was never downloaded says so instead of staying empty, and opens once the internet is back.
+  await visitor.goto('/login');
+  await expect(visitor.getByRole('heading', { name: t('page.offlineTitle') })).toBeVisible();
   await visitor.context().setOffline(false);
+  await visitor.getByRole('alert').getByRole('button', { name: t('wake.retry') }).click();
+  await expect(visitor.locator('#email')).toBeVisible();
 });

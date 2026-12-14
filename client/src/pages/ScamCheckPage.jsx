@@ -154,7 +154,8 @@ export function ScamChecker({ beside }) {
             <Field id="scam-text" label={t('scam.message')}>
               <TextArea id="scam-text" rows={beside ? 4 : 8} maxLength={4000} value={text} onChange={event => setText(event.target.value)} />
             </Field>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('scam.examples')}>
+            {/* A fixed grid on phones: wrapping by text width would move the page when the web font arrives. */}
+            <div className="grid grid-cols-2 justify-items-start gap-2 sm:flex" role="group" aria-label={t('scam.examples')}>
               {Object.keys(EXAMPLES).map(key => (
                 <Button key={key} type="button" size="sm" variant="ghost" onClick={() => { setText(EXAMPLES[key]); setResult(null); }}>{t(`scam.example.${key}`)}</Button>
               ))}

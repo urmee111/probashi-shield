@@ -17,10 +17,10 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 3, parts: 5, fieldSize: 32 * 1024 },
 }).single('file');
-const documentTypes = new Set(['job_offer', 'offer_letter', 'receipt', 'demand_letter', 'contract', 'visa', 'other']);
+const documentTypes = new Set(['job_offer', 'offer_letter', 'receipt', 'demand_letter', 'contract', 'visa', 'verbal_promise', 'other']);
 const offerTypes = new Set(['job_offer', 'offer_letter']);
 const auditType = 'document_forensics';
-const ruleVersion = 'document-forensics-v2';
+const ruleVersion = 'document-forensics-v3';
 const documentFields = `id, worker_id, document_type AS doc_type, sha256 AS file_hash,
   extraction_method, extraction_status, extracted_data AS extracted_json,
   (extraction_status = 'needs_confirmation') AS needs_confirmation, created_at`;
@@ -149,6 +149,9 @@ router.post('/upload', requireRole('worker'), rateLimit({ limit: 20, windowMs: 1
   if (!documentTypes.has(docType)) {
     return res.status(400).json({ error: 'Supply a valid doc_type.' });
   }
+  if (docType === 'verbal_promise' && (file || manualData === undefined)) {
+    return res.status(400).json({ error: 'Write down what was promised; a promise has no file to read.' });
+  }
   if (req.is('multipart/form-data') && typeof manualData === 'string') {
     try {
       manualData = JSON.parse(manualData);
@@ -231,7 +234,8 @@ router.post('/audit', requireRole('worker'), async (req, res) => {
     const { rows: documents } = await listDocuments(workerId, client, true);
     if (!documents.length) return null;
     const report = runCrossDocumentAudit({ documents, agencies, corridors });
-    const primary = documents.find(({ doc_type }) => offerTypes.has(doc_type)) ?? documents[0];
+    const primary = documents.find(({ doc_type }) => offerTypes.has(doc_type))
+      ?? documents.find(({ doc_type }) => doc_type !== 'verbal_promise') ?? documents[0];
     const related = documents.find(({ id, doc_type }) => id !== primary.id && doc_type === 'receipt');
     const { rows } = await client.query(
       `INSERT INTO probashi_shield.audit_checks

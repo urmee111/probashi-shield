@@ -101,6 +101,7 @@ export default function ForensicsPage() {
                 <RiskSignals signals={report.riskSignals} />
                 <div className="flex flex-wrap gap-2">
                   <Link className={buttonVariants()} to={`/complaints?audit=${report.auditId}`}>{t('s.openCase')}</Link>
+                  <Link className={buttonVariants({ variant: 'outline' })} to="/evidence">{t('pack.title')}</Link>
                   <Link className={buttonVariants({ variant: 'outline' })}
                     to={`/risk?${new URLSearchParams({ agency: report.agency?.agencyId ?? report.agencyChecks?.find(check => check.agencyId)?.agencyId ?? '', corridor: report.corridor?.id ?? '' })}`}>{t('s.saveReport')}</Link>
                   <Link className={buttonVariants({ variant: 'outline' })} to="/pathways">{t('nav.pathways')}</Link>
