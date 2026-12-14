@@ -9,7 +9,7 @@
 @theme inline {
     --font-heading: 'Space Grotesk', 'Noto Sans Bengali Variable', ui-sans-serif, system-ui, sans-serif;
     --font-sans: 'IBM Plex Sans', 'Noto Sans Bengali Variable', ui-sans-serif, system-ui, sans-serif;
-    /* ProbashiShield passport palette */
+    /* Shottikina passport palette */
     --color-ink: var(--ink);
     --color-pass: var(--pass);
     --color-gold: var(--gold);
@@ -165,7 +165,7 @@
     letter-spacing: -0.01em;
     }
 }
-/* ProbashiShield: frozen-payment and blocked-step pulse */
+/* Shottikina: frozen-payment and blocked-step pulse */
 @keyframes ps-pulse {
     0%, 100% { box-shadow: 0 0 0 0 rgb(154 58 48 / 0.5); }
     50% { box-shadow: 0 0 0 10px rgb(220 38 38 / 0); }

@@ -1,4 +1,6 @@
-# ProbashiShield · Check the offer. Protect the journey. Keep the evidence.
+# সত্যি কিনা · Shottikina · Check the offer. Protect the journey. Keep the evidence.
+
+> Not affiliated with probashishield.com. The repository and deployment URLs keep this project's earlier working name.
 
 Submission draft for **GenHacks Open** on Devpost. Each section below matches a Devpost project field and can be pasted as is. Items marked **Check** depend on GenHacks Open's rules, which this draft could not read automatically. Confirm them on the event's Rules page before you submit.
 
@@ -21,7 +23,7 @@ The live app runs the current build against a migrated, verified production data
 
 ## Short pitch
 
-ProbashiShield helps Bangladeshi migrant workers spot inconsistencies in a recruitment offer, check recorded fees, and act before handing over money. Workers can follow their migration step by step, protect simulated payments when a clearance lapses, let a family member follow along by consent, and file a complaint they can track.
+Shottikina helps Bangladeshi migrant workers spot inconsistencies in a recruitment offer, check recorded fees, and act before handing over money. Workers can follow their migration step by step, protect simulated payments when a clearance lapses, let a family member follow along by consent, and file a complaint they can track.
 
 ## Inspiration
 
@@ -78,7 +80,7 @@ The safest thing a system can say may be that the evidence is incomplete. Two do
 - **The risk score is illustrative.** It comes from a model trained on synthetic cases, and the app labels it that way. It is not a probability.
 - **Payments are simulated.** Alerts appear in the app only; there is no email or SMS.
 - **Row-level security is not provided.** Access control is server-side and covered by tests.
-- **A helper, not a replacement.** ProbashiShield supports the worker's own decision and does not replace official verification. The BMET contacts and the helpline are in the [README](README.md#data-sources-and-limits).
+- **A helper, not a replacement.** Shottikina supports the worker's own decision and does not replace official verification. The BMET contacts and the helpline are in the [README](README.md#data-sources-and-limits).
 
 ## Suggested screenshots
 
@@ -100,6 +102,6 @@ The safest thing a system can say may be that the evidence is incomplete. Two do
 
 ## Credits and timeline
 
-The original author designed and built ProbashiShield. AI assistants helped under the author's direction: OpenAI Codex with the December follow-up, GitHub Copilot with draft safety changes, and Claude Code (Anthropic) with the independent audit, remediation, testing and production migration. Open-source credits and data sources are in the [README](README.md).
+The original author designed and built Shottikina. AI assistants helped under the author's direction: OpenAI Codex with the December follow-up, GitHub Copilot with draft safety changes, and Claude Code (Anthropic) with the independent audit, remediation, testing and production migration. Open-source credits and data sources are in the [README](README.md).
 
 **Timeline.** Development started on November 23, 2026, and the current build dates from December 10, 2026. Both fall within the GenHacks Open submission period (November 1 – December 26, 2026).

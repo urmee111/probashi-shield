@@ -1,11 +1,12 @@
 import { cn } from '@/lib/utils';
 
-// Gold shield with an ink check: the passport-seal mark used in the nav and chat.
-export function ShieldMark({ className, check = true, fill = '#B9841C', ink = '#0D2B22' }) {
+// Gold magnifier with an ink check: "is it true?", checked. The same drawing is public/favicon.svg.
+export function BrandMark({ className, check = true, fill = '#B9841C', ink = '#0D2B22' }) {
   return (
-    <svg viewBox="0 0 30 34" fill="none" aria-hidden="true" className={className}>
-      <path d="M15 1 L28 7 V16 C28 25 22 31 15 33 C8 31 2 25 2 16 V7 Z" fill={fill} />
-      {check && <path d="M9 16.5 L13 20.5 L21 11.5" stroke={ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+      <path d="M21.5 21.5 L28.5 28.5" stroke={fill} strokeWidth="4.5" strokeLinecap="round" />
+      <circle cx="13.5" cy="13.5" r="11" fill={fill} />
+      {check && <path d="M8.5 13.8 L12 17.3 L18.5 10" stroke={ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 }
@@ -16,7 +17,7 @@ export default function Brand({ className, subtitle = true, tone = 'dark', size 
   const large = size === 'lg';
   return (
     <span className={cn('flex items-center', large ? 'gap-3' : 'gap-2.5', className)}>
-      <ShieldMark className={cn('shrink-0', large ? 'h-auto w-[min(42px,12vw)]' : 'h-[30px] w-[26px] sm:h-[34px] sm:w-[30px]')} />
+      <BrandMark className={cn('shrink-0', large ? 'h-auto w-[min(42px,12vw)]' : 'size-[28px] sm:size-[32px]')} />
       <span className="leading-none">
         <span
           className={cn(
@@ -25,11 +26,11 @@ export default function Brand({ className, subtitle = true, tone = 'dark', size 
             tone === 'dark' ? 'text-[#EDEFE4]' : 'text-foreground',
           )}
         >
-          ProbashiShield
+          সত্যি কিনা
         </span>
         {subtitle && (
           <span className={cn('mt-0.5 block', large ? 'mt-1 text-[13.5px]' : 'text-[11px]', tone === 'dark' ? 'text-[#9FB3A7]' : 'text-muted-foreground')}>
-            প্রবাসী শিল্ড
+            Shottikina
           </span>
         )}
       </span>

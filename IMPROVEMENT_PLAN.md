@@ -6,6 +6,8 @@
 
 Product story: **Detect → Verify → Act → Explain → Prove.**
 
+> **Dec 14: the work continues in [SHOTTIKINA_PLAN.md](SHOTTIKINA_PLAN.md)** (rename to সত্যি কিনা · Shottikina, public access, Bangla first). The owner set the order: SHOTTIKINA Phases 1–6, then Phase 6 here (submission). The open items of Phases 4 and 5 below are done inside SHOTTIKINA Phases 4, 5 and 6; each item says where. Its rules (branch and PR per phase, no merge or deploy without approval) still apply.
+
 ## How we work
 
 1. Phases run in order. A phase ends only when every item in its checklist is ticked **and** its "Done when" checks pass.
@@ -27,10 +29,10 @@ Tracks:
 | 0. Foundation | 1–2 | Done | Dec 11 | #8 (docs), #9 |
 | 1. Hero features | 2–7 | Done | Dec 14 (production migration) | #10 |
 | 2. GovSync (RAIMS) | 5–9 | In progress: the licence registry is live (daily sync on since Dec 14); fee, country and circular sources wait for Track B data | | #11 (merged) |
-| 3. AI depth | 7–10 | Built and tested; awaiting review and merge | Dec 14 (code) | #12 (open) |
-| 4. Worker tools | 9–11 | Not started | | |
-| 5. Proof and evaluation | 10–13 | Not started | | |
-| 6. Submission | 13–15 | Not started | | |
+| 3. AI depth | 7–10 | Done (merged and deployed) | Dec 14 | #12 |
+| 4. Worker tools | 9–11 | Moved to SHOTTIKINA Phases 4, 5 and 7 | | |
+| 5. Proof and evaluation | 10–13 | Moved to SHOTTIKINA Phase 6 | | |
+| 6. Submission | 13–15 | Not started; runs after SHOTTIKINA Phase 6 | | |
 
 ---
 
@@ -129,17 +131,17 @@ Checklist:
 
 ## Phase 4: Worker tools (Day 9–11)
 
-- [ ] **Complaint evidence pack:** downloadable PDF with findings, decision trace, payment history and the official rules cited
-- [ ] **Migration debt risk simulator:** loan, interest, salary and living costs to break-even month and debt-trap warnings
-- [ ] **Personalized safety risk timeline:** upcoming deadlines, expiries and payment risks for the worker's journey
-- [ ] **Offline safety card:** emergency contacts and embassy information available without internet (PWA cache) and printable
-- [ ] **Community fraud pattern intelligence:** cluster complaints and ledger reports (shared phone numbers, fee spikes by corridor), labelled as demo data
+- [ ] **Complaint evidence pack** (→ SHOTTIKINA 5D): downloadable PDF with findings, decision trace, payment history and the official rules cited
+- [ ] **Migration debt risk simulator** (→ SHOTTIKINA 5E): loan, interest, salary and living costs to break-even month and debt-trap warnings
+- [ ] **Personalized safety risk timeline** (→ SHOTTIKINA 5F): upcoming deadlines, expiries and payment risks for the worker's journey
+- [ ] **Offline safety card** (→ SHOTTIKINA 4): emergency contacts and embassy information available without internet (PWA cache) and printable
+- [ ] **Community fraud pattern intelligence** (→ SHOTTIKINA 7, after the hackathon): cluster complaints and ledger reports (shared phone numbers, fee spikes by corridor), labelled as demo data
 
 **Done when:** each tool works on a phone and is reachable from the worker's main screens.
 
 ---
 
-## Phase 5: Proof and evaluation (Day 10–13), never cut
+## Phase 5: Proof and evaluation (Day 10–13), never cut (→ SHOTTIKINA Phase 6)
 
 - [ ] Labeled benchmark: 150–200 messages and about 40 documents, labelled honestly (synthetic, public scam patterns, owner-collected examples)
 - [ ] Precision, recall, F1 and false positive rate for scam and fraud detection

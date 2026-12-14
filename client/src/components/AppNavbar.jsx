@@ -62,7 +62,7 @@ export default function AppNavbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-gold/30 bg-ink text-[#EDEFE4]">
       <div className="mx-auto flex max-w-[1320px] items-center gap-4 px-4 py-3 md:gap-9 sm:px-8 md:py-[18px] lg:px-12">
-        <NavLink to={homeFor(user.role)} aria-label="ProbashiShield" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand /></NavLink>
+        <NavLink to={homeFor(user.role)} aria-label="সত্যি কিনা · Shottikina" className="rounded-md focus-visible:outline-2 focus-visible:outline-gold"><Brand /></NavLink>
         <nav className="hidden items-center gap-4 xl:flex" aria-label={t('nav.main')}><NavItems role={user.role} /></nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-5">

@@ -64,7 +64,7 @@ const bn = {
   'demo.blurb.nominee': 'রহিমের নমিনি, শুধু দেখার অনুমতি।',
   'demo.blurb.admin': 'লাইভ KPI ও অডিট লগ।',
 
-  'login.welcome': 'প্রবাসী শিল্ডে স্বাগতম',
+  'login.welcome': 'সত্যি কিনা-তে স্বাগতম',
   'login.tagline': 'বাংলাদেশি কর্মীদের নিরাপদ ও বৈধ অভিবাসন।',
   'login.signIn': 'সাইন ইন',
   'login.register': 'নিবন্ধন',
