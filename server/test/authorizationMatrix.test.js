@@ -46,7 +46,9 @@ const cases = [...workers, 'caseworker', 'admin'];
 // [mount, { 'METHOD /path': who may pass }]. Anyone else signed in gets 403, anyone not signed in 401.
 const matrix = {
   auth: ['/api/auth', { 'POST /register': PUBLIC, 'POST /login': PUBLIC, 'GET /me': signedIn, 'POST /logout': signedIn }],
-  scam: ['/api/scam', { 'POST /check': PUBLIC }],
+  scam: ['/api/scam', { 'POST /check': PUBLIC, 'POST /screenshot': signedIn }],
+  // Open to Meta; every message must carry the app-secret signature (whatsappBot.test.js).
+  whatsapp: ['/api/whatsapp', { 'GET /webhook': PUBLIC, 'POST /webhook': PUBLIC }],
   directory: ['/api', { 'GET /agencies': PUBLIC, 'GET /corridors': PUBLIC, 'GET /licences/:licenceNo': PUBLIC }],
   assistant: ['/api/assistant', { 'POST /chat': signedIn }],
   pathways: ['/api/pathways', { 'POST /recommend': signedIn }],

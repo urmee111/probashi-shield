@@ -117,6 +117,57 @@ function Result({ result }) {
   );
 }
 
+// Reads the text of a screenshot with Gemini, after explicit consent, into the message box for the person to look
+// over before checking. Numbers in a picture cannot be hidden first; pasting the text is the private way.
+function ScreenshotReader({ onText }) {
+  const { t } = useI18n();
+  const [file, setFile] = useState(null);
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const known = new Set(['consentRequired', 'screenshotUnreadable', 'invalidScreenshot']);
+
+  async function read() {
+    if (!file) return setError({ message: t('scam.shot.choose') });
+    if (file.size > 5 * 1024 * 1024) return setError({ message: t('scam.shot.tooBig') });
+    if (!consent) return setError({ message: t('scam.shot.consent') });
+    const form = new FormData();
+    form.append('allowExternalProcessing', 'true');
+    form.append('file', file);
+    setBusy(true);
+    setError(null);
+    try {
+      const { data } = await api.post('/scam/screenshot', form);
+      if (!data.text) return setError({ message: t('scam.shot.error.screenshotUnreadable') });
+      onText(data.text);
+      setFile(null);
+      setConsent(false);
+    } catch (failure) {
+      const problem = apiError(failure);
+      const code = problem.data?.code;
+      setError(known.has(code) ? { message: t(`scam.shot.error.${code}`) } : problem);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <fieldset className="space-y-3 rounded-[14px] border border-foreground/10 p-3">
+      <legend className="px-1 text-sm font-medium">{t('scam.shot.title')}</legend>
+      <Field id="scam-shot" label={t('scam.shot.file')}>
+        <input id="scam-shot" type="file" accept="image/jpeg,image/png,image/webp" className="block w-full text-sm file:mr-3 file:min-h-9 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:text-secondary-foreground"
+          onChange={event => { setFile(event.target.files?.[0] ?? null); setConsent(false); setError(null); }} />
+      </Field>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={consent} onChange={event => setConsent(event.target.checked)} />
+        {t('scam.shot.consent')}
+      </label>
+      <ErrorAlert error={error} className="mb-0" />
+      <Button type="button" variant="outline" size="sm" className="min-h-9" disabled={busy} onClick={read}>{busy && <Spinner />}{t('scam.shot.read')}</Button>
+    </fieldset>
+  );
+}
+
 // The message box and its result. `beside` fills the second column until there is a result, then follows it.
 export function ScamChecker({ beside }) {
   const { user } = useAuth();
@@ -126,6 +177,7 @@ export function ScamChecker({ beside }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const [fromShot, setFromShot] = useState(false);
 
   async function check(event) {
     event.preventDefault();
@@ -152,8 +204,9 @@ export function ScamChecker({ beside }) {
         <CardContent>
           <form onSubmit={check} className="space-y-4">
             <Field id="scam-text" label={t('scam.message')}>
-              <TextArea id="scam-text" rows={beside ? 4 : 8} maxLength={4000} value={text} onChange={event => setText(event.target.value)} />
+              <TextArea id="scam-text" rows={beside ? 4 : 8} maxLength={4000} value={text} onChange={event => { setText(event.target.value); setFromShot(false); }} />
             </Field>
+            {fromShot && <p className="text-sm text-muted-foreground" role="status">{t('scam.shot.done')}</p>}
             {/* A fixed grid on phones: wrapping by text width would move the page when the web font arrives. */}
             <div className="grid grid-cols-2 justify-items-start gap-2 sm:flex" role="group" aria-label={t('scam.examples')}>
               {Object.keys(EXAMPLES).map(key => (
@@ -166,6 +219,9 @@ export function ScamChecker({ beside }) {
                 <p className="text-xs text-muted-foreground">{t('scam.useAiHint')}</p>
               </>
             )}
+            {user
+              ? <ScreenshotReader onText={value => { setText(value); setResult(null); setFromShot(true); }} />
+              : <p className="text-xs text-muted-foreground">{t('scam.shot.signIn')}</p>}
             <ErrorAlert error={error} />
             <Button type="submit" className="h-11 w-full" disabled={busy}>{busy && <Spinner />}{t('scam.check')}</Button>
           </form>
