@@ -1,10 +1,12 @@
 const express = require('express');
+const multer = require('multer');
 const { pool } = require('../db/pool');
-const { authenticateOptional } = require('../middleware/auth');
+const { authenticate, authenticateOptional } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
 const { logAudit } = require('../services/auditLogger');
 const { countPublicCheck } = require('../services/publicChecks');
 const { checkMessage, maxLength, minLength } = require('../services/scamDetector');
+const { readScreenshotText } = require('../services/forensicsEngine');
 
 const router = express.Router();
 
@@ -43,6 +45,31 @@ router.post('/check', authenticateOptional, (req, res, next) => (req.user ? sign
     await countPublicCheck('scam', result.level);
   }
   return res.json(result);
+});
+
+const screenshotLimit = rateLimit({ limit: 10, windowMs: 15 * 60_000, key: req => req.user.id });
+const screenshotUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1, parts: 2 } }).single('file');
+
+// Reads the text of a screenshot with Gemini and hands it back for the person to look over and check. Numbers in
+// an image cannot be hidden first, so it needs an account (shared Gemini quota) and explicit consent; without it
+// the person pastes the text. Neither the image nor the text is stored or logged.
+router.post('/screenshot', authenticate, screenshotLimit, (req, res, next) => screenshotUpload(req, res, error => {
+  if (!error) return next();
+  if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Screenshots must be 5 MB or smaller.' });
+  return res.status(400).json({ error: 'Send one screenshot as multipart form data.' });
+}), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Send one screenshot as multipart form data.' });
+  if (req.body?.allowExternalProcessing !== 'true') {
+    return res.status(400).json({ error: 'Agree to send the screenshot to Google Gemini, or paste the text instead.', code: 'consentRequired' });
+  }
+  try {
+    const text = await readScreenshotText(req.file.buffer, req.file.mimetype);
+    return res.json({ text: Array.from(text).slice(0, maxLength).join('') });
+  } catch (error) {
+    if (error.code === 'INVALID_SCREENSHOT') return res.status(400).json({ error: error.message, code: 'invalidScreenshot' });
+    if (error.code === 'MANUAL_INPUT_REQUIRED') return res.status(503).json({ error: 'The screenshot could not be read now. Paste the text instead.', code: 'screenshotUnreadable' });
+    throw error;
+  }
 });
 
 module.exports = router;

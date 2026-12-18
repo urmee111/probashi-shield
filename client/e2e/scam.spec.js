@@ -27,6 +27,16 @@ test('the scam check flags a scam message and passes a fair offer', async ({ new
   await expect(rahim.getByRole('heading', { name: t('scam.level.low') })).toBeVisible();
   await expect(rahim.getByText(t('scam.positive.licenceVerified'))).toBeVisible();
 
+  // A screenshot needs consent before it is sent; with no Gemini key in CI the reader asks for the text instead.
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  await rahim.getByLabel(t('scam.shot.file')).setInputFiles({ name: 'ad.png', mimeType: 'image/png', buffer: png });
+  await rahim.getByRole('button', { name: t('scam.shot.read') }).click();
+  await expect(rahim.getByRole('alert').filter({ hasText: t('scam.shot.consent') })).toBeVisible();
+  await rahim.getByLabel(t('scam.shot.consent')).check();
+  await rahim.getByRole('button', { name: t('scam.shot.read') }).click();
+  await expect(rahim.getByText(t('scam.shot.error.screenshotUnreadable'))).toBeVisible();
+  await axe(rahim, 'scam check, screenshot reader');
+
   const fatema = await newPerson();
   await signIn(fatema, users.fatema, 'nominee');
   await expect(fatema.getByRole('link', { name: t('nav.scam') }).filter({ visible: true }).first()).toBeVisible();

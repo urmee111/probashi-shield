@@ -3,7 +3,7 @@ const { pool } = require('../db/pool');
 const { rateLimit } = require('../middleware/rateLimit');
 const { reviewedSignals } = require('../services/agencyRisk');
 const { countPublicCheck } = require('../services/publicChecks');
-const { officialResult } = require('../services/agencyRegistry');
+const { lookupLicence } = require('../services/agencyRegistry');
 const { SOURCE_NAME, SOURCE_URL, canonicalLicenceNo } = require('../services/raimsRegistry');
 
 const router = express.Router();
@@ -136,23 +136,15 @@ router.get('/licences/:licenceNo', rateLimit({ limit: 60, windowMs: 60_000 }), a
   const anonymous = req.get('Authorization') === undefined;
   const licenceNo = canonicalLicenceNo(req.params.licenceNo);
   if (!licenceNo) return res.status(400).json({ error: 'Give a recruiting licence number such as RL1234.' });
-  const { rows: [snapshot] } = await pool.query(
-    `SELECT fetched_at FROM probashi_shield.registry_snapshots
-     WHERE source = 'raims' AND outcome = 'ok' ORDER BY id DESC LIMIT 1`,
-  );
-  if (!snapshot) return res.status(503).json({ error: 'The official registry has not been synced yet.', code: 'registryNotSynced' });
-  const { rows: [row] } = await pool.query(
-    'SELECT licence_no, name, status, valid_until::text AS valid_until FROM probashi_shield.registry_licences WHERE licence_no = $1',
-    [licenceNo],
-  );
-  if (!row) {
+  const { synced, checkedAt, licence } = await lookupLicence(pool, licenceNo);
+  if (!synced) return res.status(503).json({ error: 'The official registry has not been synced yet.', code: 'registryNotSynced' });
+  if (!licence) {
     if (anonymous) await countPublicCheck('licence', 'not_listed');
     return res.status(404).json({
       error: `${licenceNo} is not in the official registry.`, code: 'licenceNotListed', licenceNo,
-      source: SOURCE_NAME, sourceUrl: SOURCE_URL, checkedAt: new Date(snapshot.fetched_at).toISOString(),
+      source: SOURCE_NAME, sourceUrl: SOURCE_URL, checkedAt,
     });
   }
-  const { directoryStatus, ...licence } = officialResult({ ...row, fetched_at: snapshot.fetched_at });
   if (anonymous) await countPublicCheck('licence', licence.verified ? 'verified' : 'not_verified');
   return res.json({ licence });
 });

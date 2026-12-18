@@ -263,6 +263,10 @@ Use synthetic accounts.
 | `DEMO_MODE` | API | `false` in production; `true` only on the synthetic judging environment |
 | `GEMINI_API_KEY` | API | Optional. Without it, workers use manual entry |
 | `JOURNEY_SWEEP_INTERVAL_MS` | API | `60000` |
+| `WHATSAPP_TOKEN` | API | Optional. Meta access token for the WhatsApp bot (§2.8a). The bot is off unless all four `WHATSAPP_*` are set |
+| `WHATSAPP_PHONE_NUMBER_ID` | API | The test number's *Phone number ID* (not the phone number) |
+| `WHATSAPP_APP_SECRET` | API | Meta app → App settings → Basic → *App secret*. Every webhook call is checked against it |
+| `WHATSAPP_VERIFY_TOKEN` | API | Any long random text you choose; type the same text in Meta's webhook form |
 | `VITE_API_URL` | Client | `https://<api-host>/api` |
 | `VITE_DEMO_MODE` | Client | Matches the API's `DEMO_MODE` |
 
@@ -276,6 +280,19 @@ Use synthetic accounts.
 `server/test/rateLimit.test.js` covers the logic with one hop: separate buckets per address, the account-wide ceiling, the registration ceiling, and that a forged header is ignored without a trusted hop. It cannot confirm Render's real hop count; only the staging check can.
 
 **Sweep.** The sweep runs inside the web process at start-up and then every `JOURNEY_SWEEP_INTERVAL_MS`. On a Render plan that sleeps when idle, lapses wait until the next request wakes the service. `npm run sweep` (from `server/`, with the API's `DATABASE_URL`) runs one sweep and exits; it is safe alongside the web service and exits 1 if a journey must be retried. To process lapses while the service sleeps, schedule it, for example as a Render cron job every 5 minutes (`npm ci` then `npm run sweep`). Cron jobs are billed separately from the web service; check Render's current pricing. Verified locally: one run processed 9 lapsed journeys and a second run found none.
+
+### 2.8a WhatsApp bot (demo on Meta's free test number)
+
+The bot answers on WhatsApp with the same checks as the website: the risk level and reasons in Bangla, the official RAIMS status of any RL number, and a picture's text after the sender replies "হ্যাঁ". It stores and logs no message text or picture.
+
+1. At [developers.facebook.com](https://developers.facebook.com/apps) create an app of type *Business*, then add the *WhatsApp* product. Meta gives a free test number.
+2. In WhatsApp → API Setup, add up to five recipient numbers (yours and the judges' or testers') and confirm each with the code Meta sends.
+3. Copy the *Phone number ID*. Create a permanent token: Business settings → System users → add one with the app and `whatsapp_business_messaging`, then *Generate token*. (The 24-hour temporary token also works for a quick try.)
+4. In Render → Environment set the four `WHATSAPP_*` variables from §2.8 and redeploy. Never paste them into chat, an issue or the repository.
+5. In WhatsApp → Configuration → Webhook: callback URL `https://probashi-shield.onrender.com/api/whatsapp/webhook`, verify token = your `WHATSAPP_VERIFY_TOKEN`. Press *Verify and save*, then subscribe to the `messages` field.
+6. From a recipient phone, send the test number a scam message. The answer should arrive within a few seconds; the first one after the free Render server has slept can take a minute. For the demo and judging, keep it awake or use an always-on instance (a paid plan: owner's decision).
+
+A business-verified production number (Meta business verification) is not needed for the demo (#31).
 
 ### 2.9 Production
 

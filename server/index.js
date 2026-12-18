@@ -14,6 +14,7 @@ const riskRoutes = require('./routes/risk');
 const complaintRoutes = require('./routes/complaints');
 const sharingRoutes = require('./routes/sharing');
 const agencyAccountRoutes = require('./routes/agencyAccounts');
+const whatsappRoutes = require('./routes/whatsapp');
 
 const app = express();
 
@@ -30,6 +31,8 @@ app.use('/api', (_req, res, next) => {
   res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
   next();
 });
+// Before express.json: the WhatsApp webhook checks its signature on the raw body.
+app.use('/api/whatsapp', whatsappRoutes);
 app.use(express.json());
 
 app.get('/api/health', async (_req, res) => {

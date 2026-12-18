@@ -61,6 +61,24 @@ function officialResult(row, now = new Date()) {
   };
 }
 
+// An RL number looked up in the latest good RAIMS snapshot: { synced: false } before the first sync, otherwise
+// { checkedAt, licence } where licence is null when the number is not listed. Used by the website and the bot.
+async function lookupLicence(db, licenceNo, now = new Date()) {
+  const { rows: [snapshot] } = await db.query(
+    `SELECT fetched_at FROM probashi_shield.registry_snapshots
+     WHERE source = 'raims' AND outcome = 'ok' ORDER BY id DESC LIMIT 1`,
+  );
+  if (!snapshot) return { synced: false };
+  const { rows: [row] } = await db.query(
+    'SELECT licence_no, name, status, valid_until::text AS valid_until FROM probashi_shield.registry_licences WHERE licence_no = $1',
+    [licenceNo],
+  );
+  const checkedAt = new Date(snapshot.fetched_at).toISOString();
+  if (!row) return { synced: true, checkedAt, licence: null };
+  const { directoryStatus, ...licence } = officialResult({ ...row, fetched_at: snapshot.fetched_at }, now);
+  return { synced: true, checkedAt, licence };
+}
+
 async function checkAgency(db, agencyId, now = new Date()) {
   const { rows: [agency] } = await db.query(
     'SELECT id, name, license_no, status FROM probashi_shield.agencies WHERE id = $1', [agencyId],
@@ -90,4 +108,4 @@ async function checkAgency(db, agencyId, now = new Date()) {
   };
 }
 
-module.exports = { checkAgency, assessLicence, findOfficialLicence, officialResult, EXPIRY_WARNING_DAYS };
+module.exports = { checkAgency, lookupLicence, assessLicence, findOfficialLicence, officialResult, EXPIRY_WARNING_DAYS };
