@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 // Every number comes from benchmark.json, which benchmark/run.js writes and a server test recomputes. None is typed here.
 const FILES = 'https://github.com/urmee111/shottikina/tree/main/benchmark';
+const KAGGLE = 'https://www.kaggle.com/code/nowshinanamikaurmee/shottikina-how-well-does-the-scam-check-work';
 const percent = value => (value === null ? '—' : `${Math.round(value * 100)}%`);
 const range = ([low, high]) => `${percent(low)}–${percent(high)}`;
 
@@ -100,7 +101,8 @@ export default function MethodPage() {
 
         <p className="text-sm text-muted-foreground">
           {t('method.measured', { date: formatDate(results.measuredOn), models: results.geminiModels.join(', ') })}{' '}
-          <a className="inline-flex min-h-6 items-center gap-1 underline underline-offset-4" href={FILES} target="_blank" rel="noreferrer">{t('method.files')}<ExternalLink className="size-3.5" aria-hidden="true" /></a>
+          <a className="inline-flex min-h-6 items-center gap-1 underline underline-offset-4" href={FILES} target="_blank" rel="noreferrer">{t('method.files')}<ExternalLink className="size-3.5" aria-hidden="true" /></a>{' · '}
+          <a className="inline-flex min-h-6 items-center gap-1 underline underline-offset-4" href={KAGGLE} target="_blank" rel="noreferrer">{t('method.kaggle')}<ExternalLink className="size-3.5" aria-hidden="true" /></a>
         </p>
       </div>
     </>
