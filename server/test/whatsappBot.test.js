@@ -1,3 +1,5 @@
+// The route module loads the database pool, which needs a URL; nothing here connects to it.
+process.env.DATABASE_URL ||= 'postgres://test:test@127.0.0.1:9/probashi_test';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
