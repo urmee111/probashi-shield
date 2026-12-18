@@ -97,7 +97,7 @@ On `final2` the rules without the model equal the rules of December 17: the new 
 
 ## Definitions and limits
 
-- A message counts as flagged only at the app's top level, "High risk". "Be careful" is reported separately and is common on honest messages too.
+- A message counts as flagged only at the app's top level, "High risk". "Be careful" is reported separately. Since issue #21 a missing licence number alone no longer gives it: on `final2` honest messages marked "Be careful" fell from 28 to 7 of 40 and scams with no warning rose from 2 to 5 (rules alone; with Gemini 27 to 9, and 2 unchanged). Chosen on `dev`, `round2` and the SMS validation split, measured once.
 - Intervals are 95% Wilson intervals.
 - **Everything in this folder is synthetic.** No real message, person, agency or paper is included. Real scams may be harder.
 - The `final` messages were written by `gemini-3.5-flash-lite`, and Gemini's own answers came mostly from that same model (the rest from `gemini-3.1-flash-lite`, when the first was busy). A model may recognise its own idea of a scam, so the Gemini-only figure is probably flattering.

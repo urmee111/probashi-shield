@@ -219,7 +219,10 @@ function levelOf(indicators) {
   const score = indicators.reduce((sum, item) => sum + (item.source === 'ai' ? 1 : weights[item.severity]), 0);
   const ruleHigh = indicators.some(item => item.source !== 'ai' && item.severity === 'high');
   if (ruleHigh || (score >= 5 && indicators.some(item => item.source !== 'ai' && item.severity !== 'low'))) return { level: 'high', score };
-  if (score >= 2) return { level: 'medium', score };
+  // A missing licence number on its own is also what most honest adverts look like, and it alone gave most of them
+  // "Be careful" (issue #21). Alone it stays listed but is low; with any other sign it still counts as before.
+  const onlyNoLicence = indicators.length === 1 && indicators[0].code === 'noLicenceGiven';
+  if (score >= 2 && !onlyNoLicence) return { level: 'medium', score };
   return { level: 'low', score };
 }
 

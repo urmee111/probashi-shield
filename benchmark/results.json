@@ -65,13 +65,13 @@
     "levels": {
      "scam": {
       "high": 24,
-      "medium": 14,
-      "low": 2
+      "medium": 10,
+      "low": 6
      },
      "legit": {
       "high": 2,
-      "medium": 26,
-      "low": 12
+      "medium": 7,
+      "low": 31
      }
     }
    },
@@ -115,13 +115,13 @@
     "levels": {
      "scam": {
       "high": 33,
-      "medium": 6,
-      "low": 1
+      "medium": 5,
+      "low": 2
      },
      "legit": {
       "high": 3,
-      "medium": 25,
-      "low": 12
+      "medium": 10,
+      "low": 27
      }
     }
    }
@@ -179,13 +179,13 @@
     "levels": {
      "scam": {
       "high": 20,
-      "medium": 18,
-      "low": 2
+      "medium": 15,
+      "low": 5
      },
      "legit": {
       "high": 1,
-      "medium": 28,
-      "low": 11
+      "medium": 7,
+      "low": 32
      }
     }
    },
@@ -234,8 +234,8 @@
      },
      "legit": {
       "high": 2,
-      "medium": 27,
-      "low": 11
+      "medium": 9,
+      "low": 29
      }
     }
    }
@@ -262,13 +262,13 @@
     "levels": {
      "scam": {
       "high": 16,
-      "medium": 20,
-      "low": 4
+      "medium": 6,
+      "low": 18
      },
      "legit": {
       "high": 1,
-      "medium": 25,
-      "low": 14
+      "medium": 0,
+      "low": 39
      }
     }
    },
@@ -293,13 +293,13 @@
     "levels": {
      "scam": {
       "high": 20,
-      "medium": 16,
-      "low": 4
+      "medium": 13,
+      "low": 7
      },
      "legit": {
       "high": 1,
-      "medium": 25,
-      "low": 14
+      "medium": 4,
+      "low": 35
      }
     }
    }
@@ -326,13 +326,13 @@
     "levels": {
      "scam": {
       "high": 7,
-      "medium": 7,
-      "low": 0
+      "medium": 5,
+      "low": 2
      },
      "legit": {
       "high": 0,
-      "medium": 11,
-      "low": 3
+      "medium": 3,
+      "low": 11
      }
     }
    },
@@ -362,8 +362,8 @@
      },
      "legit": {
       "high": 1,
-      "medium": 8,
-      "low": 4
+      "medium": 3,
+      "low": 9
      }
     }
    },
@@ -388,13 +388,13 @@
     "levels": {
      "scam": {
       "high": 8,
-      "medium": 5,
-      "low": 0
+      "medium": 3,
+      "low": 2
      },
      "legit": {
       "high": 1,
-      "medium": 7,
-      "low": 5
+      "medium": 1,
+      "low": 11
      }
     }
    }
@@ -521,8 +521,8 @@
      },
      "legit": {
       "high": 2,
-      "medium": 24,
-      "low": 14
+      "medium": 3,
+      "low": 35
      }
     }
    },
@@ -552,8 +552,8 @@
      },
      "legit": {
       "high": 3,
-      "medium": 27,
-      "low": 10
+      "medium": 2,
+      "low": 35
      }
     }
    },
@@ -578,13 +578,13 @@
     "levels": {
      "scam": {
       "high": 28,
-      "medium": 12,
-      "low": 0
+      "medium": 10,
+      "low": 2
      },
      "legit": {
       "high": 0,
-      "medium": 30,
-      "low": 9
+      "medium": 4,
+      "low": 35
      }
     }
    }
@@ -648,8 +648,8 @@
     },
     "legit": {
      "high": 0,
-     "medium": 12,
-     "low": 1
+     "medium": 1,
+     "low": 12
     }
    }
   },
@@ -679,8 +679,8 @@
     },
     "legit": {
      "high": 29,
-     "medium": 216,
-     "low": 595
+     "medium": 118,
+     "low": 693
     }
    }
   },
@@ -739,8 +739,8 @@
      },
      "legit": {
       "high": 0,
-      "medium": 1,
-      "low": 1
+      "medium": 0,
+      "low": 2
      }
     }
    },
@@ -770,8 +770,8 @@
      },
      "legit": {
       "high": 0,
-      "medium": 2,
-      "low": 0
+      "medium": 1,
+      "low": 1
      }
     }
    },
@@ -801,8 +801,8 @@
      },
      "legit": {
       "high": 0,
-      "medium": 9,
-      "low": 0
+      "medium": 0,
+      "low": 9
      }
     }
    }
@@ -844,13 +844,13 @@
     "levels": {
      "scam": {
       "high": 15,
-      "medium": 9,
-      "low": 0
+      "medium": 4,
+      "low": 5
      },
      "legit": {
       "high": 0,
-      "medium": 12,
-      "low": 1
+      "medium": 0,
+      "low": 13
      }
     }
    },
@@ -875,13 +875,13 @@
     "levels": {
      "scam": {
       "high": 132,
-      "medium": 175,
-      "low": 254
+      "medium": 105,
+      "low": 324
      },
      "legit": {
       "high": 29,
-      "medium": 215,
-      "low": 596
+      "medium": 115,
+      "low": 696
      }
     }
    }
@@ -1077,6 +1077,25 @@
    "findingsFound": 17,
    "falseFindings": 0,
    "differences": []
+  }
+ },
+ "cautionBefore": {
+  "commit": "b0a3cf7",
+  "final2Rules": {
+   "honestCareful": 28,
+   "scamsNoWarning": 2
+  },
+  "final2Hybrid": {
+   "honestCareful": 27,
+   "scamsNoWarning": 2
+  },
+  "smsWork": {
+   "honestCareful": 12,
+   "honest": 13
+  },
+  "smsAll": {
+   "honestCareful": 216,
+   "honest": 840
   }
  }
 }

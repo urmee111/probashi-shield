@@ -169,6 +169,14 @@ test('a message of the maximum length is checked quickly', async () => {
   }
 });
 
+test('a missing licence number alone is low, with any other sign it is still a warning', async () => {
+  const noLicence = { code: 'noLicenceGiven', severity: 'medium', source: 'rules' };
+  assert.equal(levelOf([noLicence]).level, 'low');
+  assert.equal(levelOf([noLicence, { code: 'privateChannel', severity: 'low', source: 'rules' }]).level, 'medium');
+  assert.equal(levelOf([noLicence, { code: 'x', severity: 'medium', source: 'ai' }]).level, 'medium');
+  assert.equal(levelOf([{ code: 'urgency', severity: 'medium', source: 'rules' }]).level, 'medium');
+});
+
 test('the trained model is a medium sign: never high risk alone, high only with other warning signs', async () => {
   const model = { code: 'learnedModel', severity: 'medium', source: 'model' };
   const noLicence = { code: 'noLicenceGiven', severity: 'medium', source: 'rules' };
