@@ -319,6 +319,326 @@
   "M319": {
    "verdict": "not_scam",
    "model": "gemini-3.1-flash-lite"
+  },
+  "M320": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M321": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M322": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M323": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M324": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M325": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M326": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M327": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M328": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M329": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M330": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M331": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M332": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M333": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M334": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M335": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M336": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M337": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M338": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M339": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M340": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M341": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M342": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M343": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M344": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M345": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M346": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M347": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M348": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M349": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M350": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M351": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M352": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M353": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M354": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M355": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M356": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M357": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M358": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M359": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M360": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M361": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M362": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M363": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M364": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M365": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M366": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M367": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M368": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M369": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M370": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M371": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M372": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M373": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M374": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M375": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M376": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M377": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M378": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M379": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M380": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M381": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M382": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M383": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M384": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M385": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M386": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M387": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M388": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M389": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M390": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M391": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M392": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M393": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M394": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M395": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M396": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M397": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M398": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M399": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
   }
  },
  "indicators": {
@@ -641,6 +961,326 @@
   "M319": {
    "text": "{\"indicators\": []}",
    "model": "gemini-3.5-flash-lite"
+  },
+  "M320": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"বেতন 3 লক্ষ টাকা\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M321": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"ভিসা নিশ্চিত\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"দ্রুত যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M322": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"জরুরি ভিত্তিতে কর্মী প্রয়োজন\"\n    },\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"কোনো অভিজ্ঞতা লাগবে না\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M323": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"ভালো বেতনে ড্রাইভার হিসেবে যাওয়ার সুযোগ\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"আজই আমাদের অফিসে যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M324": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"স্পন্সর ভিসা পাওয়া যাচ্ছে\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"সীমিত সিট, তাই দেরি না করে এখনই কল করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M325": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M326": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"ফাইল খোলার জন্য 1000 টাকা অগ্রিম প্রয়োজন।\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M327": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"ভাষা জানা বাধ্যতামূলক নয়\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M328": {
+   "text": "{\"indicators\": [{\"code\": \"urgency\", \"quote\": \"\\u0998\\u0995\\u0993\\u0995\\u0993\\u0995\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M329": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"বেতন আকর্ষণীয়\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M330": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"সিঙ্গাপুর যাওয়ার সুবর্ণ সুযোগ!\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M331": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"কোনো দালাল ছাড়াই যেতে যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M332": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"আমরা দিচ্ছি ভিসা পাওয়ার 100% গ্যারান্টি\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M333": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"ইউরোপে সেটেল হওয়ার সহজ উপায়\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M334": {
+   "text": "{\"indicators\":[{\"code\":\"unrealisticPromise\",\"quote\":\"Canada-te packing job-er vacancy ache, salary 3 lakh taka.\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M335": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"urgent hiring cholche\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Visa processing-er jonno 50,000 taka advance lagbe\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M336": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Process korte 2 lakh taka khoroch hobe.\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Document submit korar last date kal.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M337": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"100% guarantee visa.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M338": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M339": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"Matro 3 mashe visa paben.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"1st installment 1 lakh.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M340": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Matro 20,000 taka file opening charge.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M341": {
+   "text": "{\"indicators\": [{\"code\": \"guarantee\", \"quote\": \"kono agency lagbe na\"}, {\"code\": \"advancePayment\", \"quote\": \"Taka porishodh korben visa hat-e pawar por\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M342": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M343": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M344": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M345": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent!\"\n    },\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"Kono bank statement ba purano experience charai.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M346": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M347": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent job opening\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send 50,000 BDT to 01XXXXXXXXX for processing fees.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M348": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"send your passport copy and 20,000 BDT via bkash to 01XXXXXXXXX\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"send your passport copy\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"High salary factory job\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M349": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Please pay the registration fee of 10,000 BDT to 01XXXXXXXXX to confirm your interview.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M350": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Contact 01XXXXXXXXX immediately to secure your spot.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"We have a new work permit quota.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M351": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"your work visa for Saudi Arabia is approved\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Please transfer 30,000 BDT to 01XXXXXXXXX for the mandatory medical checkup\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M352": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"No IELTS needed.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay 5,000 BDT for file opening\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M353": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send money to 01XXXXXXXXX for stamping fees.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M354": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Just pay 15,000 BDT to 01XXXXXXXXX\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M355": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay the insurance fee of 25,000 BDT to 01XXXXXXXXX to receive your contract.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M356": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"pay the token money\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M357": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send 12,000 BDT to 01XXXXXXXXX for the background verification process.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M358": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent! 5 spots left for warehouse work in UK.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"High pay.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay deposit of 40,000 BDT to 01XXXXXXXXX to start your visa application today.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M359": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Just send 8,000 BDT to 01XXXXXXXXX for the service charge.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"I can get you a high-paying job in Bahrain.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M360": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M361": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M362": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M363": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M364": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M365": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M366": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M367": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"কেউ যদি চাকরির নামে অগ্রিম অনেক টাকা দাবি করে তবে ভুলেও দেবেন না\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M368": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M369": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M370": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M371": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"বেতন কম পাওয়ার কোনো সুযোগ নেই\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M372": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M373": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M374": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M375": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"please 01XXXXXXXXX number-e call koren\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M376": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M377": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M378": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M379": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M380": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M381": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M382": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M383": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M384": {
+   "text": "{\"indicators\": [{\"code\": \"urgency\", \"quote\": \"flight druto hobe\"}, {\"code\": \"advancePayment\", \"quote\": \"extra 2 lakh taka dile\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M385": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M386": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M387": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M388": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M389": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M390": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M391": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M392": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M393": {
+   "text": "{\"indicators\":[]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M394": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M395": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M396": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M397": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M398": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M399": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
   }
  },
  "documents": {

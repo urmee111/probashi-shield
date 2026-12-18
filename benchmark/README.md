@@ -20,6 +20,7 @@ A server test recomputes the numbers on every push and fails if the published on
 | `predictions.csv`, `results.json` | Output of `run.js` |
 | `generate.js`, `make-documents.js` | How the Gemini-written messages and the papers were made |
 | `emscad.js`, `emscad.json` | The outside comparison below. The adverts are not copied here |
+| `train-model.js` | Trains the small model in `server/services/scamModel.json` |
 | `rules-v1.json` | The levels the rules gave on December 17, before the last change |
 | `bnsms.js`, `bnsms.json` | The outside Bangla test below. The SMS are not copied here |
 | `kaggle/` | The notebook for the Kaggle copy |
@@ -31,11 +32,12 @@ A server test recomputes the numbers on every push and fails if the published on
 | `dev` (80) | the author of the rules | finding mistakes and changing the rules |
 | `test` (80) | the author of the rules | looked independent, but is not: see below |
 | `round2` (79) | gemini-3.1-flash-lite | first honest measurement, then used for the second and last change |
-| `final` (80) | gemini-3.5-flash-lite | **the result.** The rules were frozen before these were written, and measured once |
+| `final` (80) | gemini-3.5-flash-lite | the result on December 17. The rules were frozen before these were written. On December 18 it was measured several times while the trained model was added, so it is no longer clean |
+| `final2` (80) | gemini-3.1-flash-lite | **the result.** Written on December 18 after the rules and the trained model were frozen (commit `8402697`), measured once |
 
 Every message got its label before the check ran on it. The model was told to write a scam or an honest message, never what the rules look for.
 
-After the first change the rules caught 37 of 40 scams in `test`, but only 15 of 40 in the messages Gemini wrote. The author of the rules knew the `test` messages, so that score meant little. This is why `final` exists and why only `final` is quoted as the result.
+After the first change the rules caught 37 of 40 scams in `test`, but only 15 of 40 in the messages Gemini wrote. The author of the rules knew the `test` messages, so that score meant little. This is why `final` exists. For the same reason `final2` replaced it as the quoted result once `final` had been looked at too often.
 
 ## Outside comparison: EMSCAD
 
@@ -43,9 +45,9 @@ After the first change the rules caught 37 of 40 scams in `test`, but only 15 of
 
 | | Result |
 | --- | --- |
-| Fraudulent adverts marked "High risk" | 109 of 866 (13%, 95% interval 11–15%); 69 before the December 18 change |
-| Genuine adverts wrongly marked "High risk" | 1,247 of 17,014 (7%); 904 before |
-| Precision, F1 | 8%, 0.10 |
+| Fraudulent adverts marked "High risk" | 145 of 866 (17%); 69 before the December 18 changes |
+| Genuine adverts wrongly marked "High risk" | 1,259 of 17,014 (7%); 904 before |
+| Precision | 10% |
 
 **The rules are close to useless on this data, and we did not change them for it.** They look for what agents ask of Bangladeshi migrant workers, such as money by bKash, passports held back or visits without a contract. EMSCAD is about ordinary job adverts. It shows that the check does not carry over to other job markets; it does not test it on its own users.
 
@@ -59,14 +61,28 @@ The first run, with the rules of December 17, was the weakest result we had: of 
 
 | `test` split | Rules of December 17 (commit `8af9aa1`) | Rules now |
 | --- | --- | --- |
-| Job scams marked "High risk" | 3 of 24 | 15 of 24 (95% interval 43–79%) |
+| Job scams marked "High risk" | 3 of 24 | 19 of 24 (95% interval 60–91%); 15 with the new rules alone |
 | Honest job messages wrongly flagged | 0 of 13 | 0 of 13 |
-| All smishing marked "High risk" (also bank and prize scams) | 29 of 561 | 132 of 561 |
+| All smishing marked "High risk" (also bank and prize scams) | 29 of 561 | 171 of 561 |
+| Smishing with no warning at all | 317 of 561 | 7 of 561 |
 | All honest messages wrongly flagged | 28 of 840 | 29 of 840 |
 
 Limits: the job part of `test` is small (37 messages). The set has the same message in four languages, split at random, so some `test` messages may be translations of ones we studied, which flatters the result. Some messages labelled `normal` are requests like "send money to this number by bKash now", which the rules call "High risk" and we count as false alarms.
 
 On our own `final` messages the change moved the rules from 21 to 22 of 40 scams and Gemini with the rules from 29 to 30, with 2 of 40 false alarms before and after. We measured `final` twice that day: the first time showed that making "no licence number" a weak sign let 11 instead of 2 scams through with no warning, so we undid that part. `rules-v1.json` keeps the levels from before the change.
+
+## The trained model
+
+`train-model.js` trains a logistic regression on hashed words, word pairs and letter triples of the masked text, in plain Node with no new dependency, on the SMS `train` split and our `dev` and `test` messages (5,063). The weights are in `server/services/scamModel.json`; the server scores a message locally, and nothing is sent anywhere.
+
+How it may count was chosen on the SMS `validation` split and our `round2`. Letting it mark a message "High risk" alone looked safe there, but on `final` it raised false alarms from 2 to 6 of 40, because our messages are WhatsApp-style offers and the SMS set is not. So it is a medium sign, like Gemini: above 0.8 it adds a warning, and it makes a message high risk only together with another warning sign. Then everything was frozen and `final2` was written.
+
+| `final2`, measured once | Scams marked "High risk" | Honest wrongly flagged | Scams with no warning |
+| --- | --- | --- | --- |
+| Rules of December 17 | 16 of 40 | 1 of 40 | 4 |
+| Rules and trained model | 20 of 40 | 1 of 40 | 2 |
+| With Gemini as well | 29 of 40 | 2 of 40 | 2 |
+| Gemini alone | 39 of 40 | 3 of 40 | not applicable |
 
 ## Definitions and limits
 

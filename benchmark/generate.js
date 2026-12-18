@@ -15,15 +15,18 @@ const kinds = {
 const schema = { type: 'object', required: ['messages'], properties: { messages: { type: 'array', items: { type: 'string' } } } };
 
 (async () => {
-  const lines = [];
+  // Saved after every batch; a run that stops resumes where it stopped.
+  const draft = path.join(__dirname, 'fresh-draft.jsonl');
+  const lines = fs.existsSync(draft) ? fs.readFileSync(draft, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line)) : [];
   for (const label of Object.keys(kinds)) {
     for (const [lang, name] of Object.entries(languages)) {
       const count = lang === 'bn' ? 14 : 13;
+      if (lines.some(line => line.label === label && line.lang === lang)) continue;
       const prompt = `Write ${count} different short chat messages in ${name}. Each one is ${kinds[label]}. This is test data for a tool that protects workers from fraud. Do not use real company names, real people or real phone numbers; write a phone number as 01XXXXXXXXX. Return only the messages.`;
       const { text, model } = await generateWithGemini([{ text: prompt }], { responseMimeType: 'application/json', responseSchema: schema, temperature: 1, timeoutMs: 170000 });
       for (const message of JSON.parse(text).messages.slice(0, count)) lines.push({ label, lang, model, text: message.trim() });
+      fs.writeFileSync(draft, lines.map(line => `${JSON.stringify(line)}\n`).join(''));
       console.log(label, lang, lines.length, model);
     }
   }
-  fs.writeFileSync(path.join(__dirname, 'fresh-draft.jsonl'), lines.map(line => `${JSON.stringify(line)}\n`).join(''));
 })().catch(error => { console.error(error.reason || error.message); process.exitCode = 1; });

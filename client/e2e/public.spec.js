@@ -80,8 +80,8 @@ test('the footer leads to how we measure, with the misses shown too', async ({ n
   await visitor.getByRole('contentinfo').getByRole('link', { name: t('method.title') }).click();
   await expect(visitor.getByRole('heading', { name: t('method.title') })).toBeVisible();
   await expect(visitor.getByText(t('method.notGovernment'), { exact: true })).toBeVisible();
-  const { final } = JSON.parse(readFileSync(new URL('../src/data/benchmark.json', import.meta.url), 'utf8')).scam;
-  await expect(visitor.getByRole('row').filter({ hasText: t('method.way.rules') })).toContainText(`${Math.round(final.rules.recall * 100)}%`);
+  const { final2 } = JSON.parse(readFileSync(new URL('../src/data/benchmark.json', import.meta.url), 'utf8')).scam;
+  await expect(visitor.getByRole('row').filter({ hasText: t('method.way.rules') })).toContainText(`${Math.round(final2.rules.recall * 100)}%`);
   await axe(visitor, 'how we measure');
 });
 

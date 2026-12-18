@@ -8,7 +8,8 @@
   "dev": 80,
   "test": 80,
   "round2": 79,
-  "final": 80
+  "final": 80,
+  "final2": 80
  },
  "scam": {
   "final": {
@@ -121,6 +122,120 @@
       "high": 3,
       "medium": 25,
       "low": 12
+     }
+    }
+   }
+  },
+  "final2": {
+   "rulesV1": {
+    "total": 80,
+    "tp": 16,
+    "fp": 1,
+    "fn": 24,
+    "tn": 39,
+    "precision": 0.9412,
+    "recall": 0.4,
+    "recallInterval": [
+     0.2635,
+     0.554
+    ],
+    "f1": 0.5614,
+    "falsePositiveRate": 0.025,
+    "falsePositiveInterval": [
+     0.0044,
+     0.1288
+    ],
+    "levels": {
+     "scam": {
+      "high": 16,
+      "medium": 20,
+      "low": 4
+     },
+     "legit": {
+      "high": 1,
+      "medium": 25,
+      "low": 14
+     }
+    }
+   },
+   "rules": {
+    "total": 80,
+    "tp": 20,
+    "fp": 1,
+    "fn": 20,
+    "tn": 39,
+    "precision": 0.9524,
+    "recall": 0.5,
+    "recallInterval": [
+     0.352,
+     0.648
+    ],
+    "f1": 0.6557,
+    "falsePositiveRate": 0.025,
+    "falsePositiveInterval": [
+     0.0044,
+     0.1288
+    ],
+    "levels": {
+     "scam": {
+      "high": 20,
+      "medium": 18,
+      "low": 2
+     },
+     "legit": {
+      "high": 1,
+      "medium": 28,
+      "low": 11
+     }
+    }
+   },
+   "gemini": {
+    "total": 80,
+    "tp": 39,
+    "fp": 3,
+    "fn": 1,
+    "tn": 37,
+    "precision": 0.9286,
+    "recall": 0.975,
+    "recallInterval": [
+     0.8712,
+     0.9956
+    ],
+    "f1": 0.9512,
+    "falsePositiveRate": 0.075,
+    "falsePositiveInterval": [
+     0.0258,
+     0.1986
+    ]
+   },
+   "hybrid": {
+    "total": 80,
+    "tp": 29,
+    "fp": 2,
+    "fn": 11,
+    "tn": 38,
+    "precision": 0.9355,
+    "recall": 0.725,
+    "recallInterval": [
+     0.5716,
+     0.8389
+    ],
+    "f1": 0.8169,
+    "falsePositiveRate": 0.05,
+    "falsePositiveInterval": [
+     0.0138,
+     0.165
+    ],
+    "levels": {
+     "scam": {
+      "high": 29,
+      "medium": 9,
+      "low": 2
+     },
+     "legit": {
+      "high": 2,
+      "medium": 27,
+      "low": 11
      }
     }
    }

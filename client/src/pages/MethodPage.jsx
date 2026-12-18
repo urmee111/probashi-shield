@@ -27,18 +27,19 @@ function List({ keys, vars }) {
 
 export default function MethodPage() {
   const { t } = useI18n();
-  const { final, firstRun, seen } = results.scam;
-  const { rules } = final;
+  // The headline is final2: written after the rules and the trained model were frozen, and measured once.
+  const { final, final2: head, firstRun, seen } = results.scam;
+  const { rules } = head;
   const papers = results.documents;
   const outside = results.emscad;
   const caught = item => `${item.tp}/${item.tp + item.fn}`;
-  const ways = ['rulesV1', 'rules', 'gemini', 'hybrid'].filter(way => final[way]);
+  const ways = ['rulesV1', 'rules', 'gemini', 'hybrid'].filter(way => head[way]);
   const messages = {
     total: rules.total, scams: rules.tp + rules.fn, legit: rules.fp + rules.tn, caught: rules.tp, warned: rules.tp + rules.levels.scam.medium,
     missed: rules.levels.scam.low, alarms: rules.fp, careful: rules.levels.legit.medium,
   };
   const history = {
-    first: caught(firstRun.round2), changed: caught(seen.round2), own: caught(seen.test), final: caught(final.rulesV1), v1: caught(final.rulesV1), v2: caught(rules),
+    first: caught(firstRun.round2), changed: caught(seen.round2), own: caught(seen.test), final: caught(final.rulesV1), v1: caught(final.rulesV1), v2: caught(final.rules), fresh: caught(rules), freshV1: caught(head.rulesV1), freshAlarms: `${rules.fp}/${rules.fp + rules.tn}`,
     smsBefore: `${results.bnsms.beforeChange.aboutWork.caught}/${results.bnsms.beforeChange.aboutWork.scams}`, smsAfter: caught(results.bnsms.aboutWork),
     smsAlarms: `${results.bnsms.aboutWork.fp}/${results.bnsms.aboutWork.fp + results.bnsms.aboutWork.tn}`,
     all: Object.values(results.messages).reduce((sum, count) => sum + count, 0),
@@ -61,10 +62,10 @@ export default function MethodPage() {
               {ways.map(way => (
                 <TableRow key={way}>
                   <TableCell className="min-w-36 font-semibold whitespace-normal">{t(`method.way.${way}`)}</TableCell>
-                  <TableCell className="tabular-nums">{percent(final[way].precision)}</TableCell>
-                  <TableCell className="tabular-nums">{percent(final[way].recall)} <span className="text-muted-foreground">({range(final[way].recallInterval)})</span></TableCell>
-                  <TableCell className="tabular-nums">{final[way].f1.toFixed(2)}</TableCell>
-                  <TableCell className="tabular-nums">{percent(final[way].falsePositiveRate)} <span className="text-muted-foreground">({range(final[way].falsePositiveInterval)})</span></TableCell>
+                  <TableCell className="tabular-nums">{percent(head[way].precision)}</TableCell>
+                  <TableCell className="tabular-nums">{percent(head[way].recall)} <span className="text-muted-foreground">({range(head[way].recallInterval)})</span></TableCell>
+                  <TableCell className="tabular-nums">{head[way].f1.toFixed(2)}</TableCell>
+                  <TableCell className="tabular-nums">{percent(head[way].falsePositiveRate)} <span className="text-muted-foreground">({range(head[way].falsePositiveInterval)})</span></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -73,7 +74,7 @@ export default function MethodPage() {
         </Block>
 
         <Block title={t('method.howTitle')}>
-          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6']} vars={history} />
+          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6', 'how7']} vars={history} />
         </Block>
 
         {papers?.extraction && (

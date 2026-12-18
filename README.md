@@ -97,20 +97,22 @@ The [live app](https://shottikina.vercel.app/) and its [API health endpoint](htt
 
 We measured the checks on labelled, **invented** messages and papers. The data, the code and every limit are in [benchmark/](benchmark/README.md). `node benchmark/run.js` recomputes the numbers without a key, and a server test fails if a published number differs.
 
-Result on 80 messages written after the rules were frozen (40 scams, 40 honest). A message counts as flagged only at "High risk".
+The result is from 80 new messages (40 scams, 40 honest) that Gemini wrote on December 18, after the rules and the trained model were frozen (commit `8402697`), measured once. A message counts as flagged only at "High risk".
 
 | Who checks | Precision | Recall (95% interval) | F1 | Honest messages wrongly flagged |
 | --- | --- | --- | --- | --- |
-| Rules on December 17, frozen before these were written | 91% | 53% (38–67%) | 0.67 | 2 of 40 |
-| Rules now (what visitors get) | 92% | 55% (40–69%) | 0.69 | 2 of 40 |
-| Gemini alone (not used in the app) | 89% | 100% (91–100%) | 0.94 | 5 of 40 |
-| Rules now and Gemini (signed in, with consent) | 94% | 75% (60–86%) | 0.83 | 2 of 40 |
+| Rules of December 17 | 94% | 40% (26–55%) | 0.56 | 1 of 40 |
+| Rules and the small trained model (what visitors get) | 95% | 50% (35–65%) | 0.66 | 1 of 40 |
+| Gemini alone (not used in the app) | 93% | 98% (87–100%) | 0.95 | 3 of 40 |
+| Rules, trained model and Gemini (signed in, with consent) | 94% | 73% (57–84%) | 0.82 | 2 of 40 |
 
-- On December 18 the rules gained the job-scam patterns of Bangladeshi SMS ("daily salary", "work from home", "your CV is selected" with a WhatsApp link), learned only from the training part of a public set of 7,005 Bangla, Banglish and English SMS. On its unseen part, job scams marked "High risk" rose from 3 of 24 to 15 of 24, with 0 of 13 honest job messages flagged. That part is small, and some of its messages may be translations of ones we studied.
-- The rules marked 38 of the 40 scams at least "Be careful", but also 27 of the 40 honest messages. "Be careful" means check the agency first.
-- Gemini wrote these messages, so its own score is probably flattering.
+- **What changed on December 18.** The rules learned the job-scam patterns of Bangladeshi SMS ("daily salary", "work from home", "your CV is selected" with a WhatsApp link) from the training part of a public set of 7,005 Bangla, Banglish and English SMS (MIT licence). A small logistic-regression model, trained in plain Node on the same part, now gives a second opinion; like Gemini it never makes a message high risk on its own. On that set's unseen part, job scams marked "High risk" rose from 3 of 24 to 19 of 24 with 0 of 13 honest job messages flagged, and scams with no warning at all fell from 317 of 561 to 7.
+- Scams that got no warning at all: 2 of 40 now, 4 with the rules of December 17. The checks still marked 28 of the 40 honest messages "Be careful"; that means "check the agency first".
+- **Weakest in Bangla.** By language the rules and model caught 4 of 14 Bangla scams, 5 of 13 Banglish and 11 of 13 English. Many of the Bangla scams that got through read like ordinary job adverts with a phone number.
+- Gemini wrote these messages, so its own score is probably flattering. It catches far more than the rules; letting it count more is a decision for a test on real messages.
+- An earlier set of 80 (`final`) was used while choosing how the model counts, so it is no longer a clean test; its numbers are in [benchmark/](benchmark/README.md).
 - Gemini read all 225 printed details on 40 drawn papers, and the audit gave exactly the expected warnings in all 20 cases. The papers are tidy, so this is a ceiling, not a forecast for crumpled or handwritten ones.
-- Outside comparison: on 17,880 real, mostly US job adverts (EMSCAD) the rules caught only 109 of 866 fraudulent ones and wrongly flagged 1,247 of 17,014 genuine ones. They fit offers made to Bangladeshi migrant workers, not job adverts in general.
+- Outside comparison: on 17,880 real, mostly US job adverts (EMSCAD) the checks caught only 145 of 866 fraudulent ones and wrongly flagged 1,259 of 17,014 genuine ones. They fit offers made to Bangladeshi migrant workers, not job adverts in general.
 - No real scam message sent to a Bangladeshi worker, and no real document, has been tested yet.
 
 ## Test results
