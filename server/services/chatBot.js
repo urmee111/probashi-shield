@@ -7,7 +7,7 @@ const { lookupLicence } = require('./agencyRegistry');
 const { canonicalLicenceNo, SOURCE_NAME } = require('./raimsRegistry');
 const text = require('./whatsappText.json');
 
-const SITE = 'https://shottikina.vercel.app/check';
+const SITE = 'https://shottikina.vercel.app/scam-check';
 const PENDING_MS = 10 * 60_000;
 
 // Platforms send a message again if our answer is slow. shortcut: remembered in this process only; with more
@@ -47,7 +47,9 @@ function licenceLine(no, found) {
 
 // The Bangla answer for one check, with the official licence lines when the message gives RL numbers.
 function formatReply(result, licenceLines = [], checkedAt = null) {
-  const reasons = result.indicators.map(item => text[`scam.code.${item.code}`]).filter(Boolean);
+  // The model's line names its score, as the website shows it; other evidence quotes the message and is left out.
+  const reasons = result.indicators.filter(item => text[`scam.code.${item.code}`])
+    .map(item => `${text[`scam.code.${item.code}`]}${item.code === 'learnedModel' && item.evidence ? `: ${item.evidence}` : ''}`);
   return [
     `${result.level === 'high' ? '🔴' : result.level === 'medium' ? '🟡' : '🟢'} ${text[`scam.level.${result.level}`]}`,
     reasons.length ? `কারণ:\n${[...new Set(reasons)].map(reason => `• ${reason}`).join('\n')}` : null,

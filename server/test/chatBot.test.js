@@ -47,6 +47,8 @@ test('a text gets the level, the reasons and the official licence status in Bang
   assert.match(reply, new RegExp(labels['scam.code.guarantee']));
   assert.match(reply, /✅ RL1234 \(Test Overseas\)/);
   assert.match(reply, /BMET RAIMS/);
+  assert.match(reply, /shottikina\.vercel\.app\/scam-check/);
+  assert.match(reply, /\d+\/100/, 'the model line gives its score');
   assert.equal(await chat.answer({ key: 't:1', text: 'hi' }, { db }), chat.help);
   assert.equal(await chat.answer({ key: 't:1' }, { db }), chat.help);
 });
