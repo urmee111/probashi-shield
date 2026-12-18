@@ -190,7 +190,9 @@ function documentResults() {
 async function compute() {
   const { rows, results } = await scamResults();
   const models = [...new Set([...Object.values(answers.verdicts), ...Object.values(answers.indicators), ...Object.values(answers.documents)].map(item => item.model))].sort();
-  return { rows, results: { measuredOn: '2026-12-18', geminiModels: models, messages: Object.fromEntries(['dev', 'test', 'round2', 'final', 'final2'].map(split => [split, messages.filter(row => row.split === split).length])), scam: results, emscad: readJson('emscad.json').rules, bnsms: (({ test, beforeChange, testWithoutModel }) => ({ ...test, beforeChange, withoutModel: testWithoutModel }))(readJson('bnsms.json')), documents: documentResults() } };
+  return { rows, results: { measuredOn: '2026-12-18', geminiModels: models, messages: Object.fromEntries(['dev', 'test', 'round2', 'final', 'final2'].map(split => [split, messages.filter(row => row.split === split).length])), scam: results, emscad: readJson('emscad.json').rules, bnsms: (({ test, beforeChange, testWithoutModel }) => ({ ...test, beforeChange, withoutModel: testWithoutModel }))(readJson('bnsms.json')), documents: documentResults(),
+    // Before a missing licence number alone stopped meaning "Be careful" (issue #21; commit b0a3cf7). Check out that commit to repeat it.
+    cautionBefore: { commit: 'b0a3cf7', final2Rules: { honestCareful: 28, scamsNoWarning: 2 }, final2Hybrid: { honestCareful: 27, scamsNoWarning: 2 }, smsWork: { honestCareful: 12, honest: 13 }, smsAll: { honestCareful: 216, honest: 840 } } } };
 }
 
 async function main() {

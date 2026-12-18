@@ -46,6 +46,9 @@ export default function MethodPage() {
     // What the trained model alone adds: the same checks with only its sign removed.
     noModel: caught(results.scam.final2WithoutModel.rules), hybridNoModel: caught(results.scam.final2WithoutModel.hybrid), hybrid: caught(head.hybrid),
     hybridNoModelAlarms: alarms(results.scam.final2WithoutModel.hybrid), hybridAlarms: alarms(head.hybrid),
+    careful: rules.levels.legit.medium, missed: rules.levels.scam.low, carefulBefore: results.cautionBefore.final2Rules.honestCareful, hybridCarefulBefore: results.cautionBefore.final2Hybrid.honestCareful, hybridCareful: head.hybrid.levels.legit.medium,
+    missedBefore: results.cautionBefore.final2Rules.scamsNoWarning, hybridMissed: head.hybrid.levels.scam.low,
+    smsCarefulBefore: `${results.cautionBefore.smsAll.honestCareful}/${results.cautionBefore.smsAll.honest}`, smsCareful: `${results.bnsms.all.levels.legit.medium}/${results.bnsms.all.fp + results.bnsms.all.tn}`,
     smsNoModel: caught(results.bnsms.withoutModel.aboutWork), smsAllNoModel: caught(results.bnsms.withoutModel.all), smsAll: caught(results.bnsms.all),
     smsAlarms: `${results.bnsms.aboutWork.fp}/${results.bnsms.aboutWork.fp + results.bnsms.aboutWork.tn}`,
     all: Object.values(results.messages).reduce((sum, count) => sum + count, 0),
@@ -80,7 +83,7 @@ export default function MethodPage() {
         </Block>
 
         <Block title={t('method.howTitle')}>
-          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6', 'how7', 'how8']} vars={history} />
+          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6', 'how7', 'how8', 'how9']} vars={history} />
         </Block>
 
         {papers?.extraction && (
