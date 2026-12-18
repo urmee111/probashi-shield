@@ -57,7 +57,7 @@ React, Vite and Tailwind provide a mobile-first web app in Bangla and English, w
 
 - One worker can go from a synthetic suspicious offer to a tracked complaint, keeping a chronological record throughout.
 - A clearance lapse reopens the right stages and blocks the right payment, even when the worker is offline.
-- Measured, with the weak numbers shown. On 80 invented messages written after we froze the rules, the rules called 21 of 40 scams "High risk" (recall 53%, 95% interval 38–67%) and wrongly flagged 2 of 40 honest ones (precision 91%). With Gemini added, recall was 73% and precision 94%. Every number can be recomputed from the repository.
+- Measured, with the weak numbers shown. On 80 invented messages written after we froze the rules, the rules called 21 of 40 scams "High risk" (recall 53%, 95% interval 38–67%) and wrongly flagged 2 of 40 honest ones (precision 91%). With Gemini added, recall was 73% and precision 94%. A later change, learned from a public set of Bangladeshi SMS, raised job scams caught in that set's unseen part from 3 of 24 to 15 of 24 with no false alarm, and on our messages from 21 to 22 (75% with Gemini). Every number can be recomputed from the repository.
 - Tested end to end: server tests on PostgreSQL, an authorization matrix of all 64 API routes against every role, a browser test of the full 14-step demo on desktop in English and on mobile in Bangla, automated accessibility checks, and CI on every push.
 - The production database was migrated with backups, a staging rehearsal and a dry run, and no existing record changed.
 
@@ -84,7 +84,7 @@ The safest thing a system can say may be that the evidence is incomplete. Two do
 
 - **Synthetic data only in the demo.** No real passports or documents are used.
 - **Fee caps are sample data.** The caps and salary ranges are historical or synthetic sample values, each shown with its source and date. They are not verified official figures.
-- **The scam rules do not carry over.** On EMSCAD (17,880 real, mostly US job adverts) they caught 69 of 866 fraudulent ones. They are written for offers made to Bangladeshi migrant workers.
+- **The scam rules do not carry over.** On EMSCAD (17,880 real, mostly US job adverts) they caught 109 of 866 fraudulent ones. They are written for offers made to Bangladeshi migrant workers.
 - **The benchmark is synthetic.** No real scam message sent to a Bangladeshi worker and no real document has been tested, and Gemini wrote the final messages, so its own score may be flattering.
 - **Agencies with "Demo" names are invented.** Real licence numbers are checked against a daily copy of the BMET RAIMS public registry. That is a public page, not an official API or a partnership.
 - **Not a government body.** ShottiKina never declares a paper finally genuine or fake.

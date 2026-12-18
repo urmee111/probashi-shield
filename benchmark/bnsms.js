@@ -49,17 +49,25 @@ async function main() {
   const measure = list => ({ ...score(list), levels: levelCounts(list) });
   // Identifies the copy measured; the order is fixed by split, then row.
   const sha256 = crypto.createHash('sha256').update(rows.map(row => `${row.split}\t${row.label}\t${row.text}`).join('\n')).digest('hex');
+  // The rules were changed on 2026-12-18 by looking at train and validation only, so only test is a fair measure.
+  const unseen = scored.filter(row => row.split === 'test'), seen = scored.filter(row => row.split !== 'test');
   const result = {
     dataset, sha256,
-    aboutWork: measure(scored.filter(row => row.work)),
-    all: measure(scored),
-    byVariety: Object.fromEntries([...new Set(scored.map(row => row.variety))].sort().map(variety => [variety, measure(scored.filter(row => row.work && row.variety === variety))])),
+    // The rules before the 2026-12-18 change (commit 8af9aa1) on the same test split; check out that commit to repeat it.
+    beforeChange: { commit: '8af9aa1', aboutWork: { caught: 3, scams: 24, falseAlarms: 0, honest: 13 }, all: { caught: 29, scams: 561, falseAlarms: 28, honest: 840 } },
+    test: {
+      aboutWork: measure(unseen.filter(row => row.work)), all: measure(unseen),
+      byVariety: Object.fromEntries([...new Set(unseen.map(row => row.variety))].sort().map(variety => [variety, measure(unseen.filter(row => row.work && row.variety === variety))])),
+    },
+    seen: { aboutWork: measure(seen.filter(row => row.work)), all: measure(seen) },
   };
   fs.writeFileSync(path.join(__dirname, 'bnsms.json'), `${JSON.stringify(result, null, 1)}\n`);
   const line = (name, item) => console.log(name.padEnd(18), `n=${item.total} caught=${item.tp}/${item.tp + item.fn} false=${item.fp}/${item.fp + item.tn} precision=${item.precision} recall=${item.recall}`, JSON.stringify(item.levels));
-  line('about work', result.aboutWork);
-  line('all', result.all);
-  for (const [variety, item] of Object.entries(result.byVariety)) line(`work ${variety}`, item);
+  line('test, about work', result.test.aboutWork);
+  line('test, all', result.test.all);
+  for (const [variety, item] of Object.entries(result.test.byVariety)) line(`test work ${variety}`, item);
+  line('seen, about work', result.seen.aboutWork);
+  line('seen, all', result.seen.all);
 }
 
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

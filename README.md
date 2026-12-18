@@ -101,14 +101,16 @@ Result on 80 messages written after the rules were frozen (40 scams, 40 honest).
 
 | Who checks | Precision | Recall (95% interval) | F1 | Honest messages wrongly flagged |
 | --- | --- | --- | --- | --- |
-| Rules (what visitors get) | 91% | 53% (38–67%) | 0.67 | 2 of 40 |
+| Rules on December 17, frozen before these were written | 91% | 53% (38–67%) | 0.67 | 2 of 40 |
+| Rules now (what visitors get) | 92% | 55% (40–69%) | 0.69 | 2 of 40 |
 | Gemini alone (not used in the app) | 89% | 100% (91–100%) | 0.94 | 5 of 40 |
-| Rules and Gemini (signed in, with consent) | 94% | 73% (57–84%) | 0.82 | 2 of 40 |
+| Rules now and Gemini (signed in, with consent) | 94% | 75% (60–86%) | 0.83 | 2 of 40 |
 
+- On December 18 the rules gained the job-scam patterns of Bangladeshi SMS ("daily salary", "work from home", "your CV is selected" with a WhatsApp link), learned only from the training part of a public set of 7,005 Bangla, Banglish and English SMS. On its unseen part, job scams marked "High risk" rose from 3 of 24 to 15 of 24, with 0 of 13 honest job messages flagged. That part is small, and some of its messages may be translations of ones we studied.
 - The rules marked 38 of the 40 scams at least "Be careful", but also 27 of the 40 honest messages. "Be careful" means check the agency first.
 - Gemini wrote these messages, so its own score is probably flattering.
 - Gemini read all 225 printed details on 40 drawn papers, and the audit gave exactly the expected warnings in all 20 cases. The papers are tidy, so this is a ceiling, not a forecast for crumpled or handwritten ones.
-- Outside comparison: on 17,880 real, mostly US job adverts (EMSCAD) the rules caught only 69 of 866 fraudulent ones and wrongly flagged 904 of 17,014 genuine ones. They fit offers made to Bangladeshi migrant workers, not job adverts in general.
+- Outside comparison: on 17,880 real, mostly US job adverts (EMSCAD) the rules caught only 109 of 866 fraudulent ones and wrongly flagged 1,247 of 17,014 genuine ones. They fit offers made to Bangladeshi migrant workers, not job adverts in general.
 - No real scam message sent to a Bangladeshi worker, and no real document, has been tested yet.
 
 ## Test results

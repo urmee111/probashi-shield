@@ -20,6 +20,7 @@ A server test recomputes the numbers on every push and fails if the published on
 | `predictions.csv`, `results.json` | Output of `run.js` |
 | `generate.js`, `make-documents.js` | How the Gemini-written messages and the papers were made |
 | `emscad.js`, `emscad.json` | The outside comparison below. The adverts are not copied here |
+| `rules-v1.json` | The levels the rules gave on December 17, before the last change |
 | `bnsms.js`, `bnsms.json` | The outside Bangla test below. The SMS are not copied here |
 | `kaggle/` | The notebook for the Kaggle copy |
 
@@ -42,9 +43,9 @@ After the first change the rules caught 37 of 40 scams in `test`, but only 15 of
 
 | | Result |
 | --- | --- |
-| Fraudulent adverts marked "High risk" | 69 of 866 (8%, 95% interval 6–10%) |
-| Genuine adverts wrongly marked "High risk" | 904 of 17,014 (5%) |
-| Precision, F1 | 7%, 0.08 |
+| Fraudulent adverts marked "High risk" | 109 of 866 (13%, 95% interval 11–15%); 69 before the December 18 change |
+| Genuine adverts wrongly marked "High risk" | 1,247 of 17,014 (7%); 904 before |
+| Precision, F1 | 8%, 0.10 |
 
 **The rules are close to useless on this data, and we did not change them for it.** They look for what agents ask of Bangladeshi migrant workers, such as money by bKash, passports held back or visits without a contract. EMSCAD is about ordinary job adverts. It shows that the check does not carry over to other job markets; it does not test it on its own users.
 
@@ -52,7 +53,20 @@ After the first change the rules caught 37 of 40 scams in `test`, but only 15 of
 
 [shariul-islam/bengali-sms-smishing-dataset](https://huggingface.co/datasets/shariul-islam/bengali-sms-smishing-dataset) (MIT) has 7,005 SMS in Bangla, Banglish, English and mixed text, labelled smish, promo or normal. Its card does not say where the messages come from; many carry real phone numbers and some are the same message in four languages. `node benchmark/bnsms.js` fetches it and measures the rules.
 
-On the 172 messages about jobs, visas or going abroad (picked by keywords), the rules marked 15 of 135 scams "High risk" and 0 of 37 honest messages. But they marked 130 of the scams and 36 of the honest messages at least "Be careful", so that level hardly tells the two apart. This is the weakest result we have, and the next change to the rules is aimed at it.
+The first run, with the rules of December 17, was the weakest result we had: of the 172 messages about jobs, visas or going abroad (picked by keywords), 15 of 135 scams were marked "High risk".
+
+**The December 18 change.** We looked only at the set's `train` and `validation` splits and added the patterns of these SMS: pay by the day or per task, paid work from home, "your CV is selected" answered by a WhatsApp link, requests for bank details or an OTP, a fee to start, PR or "lifetime income" promises, throwaway links (`.tk`, `.ml`), visa lotteries. Then we measured the `test` split once.
+
+| `test` split | Rules of December 17 (commit `8af9aa1`) | Rules now |
+| --- | --- | --- |
+| Job scams marked "High risk" | 3 of 24 | 15 of 24 (95% interval 43–79%) |
+| Honest job messages wrongly flagged | 0 of 13 | 0 of 13 |
+| All smishing marked "High risk" (also bank and prize scams) | 29 of 561 | 132 of 561 |
+| All honest messages wrongly flagged | 28 of 840 | 29 of 840 |
+
+Limits: the job part of `test` is small (37 messages). The set has the same message in four languages, split at random, so some `test` messages may be translations of ones we studied, which flatters the result. Some messages labelled `normal` are requests like "send money to this number by bKash now", which the rules call "High risk" and we count as false alarms.
+
+On our own `final` messages the change moved the rules from 21 to 22 of 40 scams and Gemini with the rules from 29 to 30, with 2 of 40 false alarms before and after. We measured `final` twice that day: the first time showed that making "no licence number" a weak sign let 11 instead of 2 scams through with no warning, so we undid that part. `rules-v1.json` keeps the levels from before the change.
 
 ## Definitions and limits
 

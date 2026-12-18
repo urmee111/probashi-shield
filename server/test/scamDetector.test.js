@@ -33,6 +33,27 @@ test('a Banglish scam message is high risk and an unrealistic salary is flagged'
   assert.equal(result.checks.salary, 120000);
 });
 
+test('the job-scam SMS patterns common in Bangladesh are high risk; a friendly "job" message is not', async () => {
+  const cases = {
+    easyMoney: ['ঘরে বসে মোবাইলে কাজ, দৈনিক বেতন ২০০০ টাকা।', 'Apni protidin 2500 taka paben, kaj sohoj.', 'Earn TK1500 per day after every task.'],
+    unsolicitedOffer: ['Your CV has been selected for our job. Click the link to accept the offer.', 'আপনার চাকরির আবেদন মঞ্জুর হয়েছে, যোগাযোগ: wa.me/[phone]'],
+    asksBankDetails: ['Salary pathate apnar bank account number din.', 'Please send your OTP to confirm the job.'],
+    advancePayment: ['Typing job, 150 taka add fee lagbe.', 'Visa processing fee 9000 TK, pay today.'],
+    unrealisticPromise: ['Monthly salary 3 lakh and PR opportunity in Korea.'],
+    suspiciousLink: ['আপনার চাকরির বেতন আটকে আছে: claim-pay.tk'],
+    lottery: ['Congratulations, your name came up in the UK visa lottery.'],
+  };
+  for (const [code, messages] of Object.entries(cases)) {
+    for (const message of messages) {
+      const result = await checkMessage(message, { agencies, corridors });
+      assert.ok(codes(result).includes(code), `${code}: ${message}`);
+      assert.equal(result.level, 'high', message);
+    }
+  }
+  // A warning against these tricks is not one of them.
+  assert.notEqual((await checkMessage('Kono advance fee diben na, ghore bose income er kotha bole keu taka chaile police e janan.', { agencies, corridors })).level, 'high');
+});
+
 test('a legitimate English offer from a verified agency within the cap is low risk', async () => {
   const result = await checkMessage('Demo Padma Recruitment (DEMO-RL-001) invites applications for plantation work in Malaysia. Salary 45,000 BDT per month. Total fee 78,000 BDT as per BMET rules, paid at the office against a receipt.', { agencies, corridors });
   assert.equal(result.level, 'low');

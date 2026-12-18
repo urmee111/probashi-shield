@@ -32,13 +32,15 @@ export default function MethodPage() {
   const papers = results.documents;
   const outside = results.emscad;
   const caught = item => `${item.tp}/${item.tp + item.fn}`;
-  const ways = ['rules', 'gemini', 'hybrid'].filter(way => final[way]);
+  const ways = ['rulesV1', 'rules', 'gemini', 'hybrid'].filter(way => final[way]);
   const messages = {
     total: rules.total, scams: rules.tp + rules.fn, legit: rules.fp + rules.tn, caught: rules.tp, warned: rules.tp + rules.levels.scam.medium,
     missed: rules.levels.scam.low, alarms: rules.fp, careful: rules.levels.legit.medium,
   };
   const history = {
-    first: caught(firstRun.round2), changed: caught(seen.round2), own: caught(seen.test), final: caught(rules),
+    first: caught(firstRun.round2), changed: caught(seen.round2), own: caught(seen.test), final: caught(final.rulesV1), v1: caught(final.rulesV1), v2: caught(rules),
+    smsBefore: `${results.bnsms.beforeChange.aboutWork.caught}/${results.bnsms.beforeChange.aboutWork.scams}`, smsAfter: caught(results.bnsms.aboutWork),
+    smsAlarms: `${results.bnsms.aboutWork.fp}/${results.bnsms.aboutWork.fp + results.bnsms.aboutWork.tn}`,
     all: Object.values(results.messages).reduce((sum, count) => sum + count, 0),
   };
 
@@ -71,7 +73,7 @@ export default function MethodPage() {
         </Block>
 
         <Block title={t('method.howTitle')}>
-          <List keys={['how1', 'how2', 'how3', 'how4']} vars={history} />
+          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6']} vars={history} />
         </Block>
 
         {papers?.extraction && (
@@ -86,8 +88,8 @@ export default function MethodPage() {
         )}
 
         <Block title={t('method.limitsTitle')}>
-          <List keys={['limit1', 'limit2', 'limit3', 'limit4', 'limit5']} vars={{
-            total: outside.total, caught: outside.tp, scams: outside.tp + outside.fn, alarms: outside.fp, legit: outside.fp + outside.tn,
+          <List keys={['limit1', 'limit2', 'limit3', 'limit4', 'limit5', 'limit6']} vars={{
+            total: outside.total.toLocaleString('en-US'), caught: outside.tp, scams: outside.tp + outside.fn, alarms: outside.fp.toLocaleString('en-US'), legit: (outside.fp + outside.tn).toLocaleString('en-US'),
           }} />
         </Block>
 

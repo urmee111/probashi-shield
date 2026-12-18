@@ -1,5 +1,5 @@
 {
- "measuredOn": "2026-12-17",
+ "measuredOn": "2026-12-18",
  "geminiModels": [
   "gemini-3.1-flash-lite",
   "gemini-3.5-flash-lite"
@@ -12,7 +12,7 @@
  },
  "scam": {
   "final": {
-   "rules": {
+   "rulesV1": {
     "total": 80,
     "tp": 21,
     "fp": 2,
@@ -43,6 +43,37 @@
      }
     }
    },
+   "rules": {
+    "total": 80,
+    "tp": 22,
+    "fp": 2,
+    "fn": 18,
+    "tn": 38,
+    "precision": 0.9167,
+    "recall": 0.55,
+    "recallInterval": [
+     0.3983,
+     0.6929
+    ],
+    "f1": 0.6875,
+    "falsePositiveRate": 0.05,
+    "falsePositiveInterval": [
+     0.0138,
+     0.165
+    ],
+    "levels": {
+     "scam": {
+      "high": 22,
+      "medium": 16,
+      "low": 2
+     },
+     "legit": {
+      "high": 2,
+      "medium": 25,
+      "low": 13
+     }
+    }
+   },
    "gemini": {
     "total": 80,
     "tp": 40,
@@ -64,17 +95,17 @@
    },
    "hybrid": {
     "total": 80,
-    "tp": 29,
+    "tp": 30,
     "fp": 2,
-    "fn": 11,
+    "fn": 10,
     "tn": 38,
-    "precision": 0.9355,
-    "recall": 0.725,
+    "precision": 0.9375,
+    "recall": 0.75,
     "recallInterval": [
-     0.5716,
-     0.8389
+     0.5981,
+     0.8581
     ],
-    "f1": 0.8169,
+    "f1": 0.8333,
     "falsePositiveRate": 0.05,
     "falsePositiveInterval": [
      0.0138,
@@ -82,8 +113,8 @@
     ],
     "levels": {
      "scam": {
-      "high": 29,
-      "medium": 10,
+      "high": 30,
+      "medium": 9,
       "low": 1
      },
      "legit": {
@@ -128,17 +159,17 @@
    },
    "banglish": {
     "total": 26,
-    "tp": 8,
+    "tp": 9,
     "fp": 1,
-    "fn": 5,
+    "fn": 4,
     "tn": 12,
-    "precision": 0.8889,
-    "recall": 0.6154,
+    "precision": 0.9,
+    "recall": 0.6923,
     "recallInterval": [
-     0.3552,
-     0.8229
+     0.4237,
+     0.8732
     ],
-    "f1": 0.7273,
+    "f1": 0.7826,
     "falsePositiveRate": 0.0769,
     "falsePositiveInterval": [
      0.0137,
@@ -146,8 +177,8 @@
     ],
     "levels": {
      "scam": {
-      "high": 8,
-      "medium": 3,
+      "high": 9,
+      "medium": 2,
       "low": 2
      },
      "legit": {
@@ -382,32 +413,234 @@
  },
  "emscad": {
   "total": 17880,
-  "tp": 69,
-  "fp": 904,
-  "fn": 797,
-  "tn": 16110,
-  "precision": 0.0709,
-  "recall": 0.0797,
+  "tp": 109,
+  "fp": 1247,
+  "fn": 757,
+  "tn": 15767,
+  "precision": 0.0804,
+  "recall": 0.1259,
   "recallInterval": [
-   0.0634,
-   0.0996
+   0.1054,
+   0.1496
   ],
-  "f1": 0.075,
-  "falsePositiveRate": 0.0531,
+  "f1": 0.0981,
+  "falsePositiveRate": 0.0733,
   "falsePositiveInterval": [
-   0.0499,
-   0.0566
+   0.0695,
+   0.0773
   ],
   "levels": {
    "scam": {
-    "high": 69,
-    "medium": 720,
+    "high": 109,
+    "medium": 680,
     "low": 77
    },
    "legit": {
-    "high": 904,
-    "medium": 15149,
-    "low": 961
+    "high": 1247,
+    "medium": 14812,
+    "low": 955
+   }
+  }
+ },
+ "bnsms": {
+  "aboutWork": {
+   "total": 37,
+   "tp": 15,
+   "fp": 0,
+   "fn": 9,
+   "tn": 13,
+   "precision": 1,
+   "recall": 0.625,
+   "recallInterval": [
+    0.4271,
+    0.7884
+   ],
+   "f1": 0.7692,
+   "falsePositiveRate": 0,
+   "falsePositiveInterval": [
+    0,
+    0.2281
+   ],
+   "levels": {
+    "scam": {
+     "high": 15,
+     "medium": 9,
+     "low": 0
+    },
+    "legit": {
+     "high": 0,
+     "medium": 12,
+     "low": 1
+    }
+   }
+  },
+  "all": {
+   "total": 1401,
+   "tp": 132,
+   "fp": 29,
+   "fn": 429,
+   "tn": 811,
+   "precision": 0.8199,
+   "recall": 0.2353,
+   "recallInterval": [
+    0.2021,
+    0.2721
+   ],
+   "f1": 0.3657,
+   "falsePositiveRate": 0.0345,
+   "falsePositiveInterval": [
+    0.0241,
+    0.0491
+   ],
+   "levels": {
+    "scam": {
+     "high": 132,
+     "medium": 175,
+     "low": 254
+    },
+    "legit": {
+     "high": 29,
+     "medium": 215,
+     "low": 596
+    }
+   }
+  },
+  "byVariety": {
+   "Banglish": {
+    "total": 4,
+    "tp": 1,
+    "fp": 0,
+    "fn": 3,
+    "tn": 0,
+    "precision": 1,
+    "recall": 0.25,
+    "recallInterval": [
+     0.0456,
+     0.6994
+    ],
+    "f1": 0.4,
+    "falsePositiveRate": null,
+    "falsePositiveInterval": null,
+    "levels": {
+     "scam": {
+      "high": 1,
+      "medium": 3,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+     }
+    }
+   },
+   "Bengali": {
+    "total": 8,
+    "tp": 5,
+    "fp": 0,
+    "fn": 1,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.8333,
+    "recallInterval": [
+     0.4365,
+     0.9699
+    ],
+    "f1": 0.9091,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.6576
+    ],
+    "levels": {
+     "scam": {
+      "high": 5,
+      "medium": 1,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 1,
+      "low": 1
+     }
+    }
+   },
+   "CodeMix": {
+    "total": 8,
+    "tp": 4,
+    "fp": 0,
+    "fn": 2,
+    "tn": 2,
+    "precision": 1,
+    "recall": 0.6667,
+    "recallInterval": [
+     0.3,
+     0.9032
+    ],
+    "f1": 0.8,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.6576
+    ],
+    "levels": {
+     "scam": {
+      "high": 4,
+      "medium": 2,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 2,
+      "low": 0
+     }
+    }
+   },
+   "English": {
+    "total": 17,
+    "tp": 5,
+    "fp": 0,
+    "fn": 3,
+    "tn": 9,
+    "precision": 1,
+    "recall": 0.625,
+    "recallInterval": [
+     0.3057,
+     0.8632
+    ],
+    "f1": 0.7692,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.2992
+    ],
+    "levels": {
+     "scam": {
+      "high": 5,
+      "medium": 3,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 9,
+      "low": 0
+     }
+    }
+   }
+  },
+  "beforeChange": {
+   "commit": "8af9aa1",
+   "aboutWork": {
+    "caught": 3,
+    "scams": 24,
+    "falseAlarms": 0,
+    "honest": 13
+   },
+   "all": {
+    "caught": 29,
+    "scams": 561,
+    "falseAlarms": 28,
+    "honest": 840
    }
   }
  },

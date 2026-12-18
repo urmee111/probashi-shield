@@ -13,6 +13,8 @@ const readJson = (name, fallback) => (fs.existsSync(file(name)) ? JSON.parse(fs.
 const messages = fs.readFileSync(file('messages.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
 const reference = readJson('reference.json');
 const baseline = readJson('baseline.json').levels;
+// The rules as published on 2026-12-17, frozen before the final split was written. Kept to show what the 2026-12-18 change did.
+const rulesV1 = readJson('rules-v1.json').levels;
 const cases = readJson('documents.json', { cases: [] }).cases;
 const answers = readJson('ai-answers.json', { verdicts: {}, indicators: {}, documents: {} });
 const imageFile = id => path.join(__dirname, 'documents', `${id}.png`);
@@ -89,7 +91,7 @@ async function scamResults() {
   const rows = [];
   for (const message of messages) {
     const rules = await checkMessage(message.text, reference);
-    const row = { ...message, rules: rules.level, baseline: baseline[message.id] ?? null, gemini: null, hybrid: null };
+    const row = { ...message, rules: rules.level, baseline: baseline[message.id] ?? null, rulesV1: rulesV1[message.id] ?? null, gemini: null, hybrid: null };
     if (message.split === 'final' && answers.verdicts[message.id] && answers.indicators[message.id]) {
       row.gemini = answers.verdicts[message.id].verdict;
       row.hybrid = (await checkMessage(message.text, { ...reference, useAi: true, generate: async () => answers.indicators[message.id] })).level;
@@ -104,7 +106,7 @@ async function scamResults() {
   return {
     rows,
     results: {
-      final: { rules: measure(part('final'), 'rules'), gemini: measure(part('final'), 'gemini'), hybrid: measure(part('final'), 'hybrid') },
+      final: { rulesV1: measure(part('final'), 'rulesV1'), rules: measure(part('final'), 'rules'), gemini: measure(part('final'), 'gemini'), hybrid: measure(part('final'), 'hybrid') },
       finalByLanguage: Object.fromEntries(['bn', 'banglish', 'en'].map(lang => [lang, measure(part('final').filter(row => row.lang === lang), 'rules')])),
       // Sets the rules were changed on, or whose author also wrote the rules: shown so nobody mistakes them for the test.
       firstRun: { dev: measure(part('dev'), 'baseline'), test: measure(part('test'), 'baseline'), round2: measure(part('round2'), 'baseline') },
@@ -180,7 +182,7 @@ function documentResults() {
 async function compute() {
   const { rows, results } = await scamResults();
   const models = [...new Set([...Object.values(answers.verdicts), ...Object.values(answers.indicators), ...Object.values(answers.documents)].map(item => item.model))].sort();
-  return { rows, results: { measuredOn: '2026-12-17', geminiModels: models, messages: Object.fromEntries(['dev', 'test', 'round2', 'final'].map(split => [split, messages.filter(row => row.split === split).length])), scam: results, emscad: readJson('emscad.json').rules, documents: documentResults() } };
+  return { rows, results: { measuredOn: '2026-12-18', geminiModels: models, messages: Object.fromEntries(['dev', 'test', 'round2', 'final'].map(split => [split, messages.filter(row => row.split === split).length])), scam: results, emscad: readJson('emscad.json').rules, bnsms: (({ test, beforeChange }) => ({ ...test, beforeChange }))(readJson('bnsms.json')), documents: documentResults() } };
 }
 
 async function main() {
@@ -192,7 +194,7 @@ async function main() {
   const text = `${JSON.stringify(results, null, 1)}\n`;
   fs.writeFileSync(file('results.json'), text);
   fs.writeFileSync(path.join(__dirname, '../client/src/data/benchmark.json'), text);
-  const columns = ['id', 'split', 'label', 'lang', 'category', 'source', 'baseline', 'rules', 'gemini', 'hybrid'];
+  const columns = ['id', 'split', 'label', 'lang', 'category', 'source', 'baseline', 'rulesV1', 'rules', 'gemini', 'hybrid'];
   fs.writeFileSync(file('predictions.csv'), `${[columns, ...rows.map(row => columns.map(column => row[column] ?? ''))].map(line => line.join(',')).join('\n')}\n`);
   const line = (name, item) => item && console.log(name.padEnd(22), `n=${item.total} precision=${item.precision} recall=${item.recall} F1=${item.f1} FPR=${item.falsePositiveRate}`, JSON.stringify(item.levels ?? ''));
   for (const [group, items] of Object.entries(results.scam)) for (const [name, item] of Object.entries(items)) line(`${group}.${name}`, item);
