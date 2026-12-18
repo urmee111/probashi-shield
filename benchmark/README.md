@@ -23,7 +23,7 @@ A server test recomputes the numbers on every push and fails if the published on
 | `train-model.js` | Trains the small model in `server/services/scamModel.json` |
 | `rules-v1.json` | The levels the rules gave on December 17, before the last change |
 | `bnsms.js`, `bnsms.json` | The outside Bangla test below. The SMS are not copied here |
-| `kaggle/` | The notebook for the Kaggle copy |
+| `kaggle/` | The notebook and metadata for the Kaggle copy: [dataset](https://www.kaggle.com/datasets/nowshinanamikaurmee/shottikina-scam-benchmark), [notebook](https://www.kaggle.com/code/nowshinanamikaurmee/shottikina-how-well-does-the-scam-check-work) |
 
 ## The four message sets
 

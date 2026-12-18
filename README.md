@@ -95,7 +95,7 @@ The [live app](https://shottikina.vercel.app/) and its [API health endpoint](htt
 
 ## How well the checks work
 
-We measured the checks on labelled, **invented** messages and papers. The data, the code and every limit are in [benchmark/](benchmark/README.md). `node benchmark/run.js` recomputes the numbers without a key, and a server test fails if a published number differs.
+We measured the checks on labelled, **invented** messages and papers. The data, the code and every limit are in [benchmark/](benchmark/README.md). `node benchmark/run.js` recomputes the numbers without a key, and a server test fails if a published number differs. The same data is on Kaggle as a [dataset](https://www.kaggle.com/datasets/nowshinanamikaurmee/shottikina-scam-benchmark), with a [notebook](https://www.kaggle.com/code/nowshinanamikaurmee/shottikina-how-well-does-the-scam-check-work) that recomputes the headline table there.
 
 The result is from 80 new messages (40 scams, 40 honest) that Gemini wrote on December 18, after the rules and the trained model were frozen (commit `8402697`), measured once. A message counts as flagged only at "High risk".
 

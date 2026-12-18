@@ -12,6 +12,8 @@ Submission draft for **GenHacks Open** on Devpost. Each section below matches a 
 | API health | https://probashi-shield.onrender.com/api/health |
 | Source code | https://github.com/urmee111/shottikina |
 | How we measure | https://shottikina.vercel.app/method ([data and code](benchmark/README.md)) |
+| Kaggle notebook | https://www.kaggle.com/code/nowshinanamikaurmee/shottikina-how-well-does-the-scam-check-work |
+| Kaggle dataset | https://www.kaggle.com/datasets/nowshinanamikaurmee/shottikina-scam-benchmark |
 | Video | Record a walkthrough of the current build (script below) and add the link here. |
 
 ## Try it

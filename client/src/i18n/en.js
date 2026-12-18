@@ -903,6 +903,7 @@ const en = {
   'method.source5': 'Risk score out of 100: from a small model trained on invented cases. It is an illustration and never decides a result.',
   'method.measured': 'Measured on {date} with {models}.',
   'method.files': 'All messages, papers and code',
+  'method.kaggle': 'Run it yourself on Kaggle',
 };
 
 export default en;

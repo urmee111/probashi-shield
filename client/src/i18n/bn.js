@@ -903,6 +903,7 @@ const bn = {
   'method.source5': '100-র মধ্যে ঝুঁকির স্কোর: বানানো ঘটনা দিয়ে শেখানো ছোট মডেল থেকে। এটা শুধু ধারণা দেয়, কোনো ফল ঠিক করে না।',
   'method.measured': 'মাপা হয়েছে {date}, মডেল {models}।',
   'method.files': 'সব মেসেজ, কাগজ আর কোড',
+  'method.kaggle': 'Kaggle-এ নিজে চালিয়ে দেখুন',
 };
 
 export default bn;

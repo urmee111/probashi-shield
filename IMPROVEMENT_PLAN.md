@@ -154,6 +154,8 @@ Checklist:
 - [x] Audit log redaction check *(Dec 17: `sensitiveData.test.js`)*
 - [x] Decide on database row-level security: per-request user context with the `probashi_app` role, or document API-only access control as the design *(API-only, stated in the README and tested by the authorization matrix)*
 - [x] Database backup and recovery steps documented and tried once *(Dec 10: both dumps restored and compared row by row, DEPLOYMENT_RUNBOOK)*
+- [x] Second fresh held-out set after the last change *(Dec 18: rules learned job-scam SMS patterns and a small trained model was added (PR #19); frozen at `8402697`, then 80 new messages (`final2`) measured once: hybrid 29/40 caught, 2/40 false alarms)*
+- [x] Public copy for judges *(Dec 18: Kaggle dataset `shottikina-scam-benchmark` and notebook, linked from README and HACKATHON_SUBMISSION)*
 
 **Track B**
 - [ ] Collect real scam ads and messages (screenshots, personal details hidden)

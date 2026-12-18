@@ -115,7 +115,7 @@ Lighthouse (লাইভ হোম পেজ, মোবাইল): SEO ১০০
 | # | কাজ | কেন জরুরি |
 |---|---|---|
 | ১ | Phase 6-এর কাজ commit, push আর PR (আপনার অনুমতিতে) | এখনো GitHub-এ যায়নি |
-| ২ | **Kaggle-এ dataset আর notebook প্রকাশ** (`nowshinanamikaurmee`) | বিচারকরা নিজে চালিয়ে দেখতে পারবেন |
+| ২ | ~~**Kaggle-এ dataset আর notebook প্রকাশ**~~ শেষ (১৮ ডিসেম্বর): [dataset](https://www.kaggle.com/datasets/nowshinanamikaurmee/shottikina-scam-benchmark), [notebook](https://www.kaggle.com/code/nowshinanamikaurmee/shottikina-how-well-does-the-scam-check-work) | বিচারকরা নিজে চালিয়ে দেখতে পারবেন |
 | ৩ | **মডেল উন্নত করা** (নিচে বিস্তারিত) | এখন rule অর্ধেকের একটু বেশি প্রতারণা ধরে |
 | ৪ | ~~বাইরের বাংলা SMS dataset দিয়ে পরীক্ষা~~ **হয়ে গেছে, ১৮ ডিসেম্বর, উপরে ৪ নম্বর অংশ দেখুন।** (৭,০০৫টা বাংলা, Banglish আর ইংরেজি SMS, MIT লাইসেন্স) | ১৮ ডিসেম্বর প্রথম মাপা হয়েছে: চাকরি বা বিদেশ নিয়ে ১৩৫টা প্রতারণার মাত্র ১৫টায় "উচ্চ ঝুঁকি" (ভুল সতর্কতা ০টা)। "সাবধান" প্রায় সবাইকে দেখায়, তাই এটাই এখন সবচেয়ে বড় দুর্বলতা |
 | ৫ | **Azure দিয়ে বাংলা কণ্ঠ** (bn-BD, Nabanita বা Pradeep) | বেশিরভাগ ফোনে বাংলা কণ্ঠ নেই। যাঁরা পড়তে কষ্ট পান, তাঁদের জন্য জরুরি |
