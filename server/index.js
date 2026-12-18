@@ -15,6 +15,8 @@ const complaintRoutes = require('./routes/complaints');
 const sharingRoutes = require('./routes/sharing');
 const agencyAccountRoutes = require('./routes/agencyAccounts');
 const whatsappRoutes = require('./routes/whatsapp');
+const telegramRoutes = require('./routes/telegram');
+const { registerWebhook } = require('./services/telegramBot');
 
 const app = express();
 
@@ -33,6 +35,7 @@ app.use('/api', (_req, res, next) => {
 });
 // Before express.json: the WhatsApp webhook checks its signature on the raw body.
 app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/telegram', telegramRoutes);
 app.use(express.json());
 
 app.get('/api/health', async (_req, res) => {
@@ -141,6 +144,10 @@ if (require.main === module) {
       .catch(error => console.error('Database warm-up failed', error.code || error.name));
     startJourneySweep();
     startRegistrySync();
+    // Render gives the service's public address; PUBLIC_URL overrides it elsewhere.
+    registerWebhook(process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL)
+      .then(on => on && console.log('Telegram bot webhook registered.'))
+      .catch(error => console.error('Telegram webhook registration failed', error.code || error.name));
   });
 }
 

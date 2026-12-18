@@ -7,6 +7,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const express = require('express');
 const bot = require('../services/whatsappBot');
+const chat = require('../services/chatBot');
+const telegram = require('../services/telegramBot');
 const { readScreenshotText } = require('../services/forensicsEngine');
 const labels = require('../services/whatsappText.json');
 
@@ -40,16 +42,16 @@ test('the bot uses the same Bangla labels as the website', async () => {
 });
 
 test('a text gets the level, the reasons and the official licence status in Bangla', async () => {
-  const reply = await bot.answer({ from: '8801', type: 'text', text: { body: 'Malaysia job 100% visa guarantee, advance 50000 taka bKash koren. RL 1234' } }, { db });
+  const reply = await chat.answer({ key: 't:1', text: 'Malaysia job 100% visa guarantee, advance 50000 taka bKash koren. RL 1234' }, { db });
   assert.match(reply, new RegExp(labels['scam.level.high']));
   assert.match(reply, new RegExp(labels['scam.code.guarantee']));
   assert.match(reply, /✅ RL1234 \(Test Overseas\)/);
   assert.match(reply, /BMET RAIMS/);
-  assert.equal(await bot.answer({ from: '8801', type: 'text', text: { body: 'hi' } }, { db }), bot.help);
-  assert.equal(await bot.answer({ from: '8801', type: 'reaction' }, { db }), null);
+  assert.equal(await chat.answer({ key: 't:1', text: 'hi' }, { db }), chat.help);
+  assert.equal(await chat.answer({ key: 't:1' }, { db }), chat.help);
 });
 
-test('a picture goes to Gemini only after the sender says yes, and every message is answered once', async () => {
+test('WhatsApp: a picture goes to Gemini only after the sender says yes, and every message is answered once', async () => {
   const sent = [];
   const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(16)]);
   const fetchImpl = async (url, init) => {
@@ -60,7 +62,7 @@ test('a picture goes to Gemini only after the sender says yes, and every message
   let read = 0;
   const deps = { db, cfg: bot.config(env), fetchImpl, readScreenshot: async () => { read += 1; return 'Ghore boshe protidin 3000 taka income, WhatsApp korun'; } };
   await bot.handleDelivery(message('wamid.1', '8802', { type: 'image', image: { id: 'media-1' } }), deps);
-  assert.equal(sent.at(-1).text.body, bot.askConsent);
+  assert.equal(sent.at(-1).text.body, chat.askConsent);
   assert.equal(read, 0);
   await bot.handleDelivery(message('wamid.2', '8802', { type: 'text', text: { body: 'হ্যাঁ' } }), deps);
   assert.equal(read, 1);
@@ -68,6 +70,32 @@ test('a picture goes to Gemini only after the sender says yes, and every message
   assert.match(sent.at(-1).text.body, new RegExp(labels['scam.code.easyMoney']));
   await bot.handleDelivery(message('wamid.2', '8802', { type: 'text', text: { body: 'হ্যাঁ' } }), deps);
   assert.equal(sent.length, 2, 'a resent message is not answered again');
+});
+
+test('Telegram: a picture is read only after yes, a resent update is skipped, groups are ignored', async () => {
+  const cfg = telegram.config({ TELEGRAM_BOT_TOKEN: '123:abc' });
+  const sent = [];
+  const fetchImpl = async (url, init) => {
+    if (url.endsWith('/sendMessage')) { sent.push(JSON.parse(init.body)); return Response.json({ ok: true, result: {} }); }
+    if (url.endsWith('/getFile')) return Response.json({ ok: true, result: { file_path: 'photos/file_1.jpg' } });
+    return new Response(Buffer.from('ffd8ff00', 'hex'));
+  };
+  let read = 0;
+  const deps = { db, cfg, fetchImpl, readScreenshot: async (buffer, mimeType) => { read += 1; assert.equal(mimeType, 'image/jpeg'); return 'Visa 100% guarantee, advance 50000 taka bKash'; } };
+  const update = (id, message) => ({ update_id: id, message: { chat: { id: 77, type: 'private' }, ...message } });
+  await telegram.handleUpdate(update(1, { text: '/start' }), deps);
+  assert.equal(sent.at(-1).text, chat.help);
+  await telegram.handleUpdate(update(2, { photo: [{ file_id: 'small' }, { file_id: 'big' }] }), deps);
+  assert.equal(sent.at(-1).text, chat.askConsent);
+  await telegram.handleUpdate(update(3, { text: 'yes' }), deps);
+  assert.equal(read, 1);
+  assert.match(sent.at(-1).text, new RegExp(labels['scam.level.high']));
+  await telegram.handleUpdate(update(3, { text: 'yes' }), deps);
+  await telegram.handleUpdate({ update_id: 4, message: { chat: { id: 9, type: 'group' }, text: 'Visa 100% guarantee' } }, deps);
+  assert.equal(sent.length, 3);
+  assert.ok(telegram.secretValid(cfg.secret, cfg));
+  assert.ok(!telegram.secretValid('wrong', cfg));
+  assert.match(cfg.secret, /^[a-f0-9]{64}$/);
 });
 
 test('the webhook answers Meta\'s check, refuses a bad signature and is off without its settings', async () => {
@@ -100,4 +128,30 @@ test('a screenshot is read as plain text, and anything but an image is refused',
   assert.equal(text, 'Visa 100% guarantee');
   await assert.rejects(readScreenshotText(Buffer.from('%PDF-1.4'), 'application/pdf'), { code: 'INVALID_SCREENSHOT' });
   await assert.rejects(readScreenshotText(png, 'image/png', { generate: async () => { throw Object.assign(new Error('x'), { code: 'GEMINI_UNAVAILABLE', reason: 'r' }); } }), { code: 'MANUAL_INPUT_REQUIRED' });
+});
+
+test('the Telegram webhook needs its secret, is off without a token, and registers itself with that secret', async () => {
+  const saved = process.env.TELEGRAM_BOT_TOKEN;
+  const app = express().use('/api/telegram', require('../routes/telegram'));
+  const server = app.listen(0);
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/telegram/webhook`;
+  const post = secret => fetch(base, { method: 'POST', body: '{"update_id":1}', headers: { 'Content-Type': 'application/json', ...(secret && { 'X-Telegram-Bot-Api-Secret-Token': secret }) } });
+  try {
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    assert.equal((await post('x')).status, 404);
+    process.env.TELEGRAM_BOT_TOKEN = '123:abc';
+    assert.equal((await post()).status, 401);
+    assert.equal((await post('wrong')).status, 401);
+    assert.equal((await post(telegram.config().secret)).status, 200);
+  } finally {
+    server.close();
+    if (saved === undefined) delete process.env.TELEGRAM_BOT_TOKEN; else process.env.TELEGRAM_BOT_TOKEN = saved;
+  }
+  const calls = [];
+  const cfg = telegram.config({ TELEGRAM_BOT_TOKEN: '123:abc' });
+  assert.equal(await telegram.registerWebhook('https://api.example/', cfg, async (url, init) => { calls.push([url, JSON.parse(init.body)]); return Response.json({ ok: true, result: true }); }), true);
+  assert.equal(calls[0][0], 'https://api.telegram.org/bot123:abc/setWebhook');
+  assert.deepEqual(calls[0][1], { url: 'https://api.example/api/telegram/webhook', secret_token: cfg.secret, allowed_updates: ['message'] });
+  assert.equal(await telegram.registerWebhook(undefined, cfg), false);
 });

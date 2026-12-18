@@ -191,7 +191,7 @@ IMPROVEMENT_PLAN Phase 5-এর সব কাজ এখানেও থাকব
 
 ## Phase 7: হ্যাকাথনের পরে
 
-- [ ] **WhatsApp বা Messenger bot:** প্রতারণা সেখানেই সবচেয়ে বেশি হয়। Meta business verification-এ সময় লাগে, তাই এখনই শুরু করা যাবে না *(১৮ ডিসেম্বর, issue #22: Meta-র বিনা খরচের test number-এ demo-র কোড তৈরি; চালু করতে মালিকের Meta app আর Render-এ চারটা setting লাগবে, DEPLOYMENT_RUNBOOK §2.8a। নিজের নম্বর #31)*
+- [ ] **WhatsApp বা Messenger bot:** প্রতারণা সেখানেই সবচেয়ে বেশি হয়। Meta business verification-এ সময় লাগে, তাই এখনই শুরু করা যাবে না *(১৮ ডিসেম্বর, issue #22: WhatsApp-এর কোড তৈরি, কিন্তু Meta trade licence ছাড়া business verification দেয় না, তাই test অ্যাকাউন্ট আটকে গেছে। একই যাচাই Telegram bot-এ চালু, যার জন্য কোনো যাচাই লাগে না: Render-এ শুধু `TELEGRAM_BOT_TOKEN`, DEPLOYMENT_RUNBOOK §2.8a। WhatsApp #31)*
 - [ ] **বিশেষজ্ঞকে প্রশ্ন করা:** RMMRU, BRAC Migration বা WARBE-এর সাথে partnership করে। নেপালের Shuvayatra-য় এই ফিচারই ব্যবহার সবচেয়ে বাড়িয়েছিল
 - [ ] **বিদেশে পৌঁছানোর পরের সহায়তা:** মালয়েশিয়া আর সৌদির হেল্পলাইন, বেতন না পেলে কী করবেন
 - [ ] **একসাথে প্রতারণার ধরন খোঁজা** (পুরোনো Phase 4): একই ফোন নম্বর বারবার আসছে কিনা, কোন রুটে ফি হঠাৎ বেড়েছে
