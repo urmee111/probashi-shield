@@ -19,17 +19,17 @@
  "test": {
   "aboutWork": {
    "total": 37,
-   "tp": 15,
+   "tp": 19,
    "fp": 0,
-   "fn": 9,
+   "fn": 5,
    "tn": 13,
    "precision": 1,
-   "recall": 0.625,
+   "recall": 0.7917,
    "recallInterval": [
-    0.4271,
-    0.7884
+    0.5953,
+    0.9076
    ],
-   "f1": 0.7692,
+   "f1": 0.8837,
    "falsePositiveRate": 0,
    "falsePositiveInterval": [
     0,
@@ -37,8 +37,8 @@
    ],
    "levels": {
     "scam": {
-     "high": 15,
-     "medium": 9,
+     "high": 19,
+     "medium": 5,
      "low": 0
     },
     "legit": {
@@ -50,17 +50,17 @@
   },
   "all": {
    "total": 1401,
-   "tp": 132,
+   "tp": 171,
    "fp": 29,
-   "fn": 429,
+   "fn": 390,
    "tn": 811,
-   "precision": 0.8199,
-   "recall": 0.2353,
+   "precision": 0.855,
+   "recall": 0.3048,
    "recallInterval": [
-    0.2021,
-    0.2721
+    0.2682,
+    0.3441
    ],
-   "f1": 0.3657,
+   "f1": 0.4494,
    "falsePositiveRate": 0.0345,
    "falsePositiveInterval": [
     0.0241,
@@ -68,37 +68,37 @@
    ],
    "levels": {
     "scam": {
-     "high": 132,
-     "medium": 175,
-     "low": 254
+     "high": 171,
+     "medium": 383,
+     "low": 7
     },
     "legit": {
      "high": 29,
-     "medium": 215,
-     "low": 596
+     "medium": 216,
+     "low": 595
     }
    }
   },
   "byVariety": {
    "Banglish": {
     "total": 4,
-    "tp": 1,
+    "tp": 2,
     "fp": 0,
-    "fn": 3,
+    "fn": 2,
     "tn": 0,
     "precision": 1,
-    "recall": 0.25,
+    "recall": 0.5,
     "recallInterval": [
-     0.0456,
-     0.6994
+     0.15,
+     0.85
     ],
-    "f1": 0.4,
+    "f1": 0.6667,
     "falsePositiveRate": null,
     "falsePositiveInterval": null,
     "levels": {
      "scam": {
-      "high": 1,
-      "medium": 3,
+      "high": 2,
+      "medium": 2,
       "low": 0
      },
      "legit": {
@@ -141,17 +141,17 @@
    },
    "CodeMix": {
     "total": 8,
-    "tp": 4,
+    "tp": 5,
     "fp": 0,
-    "fn": 2,
+    "fn": 1,
     "tn": 2,
     "precision": 1,
-    "recall": 0.6667,
+    "recall": 0.8333,
     "recallInterval": [
-     0.3,
-     0.9032
+     0.4365,
+     0.9699
     ],
-    "f1": 0.8,
+    "f1": 0.9091,
     "falsePositiveRate": 0,
     "falsePositiveInterval": [
      0,
@@ -159,8 +159,8 @@
     ],
     "levels": {
      "scam": {
-      "high": 4,
-      "medium": 2,
+      "high": 5,
+      "medium": 1,
       "low": 0
      },
      "legit": {
@@ -172,17 +172,17 @@
    },
    "English": {
     "total": 17,
-    "tp": 5,
+    "tp": 7,
     "fp": 0,
-    "fn": 3,
+    "fn": 1,
     "tn": 9,
     "precision": 1,
-    "recall": 0.625,
+    "recall": 0.875,
     "recallInterval": [
-     0.3057,
-     0.8632
+     0.5291,
+     0.9776
     ],
-    "f1": 0.7692,
+    "f1": 0.9333,
     "falsePositiveRate": 0,
     "falsePositiveInterval": [
      0,
@@ -190,8 +190,8 @@
     ],
     "levels": {
      "scam": {
-      "high": 5,
-      "medium": 3,
+      "high": 7,
+      "medium": 1,
       "low": 0
      },
      "legit": {
@@ -206,17 +206,17 @@
  "seen": {
   "aboutWork": {
    "total": 135,
-   "tp": 76,
+   "tp": 82,
    "fp": 0,
-   "fn": 35,
+   "fn": 29,
    "tn": 24,
    "precision": 1,
-   "recall": 0.6847,
+   "recall": 0.7387,
    "recallInterval": [
-    0.5933,
-    0.7637
+    0.65,
+    0.8115
    ],
-   "f1": 0.8128,
+   "f1": 0.8497,
    "falsePositiveRate": 0,
    "falsePositiveInterval": [
     0,
@@ -224,9 +224,9 @@
    ],
    "levels": {
     "scam": {
-     "high": 76,
-     "medium": 33,
-     "low": 2
+     "high": 82,
+     "medium": 29,
+     "low": 0
     },
     "legit": {
      "high": 0,
@@ -237,17 +237,17 @@
   },
   "all": {
    "total": 5604,
-   "tp": 531,
+   "tp": 691,
    "fp": 86,
-   "fn": 1717,
+   "fn": 1557,
    "tn": 3270,
-   "precision": 0.8606,
-   "recall": 0.2362,
+   "precision": 0.8893,
+   "recall": 0.3074,
    "recallInterval": [
-    0.2191,
-    0.2542
+    0.2887,
+    0.3268
    ],
-   "f1": 0.3707,
+   "f1": 0.4569,
    "falsePositiveRate": 0.0256,
    "falsePositiveInterval": [
     0.0208,
@@ -255,9 +255,9 @@
    ],
    "levels": {
     "scam": {
-     "high": 531,
-     "medium": 681,
-     "low": 1036
+     "high": 691,
+     "medium": 1553,
+     "low": 4
     },
     "legit": {
      "high": 86,

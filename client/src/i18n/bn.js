@@ -185,6 +185,7 @@ const bn = {
   'scam.code.asksBankDetails': 'ব্যাংকের তথ্য, OTP বা PIN চায়',
   'scam.code.lottery': 'ভিসা লটারি বা না খেলেই পুরস্কার',
   'scam.code.suspiciousLink': 'ছোট করা বা সন্দেহজনক লিংক',
+  'scam.code.learnedModel': 'আমাদের ছোট শেখা মডেলের চোখে চেনা প্রতারণা SMS-এর মতো (১০০-র মধ্যে স্কোর)',
   'scam.feeLine': 'বার্তায় ফি: {fee}',
   'scam.capLine': 'আইনি সীমা ({country}): {cap} ({multiple} গুণ)',
   'scam.salaryLine': 'বার্তায় বেতন: {salary}',

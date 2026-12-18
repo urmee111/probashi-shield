@@ -1,6 +1,7 @@
 const { licenseKey, generateWithGemini } = require('./forensicsEngine');
 const { instructionPattern } = require('./injectionGuard');
 const { maskText } = require('./sensitiveData');
+const { modelScore } = require('./scamModel');
 
 // Recruitment scam check for a pasted WhatsApp, Messenger or SMS message in Bangla, Banglish or English.
 // Rules decide: each red flag is an indicator with the matching text as evidence, licences are checked in the
@@ -200,10 +201,16 @@ function analyzeMessage(text, { agencies = [], corridors = [] } = {}) {
     indicators.push({ code: 'salaryTooHigh', severity: salary > ceiling * 2 ? 'high' : 'medium', source: 'rules', evidence: null });
   }
 
+  // The small trained model (scamModel.js) is a medium sign, like Gemini it never makes a message high risk alone;
+  // with another warning sign it can. Allowed to count above 0.8. On the validation messages that added catches and no
+  // false alarm, while letting it decide alone added false alarms on our final messages (benchmark/README.md).
+  const learned = modelScore(masked);
+  if (learned !== null && learned >= 0.8) indicators.push({ code: 'learnedModel', severity: 'medium', source: 'model', evidence: `${Math.round(learned * 100)}/100` });
+
   const positives = [];
   if (licences.some(check => check.status === 'verified')) positives.push('licenceVerified');
   if (checks.feeMultiple !== null && checks.feeMultiple <= 1.05) positives.push('feeWithinCap');
-  return { masked, indicators, licences, checks, positives };
+  return { masked, indicators, licences, checks, positives, modelScore: learned === null ? null : Number(learned.toFixed(3)) };
 }
 
 // The level from the indicators: any rule or registry indicator of high severity makes it high; AI indicators
@@ -277,7 +284,7 @@ async function checkMessage(text, { agencies, corridors, useAi = false, generate
   }
   const { level, score } = levelOf(indicators);
   return {
-    level, score, indicators, licences: analysis.licences, checks: analysis.checks, positives: analysis.positives,
+    level, score, indicators, licences: analysis.licences, checks: analysis.checks, positives: analysis.positives, modelScore: analysis.modelScore,
     maskedText: analysis.masked, ai, stored: false,
   };
 }

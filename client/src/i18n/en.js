@@ -78,6 +78,7 @@ const en = {
   'scam.code.asksBankDetails': 'Asks for your bank details, OTP or PIN',
   'scam.code.lottery': 'A visa lottery or a prize you never entered',
   'scam.code.suspiciousLink': 'A short or throwaway web link',
+  'scam.code.learnedModel': 'Very like the scam SMS our small trained model learned from (score out of 100)',
   'scam.feeLine': 'Fee in the message: {fee}',
   'scam.capLine': 'Legal cap for {country}: {cap} ({multiple} times)',
   'scam.salaryLine': 'Salary in the message: {salary}',

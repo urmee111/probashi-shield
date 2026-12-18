@@ -168,3 +168,13 @@ test('a message of the maximum length is checked quickly', async () => {
     assert.ok(performance.now() - started < 1000, `${word}took ${Math.round(performance.now() - started)} ms`);
   }
 });
+
+test('the trained model is a medium sign: never high risk alone, high only with other warning signs', async () => {
+  const model = { code: 'learnedModel', severity: 'medium', source: 'model' };
+  const noLicence = { code: 'noLicenceGiven', severity: 'medium', source: 'rules' };
+  assert.equal(levelOf([model]).level, 'medium');
+  assert.equal(levelOf([model, noLicence]).level, 'medium');
+  assert.equal(levelOf([model, noLicence, { code: 'urgency', severity: 'medium', source: 'rules' }]).level, 'high');
+  const result = await checkMessage('Ghore boshe protidin 3000 taka income, WhatsApp korun 01712345678', { agencies, corridors });
+  assert.ok(result.modelScore > 0 && result.modelScore < 1);
+});
