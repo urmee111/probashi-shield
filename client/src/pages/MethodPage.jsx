@@ -34,6 +34,7 @@ export default function MethodPage() {
   const papers = results.documents;
   const outside = results.emscad;
   const caught = item => `${item.tp}/${item.tp + item.fn}`;
+  const alarms = item => `${item.fp}/${item.fp + item.tn}`;
   const ways = ['rulesV1', 'rules', 'gemini', 'hybrid'].filter(way => head[way]);
   const messages = {
     total: rules.total, scams: rules.tp + rules.fn, legit: rules.fp + rules.tn, caught: rules.tp, warned: rules.tp + rules.levels.scam.medium,
@@ -42,6 +43,10 @@ export default function MethodPage() {
   const history = {
     first: caught(firstRun.round2), changed: caught(seen.round2), own: caught(seen.test), final: caught(final.rulesV1), v1: caught(final.rulesV1), v2: caught(final.rules), fresh: caught(rules), freshV1: caught(head.rulesV1), freshAlarms: `${rules.fp}/${rules.fp + rules.tn}`,
     smsBefore: `${results.bnsms.beforeChange.aboutWork.caught}/${results.bnsms.beforeChange.aboutWork.scams}`, smsAfter: caught(results.bnsms.aboutWork),
+    // What the trained model alone adds: the same checks with only its sign removed.
+    noModel: caught(results.scam.final2WithoutModel.rules), hybridNoModel: caught(results.scam.final2WithoutModel.hybrid), hybrid: caught(head.hybrid),
+    hybridNoModelAlarms: alarms(results.scam.final2WithoutModel.hybrid), hybridAlarms: alarms(head.hybrid),
+    smsNoModel: caught(results.bnsms.withoutModel.aboutWork), smsAllNoModel: caught(results.bnsms.withoutModel.all), smsAll: caught(results.bnsms.all),
     smsAlarms: `${results.bnsms.aboutWork.fp}/${results.bnsms.aboutWork.fp + results.bnsms.aboutWork.tn}`,
     all: Object.values(results.messages).reduce((sum, count) => sum + count, 0),
   };
@@ -75,7 +80,7 @@ export default function MethodPage() {
         </Block>
 
         <Block title={t('method.howTitle')}>
-          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6', 'how7']} vars={history} />
+          <List keys={['how1', 'how2', 'how3', 'how4', 'how5', 'how6', 'how7', 'how8']} vars={history} />
         </Block>
 
         {papers?.extraction && (
