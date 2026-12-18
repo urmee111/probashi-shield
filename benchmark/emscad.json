@@ -1,0 +1,34 @@
+{
+ "sha256": "59253295129d8b6a27607f9904f7d4ddf4dbb0ee35e079c7eb51b58b5e62bf60",
+ "rules": {
+  "total": 17880,
+  "tp": 145,
+  "fp": 1259,
+  "fn": 721,
+  "tn": 15755,
+  "precision": 0.1033,
+  "recall": 0.1674,
+  "recallInterval": [
+   0.144,
+   0.1938
+  ],
+  "f1": 0.1278,
+  "falsePositiveRate": 0.074,
+  "falsePositiveInterval": [
+   0.0702,
+   0.078
+  ],
+  "levels": {
+   "scam": {
+    "high": 145,
+    "medium": 659,
+    "low": 62
+   },
+   "legit": {
+    "high": 1259,
+    "medium": 14820,
+    "low": 935
+   }
+  }
+ }
+}

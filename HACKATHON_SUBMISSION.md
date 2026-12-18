@@ -11,6 +11,7 @@ Submission draft for **GenHacks Open** on Devpost. Each section below matches a 
 | Live app | https://shottikina.vercel.app/ |
 | API health | https://probashi-shield.onrender.com/api/health |
 | Source code | https://github.com/urmee111/shottikina |
+| How we measure | https://shottikina.vercel.app/method ([data and code](benchmark/README.md)) |
 | Video | Record a walkthrough of the current build (script below) and add the link here. |
 
 ## Try it
@@ -35,6 +36,9 @@ Recruitment information can arrive in fragments. An offer letter names one agenc
 - **Cost fairness and pathways.** Rates the fee against the corridor cap as Green, Amber or Red, and shows the rule, its source and its effective date. Finds legal pathways that meet the worker's country, salary and fee constraints. When none exists, it names the conflicting constraints and what to change.
 - **Journey orchestrator.** Seven stages, from agency verification to flight, each with a target date and status. A stage starts only with a registry-verified agency. If a clearance lapses after later stages passed, the dependent stages reopen, flight readiness is withdrawn and the next payment milestone is blocked. The worker, the consenting family member and the assigned caseworker are alerted in the app.
 - **Agency risk ledger.** Workers report patterns by agency, destination, visa category and concern. Administrators review each report, and every decision is audited. Agencies see only reviewed, aggregate indicators, never the reporters or their narratives. Nobody is labelled a fraud.
+- **Scam message check, without an account.** Paste a message in Bangla, Banglish or English. Fixed rules explain each warning sign. Signed-in workers can also ask Gemini, which sees only a masked copy.
+- **Licence check, without an account.** Look up an RL number in a daily copy of the BMET RAIMS public registry.
+- **Spoken promises.** The worker records what the agent promised. The audit shows where the papers are worse, and an evidence pack puts it all in one printable file.
 - **Complaints.** Filed directly or from an audit, with a tracking ID, evidence uploads, caseworker assignment and a timeline.
 - **Five roles:** worker, family nominee (read-only, by the worker's invitation), caseworker, agency representative (admin-approved) and administrator. A worker sees only their own records, and attempts to open someone else's are refused and logged.
 
@@ -53,16 +57,20 @@ React, Vite and Tailwind provide a mobile-first web app in Bangla and English, w
 
 - One worker can go from a synthetic suspicious offer to a tracked complaint, keeping a chronological record throughout.
 - A clearance lapse reopens the right stages and blocks the right payment, even when the worker is offline.
-- Tested end to end: 86 server tests on PostgreSQL, a browser test of the full 14-step demo on desktop in English and on mobile in Bangla, automated accessibility checks with no violations, and green CI.
+- Measured, with the weak numbers shown. On 80 invented messages written after we froze the checks, the rules with a small trained model called 20 of 40 scams "High risk" (recall 50%, 95% interval 35–65%) and wrongly flagged 1 of 40 honest ones (precision 95%). With Gemini added, recall was 73% and precision 94%. On the unseen part of a public set of Bangladeshi SMS, job scams caught rose from 3 of 24 to 19 of 24 with no false alarm. Every number can be recomputed from the repository.
+- Tested end to end: server tests on PostgreSQL, an authorization matrix of all 64 API routes against every role, a browser test of the full 14-step demo on desktop in English and on mobile in Bangla, automated accessibility checks, and CI on every push.
 - The production database was migrated with backups, a staging rehearsal and a dry run, and no existing record changed.
 
 ## What we learned
+
+Our first benchmark said the scam rules caught 37 of 40 scams. The same author had written both the rules and the test messages. When Gemini wrote the messages instead, the same rules caught 15 of 40. We improved the rules, froze them, had a new set written and published that result. We did it a second time when we added a trained model, because the first new set had been looked at too often.
 
 The safest thing a system can say may be that the evidence is incomplete. Two documents naming different destinations need the worker to reconcile them before a fee rule can help. Security claims have to be tested: a protection that looks right in code can do nothing in production.
 
 ## What's next
 
 - Test the interface with migrant worker organisations.
+- Test the scam check on real messages that workers agree to share, and on real papers.
 - Verify corridor fee caps against official sources.
 - Add email or SMS alerts and a retention policy for evidence.
 - Add a reviewed source of agency-to-corridor accreditation.
@@ -76,7 +84,10 @@ The safest thing a system can say may be that the evidence is incomplete. Two do
 
 - **Synthetic data only in the demo.** No real passports or documents are used.
 - **Fee caps are sample data.** The caps and salary ranges are historical or synthetic sample values, each shown with its source and date. They are not verified official figures.
-- **The directory is a seeded demonstration dataset.** It has no live BMET connection.
+- **The scam rules do not carry over.** On EMSCAD (17,880 real, mostly US job adverts) they caught 145 of 866 fraudulent ones. They are written for offers made to Bangladeshi migrant workers.
+- **The benchmark is synthetic.** No real scam message sent to a Bangladeshi worker and no real document has been tested, and Gemini wrote the final messages, so its own score may be flattering.
+- **Agencies with "Demo" names are invented.** Real licence numbers are checked against a daily copy of the BMET RAIMS public registry. That is a public page, not an official API or a partnership.
+- **Not a government body.** ShottiKina never declares a paper finally genuine or fake.
 - **The risk score is illustrative.** It comes from a model trained on synthetic cases, and the app labels it that way. It is not a probability.
 - **Payments are simulated.** Alerts appear in the app only; there is no email or SMS.
 - **Row-level security is not provided.** Access control is server-side and covered by tests.

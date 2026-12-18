@@ -1,6 +1,8 @@
+process.env.DATABASE_URL ??= 'postgres://test:test@127.0.0.1:9/probashi_test'; // loaded with the pool, never used
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { maskText, maskDeep } = require('../services/sensitiveData');
+const { logAudit } = require('../services/auditLogger');
 
 test('phone numbers, emails, passports and NID numbers are masked, in English and Bangla digits', () => {
   assert.equal(maskText('Call 01712345678 or +880 1812-345678'), 'Call [phone] or [phone]');
@@ -18,4 +20,11 @@ test('ordinary facts stay readable', () => {
 test('every string inside audit details is masked; numbers, keys and structure are kept', () => {
   const details = { reason: 'Agent phone 01712345678', count: 3, nested: [{ note: 'x@y.org' }], at: null, ok: true };
   assert.deepEqual(maskDeep(details), { reason: 'Agent phone [phone]', count: 3, nested: [{ note: '[email]' }], at: null, ok: true });
+});
+
+test('an audit log entry is masked before it reaches the append-only table', async () => {
+  let saved;
+  await logAudit({ actorId: 1, action: 'TEST', entityType: 'user', entityId: 1, details: { reason: 'Called ০১৭১২৩৪৫৬৭৮, passport AB1234567, NID 1990123456789' } },
+    { query: async (_sql, params) => { saved = params.at(-1); return { rows: [{ id: 7 }] }; } });
+  assert.deepEqual(JSON.parse(saved), { reason: 'Called [phone], passport [passport], NID [id number]' });
 });

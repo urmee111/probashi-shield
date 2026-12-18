@@ -1,0 +1,19 @@
+{
+  "note": "The fictional directory and demo fee rules the messages and documents were labelled against (the same values as server/db/seed.sql).",
+  "agencies": [
+    { "id": 1, "license_no": "DEMO-RL-001", "name": "Demo Padma Recruitment", "status": "verified" },
+    { "id": 2, "license_no": "DEMO-RL-002", "name": "Demo Meghna Placement", "status": "verified" },
+    { "id": 3, "license_no": "DEMO-RL-003", "name": "Demo Jamuna Manpower", "status": "flagged" },
+    { "id": 4, "license_no": "DEMO-RL-004", "name": "Demo Surma Recruitment", "status": "verified" },
+    { "id": 5, "license_no": "DEMO-RL-005", "name": "Demo Karnaphuli Placement", "status": "flagged" },
+    { "id": 6, "license_no": "RL-9911", "name": "Demo Horizon Recruitment", "status": "flagged" }
+  ],
+  "corridors": [
+    { "id": 1, "country": "Malaysia", "country_code": "MY", "job_category": "Plantation/Factory", "max_legal_fee_bdt": 78990, "min_expected_salary_bdt": 35000, "max_expected_salary_bdt": 55000, "corridor_risk_level": "medium", "effective_date": "2026-01-01", "rule_source": "Demo fixture" },
+    { "id": 2, "country": "Cambodia", "country_code": "KH", "job_category": null, "max_legal_fee_bdt": null, "min_expected_salary_bdt": null, "max_expected_salary_bdt": null, "corridor_risk_level": "high", "effective_date": "2026-01-01", "rule_source": "Demo fixture" },
+    { "id": 3, "country": "Saudi Arabia", "country_code": "SA", "job_category": "Construction", "max_legal_fee_bdt": 150000, "min_expected_salary_bdt": 38000, "max_expected_salary_bdt": 62000, "corridor_risk_level": "medium", "effective_date": "2026-01-01", "rule_source": "Demo fixture" },
+    { "id": 4, "country": "United Arab Emirates", "country_code": "AE", "job_category": "Hospitality", "max_legal_fee_bdt": 125000, "min_expected_salary_bdt": 42000, "max_expected_salary_bdt": 70000, "corridor_risk_level": "low", "effective_date": "2026-01-01", "rule_source": "Demo fixture" },
+    { "id": 5, "country": "Qatar", "country_code": "QA", "job_category": "Construction", "max_legal_fee_bdt": 110000, "min_expected_salary_bdt": 43000, "max_expected_salary_bdt": 68000, "corridor_risk_level": "low", "effective_date": "2026-01-01", "rule_source": "Demo fixture" },
+    { "id": 6, "country": "Singapore", "country_code": "SG", "job_category": "Manufacturing", "max_legal_fee_bdt": 95000, "min_expected_salary_bdt": 55000, "max_expected_salary_bdt": 85000, "corridor_risk_level": "medium", "effective_date": "2026-01-01", "rule_source": "Demo fixture" }
+  ]
+}

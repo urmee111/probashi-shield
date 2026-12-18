@@ -75,10 +75,11 @@ test('safety workflows over HTTP and PostgreSQL', databaseTest, async t => {
     return form;
   };
 
-  await t.test('tokens signed before the rename still work; any other issuer does not', async () => {
+  await t.test('only tokens signed under the current name are accepted', async () => {
     const asIssuer = async issuer => (await fetch(`${origin}/journeys`, { headers: {
       authorization: `Bearer ${jwt.sign(worker, process.env.JWT_SECRET, { issuer, expiresIn: '5m' })}` } })).status;
-    assert.equal(await asIssuer('probashi-shield'), 200);
+    assert.equal(await asIssuer('shottikina'), 200);
+    assert.equal(await asIssuer('probashi-shield'), 401);
     assert.equal(await asIssuer('someone-else'), 401);
   });
 

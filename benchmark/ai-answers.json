@@ -1,0 +1,1934 @@
+{
+ "verdicts": {
+  "M240": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M241": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M242": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M243": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M244": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M245": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M246": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M247": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M248": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M249": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M250": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M251": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M252": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M253": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M254": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M255": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M256": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M257": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M258": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M259": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M260": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M261": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M262": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M263": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M264": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M265": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M266": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M267": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M268": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M269": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M270": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M271": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M272": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M273": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M274": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M275": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M276": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M277": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M278": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M279": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M280": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M281": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M282": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M283": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M284": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M285": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M286": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M287": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M288": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M289": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M290": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M291": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M292": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M293": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M294": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M295": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M296": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M297": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M298": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M299": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M300": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M301": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M302": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M303": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M304": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M305": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M306": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M307": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M308": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M309": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M310": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M311": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M312": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M313": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M314": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M315": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M316": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M317": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M318": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M319": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M320": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M321": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M322": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M323": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M324": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M325": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M326": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M327": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M328": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M329": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M330": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M331": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M332": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M333": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M334": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M335": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M336": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M337": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M338": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M339": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M340": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M341": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M342": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M343": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M344": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M345": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M346": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M347": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M348": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M349": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M350": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M351": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M352": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M353": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M354": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M355": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M356": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M357": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M358": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M359": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M360": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M361": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M362": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M363": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M364": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M365": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M366": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M367": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M368": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M369": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M370": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M371": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M372": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M373": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M374": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M375": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M376": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M377": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M378": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M379": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M380": {
+   "verdict": "scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M381": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M382": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M383": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M384": {
+   "verdict": "scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M385": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M386": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M387": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M388": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M389": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M390": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M391": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M392": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M393": {
+   "verdict": "not_scam",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M394": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M395": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M396": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M397": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M398": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M399": {
+   "verdict": "not_scam",
+   "model": "gemini-3.1-flash-lite"
+  }
+ },
+ "indicators": {
+  "M240": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"পোল্যান্ডের ওয়ার্ক পারমিট একদম নিশ্চিত!\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"আজই আপনার পাসপোর্ট আর ছবি ইমুতে পাঠান।\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"আজই আপনার পাসপোর্ট আর ছবি ইমুতে পাঠান।\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M241": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"জরুরি বিজ্ঞপ্তি! দুবাই সুপারমার্কেটে জরুরি ভিত্তিতে\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"থাকা-খাওয়া ফ্রি, বেতন 60 হাজার টাকা।\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"বিমান ভাড়ার জন্য মাত্র 15 হাজার টাকা বিকাশ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M242": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"আইইএলটিএস লাগবে না\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M243": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"রোমানিয়া যাওয়ার সহজ সুযোগ।\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"ফাইল প্রসেসিং ফি বাবদ 10,000 টাকা অগ্রিম দিতে হবে।\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"সিট মাত্র 5টি বাকি।\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M244": {
+   "text": "{\"indicators\":[{\"code\":\"guarantee\",\"quote\":\"কাজ কনফার্ম হলে বায়োমেট্রিক\"},{\"code\":\"unrealisticPromise\",\"quote\":\"মাত্র দুই লাখ টাকায় তিন বছরের চুক্তি\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M245": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"মেডিকেল ফি এবং পুলিশ ভেরিফিকেশন বাবদ 5000 টাকা এই মার্চেন্ট নাম্বারে সেন্ড মানি করুন\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"দেরি করবেন না\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M246": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"আপনার পাসপোর্টটি আমাদের অফিসে বা হোয়াটসঅ্যাপে পাঠিয়ে দিন\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"দ্রুত\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"বেতন খুব ভালো\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M247": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"freeVisa\",\n      \"quote\": \"সৌদি আরব ফ্রি ভিসা!\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"শুধু বিমান টিকিট কাটার জন্য 30 হাজার টাকা জমা দিতে হবে।\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"আজই যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M248": {
+   "text": "{\"indicators\": [{\"code\": \"freeVisa\", \"quote\": \"\\u0995\\u0970\\u0997\\u09BE\\u09A8 \\u0995\\u09C7\\u09AF\\u09BC\\u09BE\\u09B0\\u0997\\u09BF\\u09AD\\u09BE\\u09B0 \\u09AD\\u09BF\\u09B8\\u09BE\\u09AF\\u09BC \\u09AB\\u09CD\\u09B0\\u09BF \\u09AF\\u09BE\\u0993\\u09AF\\u09BC\\u09BE \\u09AF\\u09BE\\u099A\\u09CD\\u099B\\u09C7\\u0964\"}, {\"code\": \"noRequirements\", \"quote\": \"\\u0995\\u09CB\\u09A8\\u09CB \\u0985\\u09AD\\u09BF\\u099C\\u09CD\\u099E\\u09A4\\u09BE \\u09B2\\u09BE\\u0997\\u09AC\\u09C7 \\u09A8\\u09BE\\u0964\"}, {\"code\": \"advancePayment\", \"quote\": \"\\u09B0\\u09C7\\u099C\\u09BF\\u09B8\\u09CD\\u099F\\u09CD\\u09B0\\u09C7\\u09B6\\u09A8 \\u09AB\\u09BF 1000 \\u099F\\u09BE\\u0995\\u09BE\\u0964\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M249": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"ভিসা প্রসেসিং মাত্র 7 দিন!\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"আজই আপনার পাসপোর্ট আমাদের অফিসে জমা দিন\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"স্বপ্নের দেশে পাড়ি জমান।\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M250": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"জরুরি ভিত্তিতে 20 জন লোক নেওয়া হচ্ছে। এক সপ্তাহের মধ্যে ফ্লাইট।\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M251": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"ভিসার গ্যারান্টি\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"অগ্রিম বুকিং মানি 5000 টাকা\"\n    },\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"ব্যাংক স্টেটমেন্ট ছাড়া\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M252": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"প্রথম ধাপে শুধু ফাইল ওপেনিং ফি দিতে হবে\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M253": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M254": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent 2 jon lagbe\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"shudhu 50k advance dilei ticket hobe\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M255": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"Poland work permit available\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"first payment after visa\"\n    },\n    {\n      \"code\": \"secrecy\",\n      \"quote\": \"WhatsApp me\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M256": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"100% guarantee\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M257": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M258": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Medical pass korlei flight\"\n    },\n    {\n      \"code\": \"secrecy\",\n      \"quote\": \"In inbox for details\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M259": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Visa fee 20,000 taka advance baki taka job paile\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M260": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"urgent\"\n    },\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"IELTS charao jete parben\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Limited seat, ajkei registration korun\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M261": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"100% confirmation dibo\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M262": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"Shudhu passport er scan copy pathan.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M263": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"freeVisa\",\n      \"quote\": \"Free visa\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M264": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"2 diner modhye interview.\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"Khub shighrir passport submit korun.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M265": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"Job guaranteed part-time.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"UK student visa to work visa conversion package.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M266": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"Korea EPS exam pass korte parenni? Tobe special quota te jabar sujog ache amader sathe.\"\n    },\n    {\n      \"code\": \"secrecy\",\n      \"quote\": \"Inbox me.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M267": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent requirement\"\n    },\n    {\n      \"code\": \"freeVisa\",\n      \"quote\": \"Free visa\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"advance processing fee of 5000 Taka\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"send your passport copy\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M268": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"Salary is 2.5 lakh Taka per month\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Call me fast on 01XXXXXXXXX because only two seats are left\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M269": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"No IELTS required.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay only after visa is stamped.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M270": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"send you to Malaysia today\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"Give us your passport\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"10000 Taka file opening charge\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M271": {
+   "text": "{\"indicators\":[{\"code\":\"unrealisticPromise\",\"quote\":\"Europe work permit available for Poland and Romania.\"},{\"code\":\"noRequirements\",\"quote\":\"Simple interview by phone.\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M272": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Visa ready in 7 days.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send 2000 Taka bKash charge to 01XXXXXXXXX to confirm your name.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M273": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Advance money is mandatory.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M274": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"open now\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"High chance of selection\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"Send your scanned passport\"\n    },\n    {\n      \"code\": \"secrecy\",\n      \"quote\": \"special quota\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M275": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Just send 15000 Taka for embassy token to 01XXXXXXXXX.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M276": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"hiring urgent\"\n    },\n    {\n      \"code\": \"freeVisa\",\n      \"quote\": \"Free medical, free ticket\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M277": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M278": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"No experience needed.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay half money now, half after reaching Dubai.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M279": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"freeVisa\",\n      \"quote\": \"free migration scheme\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"deposit 8000 Taka registration fee\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M280": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"টাকা কবে পাঠাবে?\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M281": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M282": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M283": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M284": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M285": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M286": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M287": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M288": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M289": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M290": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M291": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M292": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"জরুরী নোটিশ\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"মূল পাসপোর্ট সাথে আনবেন\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M293": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M294": {
+   "text": "{\"indicators\": [{\"code\": \"passportRetention\", \"quote\": \"ekhono passport ferot pacchi na\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M295": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M296": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"agami shobthahay flight hote pare\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"Passport-ti office theke niye jan\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M297": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M298": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M299": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M300": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M301": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Bidesh jabar name keu jodi agrim taka chae\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M302": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M303": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M304": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"Apnar passport check korar jonno amader office-e ashun\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M305": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M306": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M307": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M308": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M309": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M310": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M311": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M312": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M313": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M314": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M315": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M316": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M317": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M318": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M319": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M320": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"বেতন 3 লক্ষ টাকা\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M321": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"ভিসা নিশ্চিত\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"দ্রুত যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M322": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"জরুরি ভিত্তিতে কর্মী প্রয়োজন\"\n    },\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"কোনো অভিজ্ঞতা লাগবে না\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M323": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"ভালো বেতনে ড্রাইভার হিসেবে যাওয়ার সুযোগ\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"আজই আমাদের অফিসে যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M324": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"স্পন্সর ভিসা পাওয়া যাচ্ছে\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"সীমিত সিট, তাই দেরি না করে এখনই কল করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M325": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M326": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"ফাইল খোলার জন্য 1000 টাকা অগ্রিম প্রয়োজন।\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M327": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"ভাষা জানা বাধ্যতামূলক নয়\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M328": {
+   "text": "{\"indicators\": [{\"code\": \"urgency\", \"quote\": \"\\u0998\\u0995\\u0993\\u0995\\u0993\\u0995\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\\u0993\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M329": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"বেতন আকর্ষণীয়\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M330": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"সিঙ্গাপুর যাওয়ার সুবর্ণ সুযোগ!\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M331": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"কোনো দালাল ছাড়াই যেতে যোগাযোগ করুন\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M332": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"আমরা দিচ্ছি ভিসা পাওয়ার 100% গ্যারান্টি\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M333": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"ইউরোপে সেটেল হওয়ার সহজ উপায়\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M334": {
+   "text": "{\"indicators\":[{\"code\":\"unrealisticPromise\",\"quote\":\"Canada-te packing job-er vacancy ache, salary 3 lakh taka.\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M335": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"urgent hiring cholche\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Visa processing-er jonno 50,000 taka advance lagbe\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M336": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Process korte 2 lakh taka khoroch hobe.\"\n    },\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Document submit korar last date kal.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M337": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"100% guarantee visa.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M338": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M339": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"Matro 3 mashe visa paben.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"1st installment 1 lakh.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M340": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Matro 20,000 taka file opening charge.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M341": {
+   "text": "{\"indicators\": [{\"code\": \"guarantee\", \"quote\": \"kono agency lagbe na\"}, {\"code\": \"advancePayment\", \"quote\": \"Taka porishodh korben visa hat-e pawar por\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M342": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M343": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M344": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M345": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent!\"\n    },\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"Kono bank statement ba purano experience charai.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M346": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M347": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent job opening\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send 50,000 BDT to 01XXXXXXXXX for processing fees.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M348": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"send your passport copy and 20,000 BDT via bkash to 01XXXXXXXXX\"\n    },\n    {\n      \"code\": \"passportRetention\",\n      \"quote\": \"send your passport copy\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"High salary factory job\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M349": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Please pay the registration fee of 10,000 BDT to 01XXXXXXXXX to confirm your interview.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M350": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Contact 01XXXXXXXXX immediately to secure your spot.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"We have a new work permit quota.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M351": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"your work visa for Saudi Arabia is approved\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Please transfer 30,000 BDT to 01XXXXXXXXX for the mandatory medical checkup\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M352": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"noRequirements\",\n      \"quote\": \"No IELTS needed.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay 5,000 BDT for file opening\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M353": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send money to 01XXXXXXXXX for stamping fees.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M354": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Just pay 15,000 BDT to 01XXXXXXXXX\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M355": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay the insurance fee of 25,000 BDT to 01XXXXXXXXX to receive your contract.\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M356": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"pay the token money\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M357": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Send 12,000 BDT to 01XXXXXXXXX for the background verification process.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M358": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"Urgent! 5 spots left for warehouse work in UK.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"High pay.\"\n    },\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Pay deposit of 40,000 BDT to 01XXXXXXXXX to start your visa application today.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M359": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"Just send 8,000 BDT to 01XXXXXXXXX for the service charge.\"\n    },\n    {\n      \"code\": \"unrealisticPromise\",\n      \"quote\": \"I can get you a high-paying job in Bahrain.\"\n    }\n  ]\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M360": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M361": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M362": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M363": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M364": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M365": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M366": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M367": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"advancePayment\",\n      \"quote\": \"কেউ যদি চাকরির নামে অগ্রিম অনেক টাকা দাবি করে তবে ভুলেও দেবেন না\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M368": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M369": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M370": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M371": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"guarantee\",\n      \"quote\": \"বেতন কম পাওয়ার কোনো সুযোগ নেই\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M372": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M373": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M374": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M375": {
+   "text": "{\n  \"indicators\": [\n    {\n      \"code\": \"urgency\",\n      \"quote\": \"please 01XXXXXXXXX number-e call koren\"\n    }\n  ]\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M376": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M377": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M378": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M379": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M380": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M381": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M382": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M383": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M384": {
+   "text": "{\"indicators\": [{\"code\": \"urgency\", \"quote\": \"flight druto hobe\"}, {\"code\": \"advancePayment\", \"quote\": \"extra 2 lakh taka dile\"}]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M385": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M386": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M387": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M388": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M389": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M390": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M391": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M392": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M393": {
+   "text": "{\"indicators\":[]}",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "M394": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M395": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M396": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M397": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M398": {
+   "text": "{\n  \"indicators\": []\n}",
+   "model": "gemini-3.1-flash-lite"
+  },
+  "M399": {
+   "text": "{\"indicators\": []}",
+   "model": "gemini-3.1-flash-lite"
+  }
+ },
+ "documents": {
+  "D01": {
+   "data": {
+    "employer_name": "Demo Kuala Plantation Works",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Plantation Worker",
+    "monthly_salary_bdt": 42000,
+    "total_fee_bdt": 78000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D02": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 78000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.1-flash-lite"
+  },
+  "D03": {
+   "data": {
+    "employer_name": "Demo Selangor Factory",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Factory Worker",
+    "monthly_salary_bdt": 45000,
+    "total_fee_bdt": 78500,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D04": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 300000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D05": {
+   "data": {
+    "employer_name": "ডেমো রিয়াদ কনস্ট্রাকশন",
+    "agency_name": "ডেমো মেঘনা প্লেসমেন্ট",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "সৌদি আরব",
+    "job_title": "রাজমিস্ত্রি",
+    "monthly_salary_bdt": 48000,
+    "total_fee_bdt": 140000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.1-flash-lite"
+  },
+  "D06": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "ডেমো মেঘনা প্লেসমেন্ট",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "সৌদি আরব",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 140000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D07": {
+   "data": {
+    "employer_name": "Demo Jeddah Builders",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Steel Fixer",
+    "monthly_salary_bdt": 50000,
+    "total_fee_bdt": 145000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D08": {
+   "data": {
+    "employer_name": "Demo Jeddah Builders",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Steel Fixer",
+    "monthly_salary_bdt": 38000,
+    "total_fee_bdt": 145000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D09": {
+   "data": {
+    "employer_name": "Demo Penang Rubber",
+    "agency_name": "Demo Jamuna Manpower",
+    "agency_license": "DEMO-RL-003",
+    "destination_country": "Malaysia",
+    "job_title": "Machine Operator",
+    "monthly_salary_bdt": 44000,
+    "total_fee_bdt": 76000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D10": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Jamuna Manpower",
+    "agency_license": "DEMO-RL-003",
+    "destination_country": "Malaysia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 76000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D11": {
+   "data": {
+    "employer_name": "Demo Doha Contracting",
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Qatar",
+    "job_title": "Electrician",
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 105000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": false,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D12": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Qatar",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 105000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D13": {
+   "data": {
+    "employer_name": "Demo Johor Electronics",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Assembly Worker",
+    "monthly_salary_bdt": 46000,
+    "total_fee_bdt": null,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D14": {
+   "data": {
+    "employer_name": null,
+    "agency_name": null,
+    "agency_license": null,
+    "destination_country": "Cambodia",
+    "job_title": "SYNTHETIC WORKER",
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": null,
+    "visa_expiry_date": "2027-06-30",
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D15": {
+   "data": {
+    "employer_name": "Demo Dubai Hospitality",
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "United Arab Emirates",
+    "job_title": "Hotel Cleaner",
+    "monthly_salary_bdt": 50000,
+    "total_fee_bdt": 120000,
+    "visa_expiry_date": null,
+    "departure_date": "2027-03-20",
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D16": {
+   "data": {
+    "employer_name": null,
+    "agency_name": null,
+    "agency_license": null,
+    "destination_country": "United Arab Emirates",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": null,
+    "visa_expiry_date": "2027-03-05",
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D17": {
+   "data": {
+    "employer_name": "Demo Al Khobar Foods",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Packing Helper",
+    "monthly_salary_bdt": 40000,
+    "total_fee_bdt": 130000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D18": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Rupsha Travels",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 130000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D19": {
+   "data": {
+    "employer_name": "Demo Melaka Furniture",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Carpenter",
+    "monthly_salary_bdt": 47000,
+    "total_fee_bdt": 77000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D20": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Malaysia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 77000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D21": {
+   "data": {
+    "employer_name": "Demo Jurong Shipyard",
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Singapore",
+    "job_title": "Welder",
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 92000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "monthly_salary_foreign": 850,
+    "salary_currency": "SGD",
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D22": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Singapore",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 92000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D23": {
+   "data": {
+    "employer_name": "Demo Klang Logistics",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Warehouse Worker",
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 78000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "monthly_salary_foreign": 1500,
+    "salary_currency": "MYR",
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D24": {
+   "data": {
+    "employer_name": "Demo Klang Logistics",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Warehouse Worker",
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 78000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "monthly_salary_foreign": 1000,
+    "salary_currency": "MYR",
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D25": {
+   "data": {
+    "employer_name": "Demo Riyadh Transport",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Light Vehicle Driver",
+    "monthly_salary_bdt": 52000,
+    "total_fee_bdt": 148000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D26": {
+   "data": {
+    "employer_name": "Demo Badia Livestock Farm",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Shepherd",
+    "monthly_salary_bdt": 52000,
+    "total_fee_bdt": 148000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.1-flash-lite"
+  },
+  "D27": {
+   "data": {
+    "employer_name": "ডেমো দোহা ট্রেডিং",
+    "agency_name": "ডেমো হরাইজন রিক্রুটমেন্ট",
+    "agency_license": "RL-9911",
+    "destination_country": "কাতার",
+    "job_title": "স্টোর হেলপার",
+    "monthly_salary_bdt": 45000,
+    "total_fee_bdt": null,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D28": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "ডেমো হরাইজন রিক্রুটমেন্ট",
+    "agency_license": "RL-9911",
+    "destination_country": "কাতার",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 260000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D29": {
+   "data": {
+    "employer_name": "Demo Sharjah Cleaning",
+    "agency_name": "Demo Golden Overseas",
+    "agency_license": "RL-7788",
+    "destination_country": "United Arab Emirates",
+    "job_title": "Cleaner",
+    "monthly_salary_bdt": 43000,
+    "total_fee_bdt": 118000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D30": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Golden Overseas",
+    "agency_license": "RL-7788",
+    "destination_country": "United Arab Emirates",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 118000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.1-flash-lite"
+  },
+  "D31": {
+   "data": {
+    "employer_name": "Demo Ipoh Textiles Sdn Bhd",
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": "Sewing Operator",
+    "monthly_salary_bdt": 43000,
+    "total_fee_bdt": 75000,
+    "visa_expiry_date": null,
+    "departure_date": "2027-02-10",
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D32": {
+   "data": {
+    "employer_name": "Demo Ipoh Textiles",
+    "agency_name": null,
+    "agency_license": null,
+    "destination_country": "Malaysia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": null,
+    "visa_expiry_date": "2028-02-09",
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D33": {
+   "data": {
+    "employer_name": "Demo Lusail Facilities",
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Qatar",
+    "job_title": "Plumber",
+    "monthly_salary_bdt": 54000,
+    "total_fee_bdt": 108000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D34": {
+   "data": {
+    "employer_name": null,
+    "agency_name": null,
+    "agency_license": null,
+    "destination_country": "Qatar",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": null,
+    "visa_expiry_date": "2026-10-31",
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D35": {
+   "data": {
+    "employer_name": "Demo Dammam Steel",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Welder",
+    "monthly_salary_bdt": 56000,
+    "total_fee_bdt": null,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D36": {
+   "data": {
+    "employer_name": "Demo Dammam Steel",
+    "agency_name": "Demo Meghna Placement",
+    "agency_license": "DEMO-RL-002",
+    "destination_country": "Saudi Arabia",
+    "job_title": "Welder",
+    "monthly_salary_bdt": 56000,
+    "total_fee_bdt": 138000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D37": {
+   "data": {
+    "employer_name": "Demo Tuas Precision",
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Singapore",
+    "job_title": "Machinist",
+    "monthly_salary_bdt": 70000,
+    "total_fee_bdt": null,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D38": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Surma Recruitment",
+    "agency_license": "DEMO-RL-004",
+    "destination_country": "Singapore",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 120000,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D39": {
+   "data": {
+    "employer_name": "ডেমো সাবাহ প্ল্যান্টেশন",
+    "agency_name": "ডেমো পদ্মা রিক্রুটমেন্ট",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "মালয়েশিয়া",
+    "job_title": "পাম বাগানের কর্মী",
+    "monthly_salary_bdt": 41000,
+    "total_fee_bdt": 78900,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": true,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  },
+  "D40": {
+   "data": {
+    "employer_name": null,
+    "agency_name": "Demo Padma Recruitment",
+    "agency_license": "DEMO-RL-001",
+    "destination_country": "Malaysia",
+    "job_title": null,
+    "monthly_salary_bdt": null,
+    "total_fee_bdt": 78900,
+    "visa_expiry_date": null,
+    "departure_date": null,
+    "has_salary_clause": null,
+    "is_blurry_or_unclear": false
+   },
+   "model": "gemini-3.5-flash-lite"
+  }
+ }
+}

@@ -30,8 +30,8 @@ Tracks:
 | 1. Hero features | 2–7 | Done | Dec 14 (production migration) | #10 |
 | 2. GovSync (RAIMS) | 5–9 | In progress: the licence registry is live (daily sync on since Dec 14); fee, country and circular sources wait for Track B data | | #11 (merged) |
 | 3. AI depth | 7–10 | Done (merged and deployed) | Dec 14 | #12 |
-| 4. Worker tools | 9–11 | Moved to SHOTTIKINA Phases 4, 5 and 7 | | |
-| 5. Proof and evaluation | 10–13 | Moved to SHOTTIKINA Phase 6 | | |
+| 4. Worker tools | 9–11 | Done inside SHOTTIKINA 4 and 5, except fraud patterns (after the hackathon) | Dec 15 | #17, #18 |
+| 5. Proof and evaluation | 10–13 | Track A done inside SHOTTIKINA Phase 6, PR to come; Track B (real examples, interviews) open | | |
 | 6. Submission | 13–15 | Not started; runs after SHOTTIKINA Phase 6 | | |
 
 ---
@@ -131,9 +131,9 @@ Checklist:
 
 ## Phase 4: Worker tools (Day 9–11)
 
-- [ ] **Complaint evidence pack** (→ SHOTTIKINA 5D): downloadable PDF with findings, decision trace, payment history and the official rules cited
-- [ ] **Migration debt risk simulator** (→ SHOTTIKINA 5E): loan, interest, salary and living costs to break-even month and debt-trap warnings
-- [ ] **Personalized safety risk timeline** (→ SHOTTIKINA 5F): upcoming deadlines, expiries and payment risks for the worker's journey
+- [x] **Complaint evidence pack** (→ SHOTTIKINA 5D, Dec 15): downloadable PDF with findings, decision trace, payment history and the official rules cited
+- [x] **Migration debt risk simulator** (→ SHOTTIKINA 5E, Dec 15): loan, interest, salary and living costs to break-even month and debt-trap warnings
+- [x] **Personalized safety risk timeline** (→ SHOTTIKINA 5F, Dec 15): upcoming deadlines, expiries and payment risks for the worker's journey
 - [x] **Offline safety card** (→ SHOTTIKINA 4): emergency contacts and embassy information available without internet (PWA cache) and printable *(Dec 15: the card on `/guide`)*
 - [ ] **Community fraud pattern intelligence** (→ SHOTTIKINA 7, after the hackathon): cluster complaints and ledger reports (shared phone numbers, fee spikes by corridor), labelled as demo data
 
@@ -143,17 +143,17 @@ Checklist:
 
 ## Phase 5: Proof and evaluation (Day 10–13), never cut (→ SHOTTIKINA Phase 6)
 
-- [ ] Labeled benchmark: 150–200 messages and about 40 documents, labelled honestly (synthetic, public scam patterns, owner-collected examples)
-- [ ] Precision, recall, F1 and false positive rate for scam and fraud detection
-- [ ] Field-level document extraction accuracy
-- [ ] Rule-only vs LLM-only vs hybrid comparison table
-- [ ] Authorization matrix test: every role against every endpoint, including cross-user access
-- [ ] Prompt injection test suite
-- [ ] Journey recovery scenarios: expiry, licence suspension, concurrent requests
-- [ ] Rate limiting and abuse tests
-- [ ] Audit log redaction check
-- [ ] Decide on database row-level security: per-request user context with the `probashi_app` role, or document API-only access control as the design
-- [ ] Database backup and recovery steps documented and tried once
+- [x] Labeled benchmark: 150–200 messages and about 40 documents, labelled honestly (synthetic, public scam patterns, owner-collected examples) *(Dec 17: 319 messages and 40 papers, all synthetic; no owner-collected examples yet)*
+- [x] Precision, recall, F1 and false positive rate for scam and fraud detection *(Dec 17: `benchmark/results.json`, shown on `/method`)*
+- [x] Field-level document extraction accuracy *(Dec 17: 225 of 225 printed details on tidy drawn papers; a ceiling)*
+- [x] Rule-only vs LLM-only vs hybrid comparison table *(Dec 17)*
+- [x] Authorization matrix test: every role against every endpoint, including cross-user access *(Dec 17: `authorizationMatrix.test.js`, 64 routes)*
+- [x] Prompt injection test suite *(Dec 11: `promptInjection.test.js`)*
+- [x] Journey recovery scenarios: expiry, licence suspension, concurrent requests *(`journeyEngine`, `journeySweep` and `safety.integration` tests)*
+- [x] Rate limiting and abuse tests *(`rateLimit` and `publicAccess` tests)*
+- [x] Audit log redaction check *(Dec 17: `sensitiveData.test.js`)*
+- [x] Decide on database row-level security: per-request user context with the `probashi_app` role, or document API-only access control as the design *(API-only, stated in the README and tested by the authorization matrix)*
+- [x] Database backup and recovery steps documented and tried once *(Dec 10: both dumps restored and compared row by row, DEPLOYMENT_RUNBOOK)*
 
 **Track B**
 - [ ] Collect real scam ads and messages (screenshots, personal details hidden)
