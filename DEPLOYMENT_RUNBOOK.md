@@ -263,7 +263,8 @@ Use synthetic accounts.
 | `DEMO_MODE` | API | `false` in production; `true` only on the synthetic judging environment |
 | `GEMINI_API_KEY` | API | Optional. Without it, workers use manual entry |
 | `JOURNEY_SWEEP_INTERVAL_MS` | API | `60000` |
-| `WHATSAPP_TOKEN` | API | Optional. Meta access token for the WhatsApp bot (§2.8a). The bot is off unless all four `WHATSAPP_*` are set |
+| `TELEGRAM_BOT_TOKEN` | API | Optional. The Telegram bot's token from @BotFather (§2.8a). The bot is off without it |
+| `WHATSAPP_TOKEN` | API | Optional. Meta access token for the WhatsApp bot (§2.8b). The bot is off unless all four `WHATSAPP_*` are set |
 | `WHATSAPP_PHONE_NUMBER_ID` | API | The test number's *Phone number ID* (not the phone number) |
 | `WHATSAPP_APP_SECRET` | API | Meta app → App settings → Basic → *App secret*. Every webhook call is checked against it |
 | `WHATSAPP_VERIFY_TOKEN` | API | Any long random text you choose; type the same text in Meta's webhook form |
@@ -281,18 +282,21 @@ Use synthetic accounts.
 
 **Sweep.** The sweep runs inside the web process at start-up and then every `JOURNEY_SWEEP_INTERVAL_MS`. On a Render plan that sleeps when idle, lapses wait until the next request wakes the service. `npm run sweep` (from `server/`, with the API's `DATABASE_URL`) runs one sweep and exits; it is safe alongside the web service and exits 1 if a journey must be retried. To process lapses while the service sleeps, schedule it, for example as a Render cron job every 5 minutes (`npm ci` then `npm run sweep`). Cron jobs are billed separately from the web service; check Render's current pricing. Verified locally: one run processed 9 lapsed journeys and a second run found none.
 
-### 2.8a WhatsApp bot (demo on Meta's free test number)
+### 2.8a Telegram bot
 
-The bot answers on WhatsApp with the same checks as the website: the risk level and reasons in Bangla, the official RAIMS status of any RL number, and a picture's text after the sender replies "হ্যাঁ". It stores and logs no message text or picture.
+The bot answers in Telegram with the same checks as the website: the risk level and reasons in Bangla, the official RAIMS status of any RL number, and a picture's text after the sender replies "হ্যাঁ". It stores and logs no message text or picture, and answers private chats only. Telegram needs no business verification and costs nothing.
 
-1. At [developers.facebook.com](https://developers.facebook.com/apps) create an app of type *Business*, then add the *WhatsApp* product. Meta gives a free test number.
-2. In WhatsApp → API Setup, add up to five recipient numbers (yours and the judges' or testers') and confirm each with the code Meta sends.
-3. Copy the *Phone number ID*. Create a permanent token: Business settings → System users → add one with the app and `whatsapp_business_messaging`, then *Generate token*. (The 24-hour temporary token also works for a quick try.)
-4. In Render → Environment set the four `WHATSAPP_*` variables from §2.8 and redeploy. Never paste them into chat, an issue or the repository.
-5. In WhatsApp → Configuration → Webhook: callback URL `https://probashi-shield.onrender.com/api/whatsapp/webhook`, verify token = your `WHATSAPP_VERIFY_TOKEN`. Press *Verify and save*, then subscribe to the `messages` field.
-6. From a recipient phone, send the test number a scam message. The answer should arrive within a few seconds; the first one after the free Render server has slept can take a minute. For the demo and judging, keep it awake or use an always-on instance (a paid plan: owner's decision).
+1. In Telegram, open **@BotFather** (the one with the blue tick), send `/newbot`, give a name (`ShottiKina`) and a username ending in `bot` (for example `ShottiKinaBot`). BotFather replies with a token.
+2. In Render → Environment add `TELEGRAM_BOT_TOKEN` with that token and save; Render redeploys. Never paste the token into chat, an issue or the repository.
+3. At start-up the server tells Telegram its webhook address itself (Render's `RENDER_EXTERNAL_URL`; set `PUBLIC_URL` on other hosts) with a secret derived from the token. The log shows `Telegram bot webhook registered.`
+4. Open `t.me/<username>`, press **Start** and send a scam message. The first answer after the free Render server has slept can take a minute; keep it awake for the demo and judging.
+5. Optional, in BotFather: `/setdescription` and `/setuserpic` for the bot's profile.
 
-A business-verified production number (Meta business verification) is not needed for the demo (#31).
+If the token leaks, send `/revoke` to BotFather and put the new token in Render.
+
+### 2.8b WhatsApp bot (waits for Meta business verification)
+
+The same answers on WhatsApp. The code is in place, but Meta restricts a new business portfolio until the business is verified with registration papers (a trade licence); on December 18 the test account was restricted permanently for that reason (error 131031). Once a verified business exists: create the Meta app, set the four `WHATSAPP_*` variables in Render, and register `https://probashi-shield.onrender.com/api/whatsapp/webhook` with the verify token in WhatsApp → Configuration, subscribed to `messages` (#31).
 
 ### 2.9 Production
 
