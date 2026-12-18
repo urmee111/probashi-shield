@@ -4,7 +4,9 @@
 // Writes results.json, predictions.csv and the copy the website shows (client/src/data/benchmark.json).
 const fs = require('node:fs');
 const path = require('node:path');
-const { checkMessage, maskMessage } = require('../server/services/scamDetector');
+const { checkMessage, levelOf, maskMessage } = require('../server/services/scamDetector');
+// The same check with the trained model's sign taken out, to show what the model alone adds.
+const withoutModel = result => levelOf(result.indicators.filter(item => item.code !== 'learnedModel')).level;
 const { runCrossDocumentAudit, generateWithGemini, extractDocumentData, countryKey } = require('../server/services/forensicsEngine');
 const { compareNames } = require('../server/services/nameMatch');
 
@@ -91,10 +93,12 @@ async function scamResults() {
   const rows = [];
   for (const message of messages) {
     const rules = await checkMessage(message.text, reference);
-    const row = { ...message, rules: rules.level, baseline: baseline[message.id] ?? null, rulesV1: rulesV1[message.id] ?? null, gemini: null, hybrid: null };
+    const row = { ...message, rules: rules.level, rulesNoModel: withoutModel(rules), baseline: baseline[message.id] ?? null, rulesV1: rulesV1[message.id] ?? null, gemini: null, hybrid: null, hybridNoModel: null };
     if (['final', 'final2'].includes(message.split) && answers.verdicts[message.id] && answers.indicators[message.id]) {
       row.gemini = answers.verdicts[message.id].verdict;
-      row.hybrid = (await checkMessage(message.text, { ...reference, useAi: true, generate: async () => answers.indicators[message.id] })).level;
+      const hybrid = await checkMessage(message.text, { ...reference, useAi: true, generate: async () => answers.indicators[message.id] });
+      row.hybrid = hybrid.level;
+      row.hybridNoModel = withoutModel(hybrid);
     }
     rows.push(row);
   }
@@ -109,6 +113,8 @@ async function scamResults() {
       final: { rulesV1: measure(part('final'), 'rulesV1'), rules: measure(part('final'), 'rules'), gemini: measure(part('final'), 'gemini'), hybrid: measure(part('final'), 'hybrid') },
       // Written by Gemini on 2026-12-18 after the rules and the trained model were frozen (commit 8402697), measured once.
       final2: { rulesV1: measure(part('final2'), 'rulesV1'), rules: measure(part('final2'), 'rules'), gemini: measure(part('final2'), 'gemini'), hybrid: measure(part('final2'), 'hybrid') },
+      // What the trained model adds on final2: the same checks with only its sign removed.
+      final2WithoutModel: { rules: measure(part('final2'), 'rulesNoModel'), hybrid: measure(part('final2'), 'hybridNoModel') },
       finalByLanguage: Object.fromEntries(['bn', 'banglish', 'en'].map(lang => [lang, measure(part('final').filter(row => row.lang === lang), 'rules')])),
       // Sets the rules were changed on, or whose author also wrote the rules: shown so nobody mistakes them for the test.
       firstRun: { dev: measure(part('dev'), 'baseline'), test: measure(part('test'), 'baseline'), round2: measure(part('round2'), 'baseline') },
@@ -184,7 +190,7 @@ function documentResults() {
 async function compute() {
   const { rows, results } = await scamResults();
   const models = [...new Set([...Object.values(answers.verdicts), ...Object.values(answers.indicators), ...Object.values(answers.documents)].map(item => item.model))].sort();
-  return { rows, results: { measuredOn: '2026-12-18', geminiModels: models, messages: Object.fromEntries(['dev', 'test', 'round2', 'final', 'final2'].map(split => [split, messages.filter(row => row.split === split).length])), scam: results, emscad: readJson('emscad.json').rules, bnsms: (({ test, beforeChange }) => ({ ...test, beforeChange }))(readJson('bnsms.json')), documents: documentResults() } };
+  return { rows, results: { measuredOn: '2026-12-18', geminiModels: models, messages: Object.fromEntries(['dev', 'test', 'round2', 'final', 'final2'].map(split => [split, messages.filter(row => row.split === split).length])), scam: results, emscad: readJson('emscad.json').rules, bnsms: (({ test, beforeChange, testWithoutModel }) => ({ ...test, beforeChange, withoutModel: testWithoutModel }))(readJson('bnsms.json')), documents: documentResults() } };
 }
 
 async function main() {

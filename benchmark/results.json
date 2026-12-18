@@ -240,6 +240,70 @@
     }
    }
   },
+  "final2WithoutModel": {
+   "rules": {
+    "total": 80,
+    "tp": 16,
+    "fp": 1,
+    "fn": 24,
+    "tn": 39,
+    "precision": 0.9412,
+    "recall": 0.4,
+    "recallInterval": [
+     0.2635,
+     0.554
+    ],
+    "f1": 0.5614,
+    "falsePositiveRate": 0.025,
+    "falsePositiveInterval": [
+     0.0044,
+     0.1288
+    ],
+    "levels": {
+     "scam": {
+      "high": 16,
+      "medium": 20,
+      "low": 4
+     },
+     "legit": {
+      "high": 1,
+      "medium": 25,
+      "low": 14
+     }
+    }
+   },
+   "hybrid": {
+    "total": 80,
+    "tp": 20,
+    "fp": 1,
+    "fn": 20,
+    "tn": 39,
+    "precision": 0.9524,
+    "recall": 0.5,
+    "recallInterval": [
+     0.352,
+     0.648
+    ],
+    "f1": 0.6557,
+    "falsePositiveRate": 0.025,
+    "falsePositiveInterval": [
+     0.0044,
+     0.1288
+    ],
+    "levels": {
+     "scam": {
+      "high": 20,
+      "medium": 16,
+      "low": 4
+     },
+     "legit": {
+      "high": 1,
+      "medium": 25,
+      "low": 14
+     }
+    }
+   }
+  },
   "finalByLanguage": {
    "bn": {
     "total": 28,
@@ -756,6 +820,70 @@
     "scams": 561,
     "falseAlarms": 28,
     "honest": 840
+   }
+  },
+  "withoutModel": {
+   "aboutWork": {
+    "total": 37,
+    "tp": 15,
+    "fp": 0,
+    "fn": 9,
+    "tn": 13,
+    "precision": 1,
+    "recall": 0.625,
+    "recallInterval": [
+     0.4271,
+     0.7884
+    ],
+    "f1": 0.7692,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.2281
+    ],
+    "levels": {
+     "scam": {
+      "high": 15,
+      "medium": 9,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 12,
+      "low": 1
+     }
+    }
+   },
+   "all": {
+    "total": 1401,
+    "tp": 132,
+    "fp": 29,
+    "fn": 429,
+    "tn": 811,
+    "precision": 0.8199,
+    "recall": 0.2353,
+    "recallInterval": [
+     0.2021,
+     0.2721
+    ],
+    "f1": 0.3657,
+    "falsePositiveRate": 0.0345,
+    "falsePositiveInterval": [
+     0.0241,
+     0.0491
+    ],
+    "levels": {
+     "scam": {
+      "high": 132,
+      "medium": 175,
+      "low": 254
+     },
+     "legit": {
+      "high": 29,
+      "medium": 215,
+      "low": 596
+     }
+    }
    }
   }
  },

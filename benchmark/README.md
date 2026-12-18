@@ -84,6 +84,17 @@ How it may count was chosen on the SMS `validation` split and our `round2`. Lett
 | With Gemini as well | 29 of 40 | 2 of 40 | 2 |
 | Gemini alone | 39 of 40 | 3 of 40 | not applicable |
 
+**What the model alone adds.** `run.js` and `bnsms.js` also score every message with only the model's sign removed (`final2WithoutModel`, `testWithoutModel`), so the rest of the checks are identical:
+
+| Measured once, unseen | Without the model | With it |
+| --- | --- | --- |
+| `final2`, rules | 16 of 40 caught, 1 of 40 false alarms | 20 of 40, 1 of 40 |
+| `final2`, rules and Gemini | 20 of 40, 1 of 40 | 29 of 40, 2 of 40 |
+| SMS `test`, job scams | 15 of 24, 0 of 13 | 19 of 24, 0 of 13 |
+| SMS `test`, all scam SMS | 132 of 561, 29 of 840 | 171 of 561, 29 of 840 |
+
+On `final2` the rules without the model equal the rules of December 17: the new SMS rules caught none of these WhatsApp-style messages, and the gain there is the model's. The model learned from the SMS `train` split, so the SMS `test` gain is in-distribution and easier than real life.
+
 ## Definitions and limits
 
 - A message counts as flagged only at the app's top level, "High risk". "Be careful" is reported separately and is common on honest messages too.

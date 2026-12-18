@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { checkMessage, maxLength } = require('../server/services/scamDetector');
+const { checkMessage, levelOf, maxLength } = require('../server/services/scamDetector');
 const { score, levelCounts } = require('./run');
 
 const dataset = 'shariul-islam/bengali-sms-smishing-dataset';
@@ -43,8 +43,10 @@ async function main() {
   const reference = JSON.parse(fs.readFileSync(path.join(__dirname, 'reference.json'), 'utf8'));
   const scored = [];
   for (const row of rows) {
-    const { level } = await checkMessage(Array.from(row.text).slice(0, maxLength).join(''), reference);
-    scored.push({ split: row.split, work: aboutWork.test(row.text), variety: row.source, label: row.label === 'smish' ? 'scam' : 'legit', level, flagged: level === 'high' });
+    const { level, indicators } = await checkMessage(Array.from(row.text).slice(0, maxLength).join(''), reference);
+    // The same check with the trained model's sign taken out, to show what the model alone adds.
+    const noModel = levelOf(indicators.filter(item => item.code !== 'learnedModel')).level;
+    scored.push({ split: row.split, work: aboutWork.test(row.text), variety: row.source, label: row.label === 'smish' ? 'scam' : 'legit', level, flagged: level === 'high', noModel });
   }
   const measure = list => ({ ...score(list), levels: levelCounts(list) });
   // Identifies the copy measured; the order is fixed by split, then row.
@@ -61,6 +63,8 @@ async function main() {
     },
     seen: { aboutWork: measure(seen.filter(row => row.work)), all: measure(seen) },
   };
+  const bare = list => list.map(row => ({ ...row, level: row.noModel, flagged: row.noModel === 'high' }));
+  result.testWithoutModel = { aboutWork: measure(bare(unseen.filter(row => row.work))), all: measure(bare(unseen)) };
   fs.writeFileSync(path.join(__dirname, 'bnsms.json'), `${JSON.stringify(result, null, 1)}\n`);
   const line = (name, item) => console.log(name.padEnd(18), `n=${item.total} caught=${item.tp}/${item.tp + item.fn} false=${item.fp}/${item.fp + item.tn} precision=${item.precision} recall=${item.recall}`, JSON.stringify(item.levels));
   line('test, about work', result.test.aboutWork);
