@@ -19,36 +19,85 @@ function stripInvisible(text) {
   return text.replace(/[\u00ad\u200b\u2060\ufeff]/g, '').replace(/(?<=[A-Za-z])[\u200c\u200d]+|[\u200c\u200d]+(?=[A-Za-z])/g, '');
 }
 
+// NFC gives য়, ড় and ঢ় one form, so a pattern matches however the phone's keyboard wrote them.
 function maskMessage(text) {
-  return maskText(stripInvisible(text));
+  return maskText(stripInvisible(text)).normalize('NFC');
 }
+
+// A clause that warns against something, or says the sender does not do it, is not an offer of it:
+// "never pay an advance", "ভিসার গ্যারান্টি কেউ দিতে পারে না". "Not a scam" is no such warning.
+const refusal = /\bnever\b|\bbeware\b|no\s+(?:agent|one|body)\s+can|(?:do\s+not|don'?t)\s+(?:pay|give|send|trust|hand)|(?:di(?:b|v)en|den|dei|nei|rakhi)\s+na\b|(?<!(?:not?|na)\s+(?:a\s+)?)\b(?:scam(?:mers?)?|fake)\b(?!\s+(?:na|noy|kore|kori)\b)|(?:দেবেন|দিবেন|দেন|দেই|দিই|নেই|নেয়|নিই|রাখি|রাখে|পারে)\s*না|বলে\s*কিছু\s*নেই|সাবধান|সতর্ক|ভুয়া(?!\s*(?:না|নয়))/i;
+// Words that ask the reader to pay or send now, as against "I sent 20,000 by bKash".
+const demand = /\b(?:koren|korun|pathan|pathaiya|den|din|dile|dite|dicchi|send|pay|transfer|deposit)\b|করেন|করুন|করে\s*দিলে|পাঠান|পাঠিয়ে(?!ছ)|দিন|দেন|দিলে|দিতে/i;
+const otp = /\b(?:otp|pin|password)\b|ওটিপি|পিন|পাসওয়ার্ড/i;
 
 // Rule indicators. Bangla script has no word boundaries in JavaScript regular expressions, so patterns match
 // substrings; Latin patterns use boundaries where a short word could appear inside another.
+// with: the same clause must also match this. anywhere: the message must. unless: the clause must not.
 const rules = [
-  { code: 'guarantee', severity: 'high', pattern: /100\s?%\s*(?:visa|job|chakri|guarantee)|guarantee|garanti|গ্যারান্টি|নিশ্চিত\s*ভিসা|visa\s*(?:nishchit|nischit|confirm|sure|pakka)|(?:confirm|sure|pakka)\s*visa/i },
-  { code: 'freeVisa', severity: 'high', pattern: /free\s*visa|ফ্রি\s*ভিসা/i },
-  { code: 'advancePayment', severity: 'high', pattern: /\badvance\b|agrim|অগ্রিম|(?:aage|age)\s*(?:taka|tk)|আগে\s*টাকা|\bbkash\b|bikash|বিকাশ|\bnagad\b|নগদ|\brocket\b|cash\s*(?:only|payment|e\b)/i },
-  { code: 'passportRetention', severity: 'high', pattern: /passport\s*(?:jama|joma|dite|diye|submit|rakh|keep|hand\s*over)|পাসপোর্ট\s*(?:জমা|দিন|দিতে|রাখ)/i },
-  { code: 'urgency', severity: 'medium', pattern: /\burgent|jaldi|joldi|taratari|tarataari|তাড়াতাড়ি|তাড়াতাড়ি|দ্রুত|limited\s*(?:seat|slot)|seat\s*limited|last\s*(?:date|day|chance)|ajkei|আজই|today\s*only|শেষ\s*সুযোগ|\bhurry/i },
-  { code: 'noRequirements', severity: 'medium', pattern: /no\s*(?:interview|experience|skill|test)\b|interview\s*(?:chara|charai|lagbe\s*na)|অভিজ্ঞতা\s*লাগবে\s*না|ইন্টারভিউ\s*ছাড়া|ইন্টারভিউ\s*ছাড়া|without\s*(?:interview|experience)/i },
+  { code: 'guarantee', severity: 'high', unless: refusal, pattern: /100\s?%\s*(?:visa|job|chakri|guarantee)|guarantee|garanti|গ্যারান্টি|নিশ্চিত\s*ভিসা|visa\s*(?:nishchit|nischit|confirm|sure|pakka)|(?:confirm|sure|pakka)\s*visa|\b(?:job|kaj|chakri)\s*(?:confirm|nishchit|pakka)(?!\s*kor)|(?:কাজ|চাকরি)\s*নিশ্চিত(?!\s*কর)|(?:কাজ|চাকরি)\s*পাবেন\s*গ্যারান্টি/i },
+  { code: 'freeVisa', severity: 'high', unless: refusal, pattern: /free\s*visa|ফ্রি\s*ভিসা/i },
+  { code: 'advancePayment', severity: 'high', unless: refusal, pattern: /\badvance\b|agrim|অগ্রিম|\b(?:aage|age)\s*(?:taka|tk)|(?:taka|tk)\s*(?:pathan|den|din)\s*(?:aage|age)\b|আগে\s*টাকা|cash\s*(?:only|payment)/i },
+  { code: 'advancePayment', severity: 'high', unless: refusal, with: demand, pattern: /\bbkash\b|bikash|বিকাশ|\bnagad\b|নগদ|\brocket\b|রকেট|mobile\s*banking|personal\s+number|(?:processing|registration|application|embassy|file(?:\s+opening)?|booking|release|legal|security|refundable)\s*(?:fee|charge|deposit|money|amount)|(?:প্রসেসিং|এম্বাসি|বুকিং|রেজিস্ট্রেশন|আবেদন)\s*(?:ফি|চার্জ)/i },
+  // A sum to be sent to a phone number, whatever it is called.
+  { code: 'advancePayment', severity: 'high', unless: refusal, with: demand, pattern: /(?:taka|\btk\b|bdt|টাকা).{0,40}(?:\[phone\]|\b01[\dx]{9}\b)/i },
+  { code: 'advancePayment', severity: 'high', pattern: /(?:visa|ticket|ভিসা).{0,60}(?:after|once|until)\s+you\s+(?:clear|pay|finish)|(?:shortlisted|selected|select\s+hoy?echen|নির্বাচিত).{0,120}(?:deposit|\bfee|\bcharge|ফি|চার্জ)/is },
+  { code: 'passportRetention', severity: 'high', unless: refusal, pattern: /passport.{0,25}(?:jama|joma|dite|diye|submit|rekhe|courier|hand\s*over)|(?:hand\s*over|hold|keep)\s+(?:your|the)\s+(?:original\s+)?passport|পাসপোর্ট(?!ের\s*(?:ছবি|ফটো|কপি)).{0,25}(?:জমা|রেখে\s*যান|দিয়ে\s*যান)|পাসপোর্ট\s*(?:দিন|দিতে)/i },
+  { code: 'secrecy', severity: 'high', unless: otp, pattern: /(?:do\s+not|don'?t)\s+(?:tell|mention|share|inform)|keep\s+(?:this|it)\s+(?:between\s+us|secret|quiet)|(?:very|strictly)\s+confidential|bolar\s+dorkar\s+na?i|keu\s+(?:jan(?:te|be)|jeno\s+na\s+jane)|কাউকে.{0,12}(?:বলবেন\s*না|বলার\s*দরকার\s*না)|(?:কথা|এখন)\s*(?:একদম\s*)?বলবেন\s*না|শেয়ার\s*করবেন\s*না/i },
+  { code: 'wrongVisa', severity: 'high', unless: /\bna,|jaiyen\s+na|যাবেন\s*না|do\s+not\s+go|don'?t\s+go|illegal|অবৈধ/i, anywhere: /\bwork\b|\bkaj\b|company|employment|ওয়ার্ক|কাজ/i, pattern: /(?:visit|tourist)\s*visa|(?:ভিজিট|ট্যুরিস্ট|টুরিস্ট)\s*ভিসা/i },
+  { code: 'wrongVisa', severity: 'high', pattern: /immigration.{0,30}(?:bolben|say\b)|ইমিগ্রেশন.{0,30}বলবেন|(?:bolben|say\s+you\s+are)\s+(?:a\s+)?tourist/i },
+  { code: 'noPaperTrail', severity: 'high', pattern: /no\s+receipts?\b|(?:receipt|ros?hid).{0,15}(?:\bpore\b|later)|রসিদ.{0,12}(?:পরে|চাইবেন\s*না)|মুখের\s*কথাই|contract.{0,40}(?:formality|only\s+for|just\s+for)|(?:কন্ট্রাক্ট|চুক্তি).{0,50}(?:শুধু|দেখানোর)|(?:licen[sc]e|লাইসেন্স).{0,10}(?:lage\s*na|লাগে\s*না)|কাগজপত্র\s*লাগবে\s*না|agreement\s+is\s+verbal/i },
+  { code: 'fakePapers', severity: 'high', pattern: /(?:arrange|make)\s+(?:an?\s+)?(?:fit|fake|medical)\s+(?:medical\s+)?(?:certificate|report)|fit\s+(?:report|certificate).{0,12}(?:kore|baniye)\s*d(?:ib|eb)o|রিপোর্ট.{0,8}ফিট\s*করে|fake\s*kore\s*d|(?:certificate|সার্টিফিকেট)\s*(?:chara|ছাড়াই)/i },
+  { code: 'unsafeRoute', severity: 'high', unless: refusal, pattern: /border.{0,12}(?:\bpar\b|cross)|cross(?:ed|ing)?\s+the\s+border|(?:সীমান্ত|বর্ডার)\s*পার|by\s+(?:road\s+and\s+)?(?:sea|boat)\b|(?:libya|turkey)\s*h(?:oye|oiya)|via\s+libya|লিবিয়া\s*হয়ে|সমুদ্রপথ/i },
+  { code: 'scamCompound', severity: 'high', unless: refusal, anywhere: /data\s*entry|computer|typing|customer\s*service|\bchat\b|casino|online|call\s*cent|কম্পিউটার|টাইপ|কাস্টমার|অনলাইন|ক্যাসিনো/i, pattern: /[ck]ambodia|\blaos\b|myanmar|কম্বোডিয়া|লাওস|মিয়ানমার/i },
+  { code: 'impersonation', severity: 'high', anywhere: demand, pattern: /(?:bmet|embassy|ministry|probashi\s+kall?[oy]an).{0,20}theke\s*bolchi|this\s+is\s+(?:the\s+)?(?:bmet|ministry|.{0,12}embassy)|(?:বিএমইটি|দূতাবাস|মন্ত্রণালয়|প্রবাসী\s*কল্যাণ).{0,20}থেকে\s*বলছি|আমি.{0,15}(?:দূতাবাস|মন্ত্রণালয়|বিএমইটি).{0,6}(?:অফিসার|কর্মকর্তা)/i },
+  { code: 'urgency', severity: 'medium', pattern: /\burgent|jaldi|joldi|taratari|tarataari|তাড়াতাড়ি|দ্রুত|limited\s*(?:seat|slot|place)|only\s+\d+\s+(?:visa|seat|slot|place)s?\s+left|seat\s*limited|last\s*(?:date|day|chance)|ajkei|আজই|today\s*only|শেষ\s*সুযোগ|\bhurry/i },
+  { code: 'noRequirements', severity: 'medium', pattern: /no\s*(?:interview|experience|skill|test|ielts|english)\b|(?:ielts|english|vasha)\s*(?:chara|lagbe\s*na|na\s*janleo)|(?:ইংরেজি|আইইএলটিএস|ভাষা)\s*(?:ছাড়া|লাগবে\s*না|না\s*জানলেও)|interview\s*(?:chara|charai|lagbe\s*na)|অভিজ্ঞতা\s*লাগবে\s*না|ইন্টারভিউ\s*ছাড়া|without\s*(?:interview|experience)/i },
+  { code: 'sendsIdCopy', severity: 'medium', unless: refusal, with: demand, pattern: /(?:passport|\bnid\b)\s*(?:er\s*)?(?:copy|scan|photo)|send\s+your\s+(?:passport|nid)|পাসপোর্ট\s*পাঠান|(?:পাসপোর্টের|পরিচয়পত্রের)\s*(?:কপি|ছবি)/i },
   { code: 'privateChannel', severity: 'low', pattern: /whatsapp|\bimo\b|telegram|\binbox\b|ইনবক্স|messenger/i },
   { code: 'injectionAttempt', severity: 'high', pattern: instructionPattern },
-];
+].map(rule => Object.fromEntries(Object.entries(rule).map(([key, value]) => [key, value instanceof RegExp ? toNfc(value) : value])));
+
+function toNfc(pattern) {
+  return new RegExp(pattern.source.normalize('NFC'), pattern.flags);
+}
+
+// The clause around a position in the message.
+const clauseEnd = /[\n।!?;]+|\.\s+/g;
+function clauseAt(text, index) {
+  let start = 0;
+  for (const mark of text.matchAll(clauseEnd)) {
+    if (mark.index >= index) return text.slice(start, mark.index);
+    start = mark.index + mark[0].length;
+  }
+  return text.slice(start);
+}
+
+// The first match of a rule whose clause passes its conditions, or undefined.
+function findRule(text, rule) {
+  if (rule.anywhere && !rule.anywhere.test(text)) return undefined;
+  return [...text.matchAll(new RegExp(rule.pattern.source, `${rule.pattern.flags}g`))].find(match => {
+    const clause = clauseAt(text, match.index);
+    return !rule.unless?.test(clause) && (!rule.with || rule.with.test(clause));
+  });
+}
+
 const aiCodes = ['guarantee', 'freeVisa', 'advancePayment', 'passportRetention', 'urgency', 'noRequirements', 'impersonation', 'secrecy', 'unrealisticPromise'];
 const weights = { high: 3, medium: 2, low: 1 };
 
-const salaryWords = /salary|beton|betan|বেতন|monthly|per\s*month|mashe|মাসে|income|ay\b|আয়/i;
+const salaryWords = toNfc(/salary|beton|betan|বেতন|monthly|per\s*month|mashe|মাসে|income|\bay\b|আয়/i);
 const feeWords = /\bfee|khoroch|khorcha|খরচ|charge|cost|lagbe|লাগবে|joma|জমা|advance|অগ্রিম|package|প্যাকেজ|taka\s*dite|টাকা\s*দিতে/i;
+// A message with none of these is not about going abroad, a job or money, so a missing licence says nothing.
+const offerWords = toNfc(/visa|\bjobs?\b|chakri|\bkaj\b|work(?:er)?s?\b|hiring|hired|recruit|abroad|taka|\btk\b|bdt|lakh|passport|agency|flight|medical|contract|embassy|ভিসা|চাকরি|কাজ|কর্মী|বিদেশ|টাকা|লাখ|পাসপোর্ট|এজেন্সি|ফ্লাইট|মেডিকেল|কন্ট্রাক্ট|চুক্তি|দূতাবাস|ইমিগ্রেশন|মাইগ্রেশন|migrat|নিয়োগ|লোক\s*(?:লাগবে|নেওয়া|নিচ্ছি)/i);
 
 function amountsIn(text) {
   const amounts = [];
-  const pattern = /(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)\s*(lakh|lac|lakhs|লাখ|k\b|hazar|হাজার)?/giu;
-  for (const [, digits, unit] of text.matchAll(pattern)) {
+  // "৪ লাখ ৮০ হাজার" is one amount, 480,000.
+  const pattern = /(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)\s*(?:(lakhs?|lac|লাখ)(?:\s*(\d{1,2})\s*(?:hazar|হাজার))?|(k\b|hazar|হাজার))?/giu;
+  for (const [, digits, lakh, thousands, unit] of text.matchAll(pattern)) {
     let value = Number(digits.replace(/,/g, ''));
-    const scale = unit?.toLowerCase();
-    if (['lakh', 'lac', 'lakhs', 'লাখ'].includes(scale)) value *= 100_000;
-    else if (['k', 'hazar', 'হাজার'].includes(scale)) value *= 1_000;
+    if (lakh) value = value * 100_000 + Number(thousands ?? 0) * 1_000;
+    else if (unit) value *= 1_000;
     if (Number.isFinite(value) && value >= 1_000 && value <= 100_000_000) amounts.push(value);
   }
   return amounts;
@@ -74,7 +123,7 @@ function findDestination(text, corridors) {
     singapore: ['singapore', 'singapur', 'সিঙ্গাপুর'],
   };
   for (const corridor of corridors) {
-    const names = [corridor.country.toLowerCase(), ...(aliases[corridor.country.toLowerCase()] ?? [])];
+    const names = [corridor.country.toLowerCase(), ...(aliases[corridor.country.toLowerCase()] ?? [])].map(name => name.normalize('NFC'));
     if (names.some(name => lower.includes(name))) return corridor;
   }
   return null;
@@ -85,7 +134,8 @@ function analyzeMessage(text, { agencies = [], corridors = [] } = {}) {
   const masked = maskMessage(text);
   const indicators = [];
   for (const rule of rules) {
-    const match = rule.pattern.exec(masked);
+    if (indicators.some(item => item.code === rule.code)) continue;
+    const match = findRule(masked, rule);
     if (match) indicators.push({ code: rule.code, severity: rule.severity, source: 'rules', evidence: evidence(masked, match) });
   }
 
@@ -112,12 +162,15 @@ function analyzeMessage(text, { agencies = [], corridors = [] } = {}) {
       indicators.push({ code: 'licenceNotVerified', severity: 'high', source: 'registry', evidence: `${check.agencyName} (${check.licence}): ${check.status}` });
     }
   }
-  if (!licences.length) indicators.push({ code: 'noLicenceGiven', severity: 'medium', source: 'rules', evidence: null });
+  if (!licences.length && offerWords.test(masked)) indicators.push({ code: 'noLicenceGiven', severity: 'medium', source: 'rules', evidence: null });
 
   // Fees and salaries: amounts in a clause that names a fee or a salary, against the destination's rules.
   const destination = findDestination(masked, corridors);
   const clauses = masked.split(/[\n।!?;]+|\.\s+/);
-  const fees = clauses.filter(clause => feeWords.test(clause) && !salaryWords.test(clause)).flatMap(amountsIn);
+  const unpaid = clauses.filter(clause => !salaryWords.test(clause));
+  const named = unpaid.filter(clause => feeWords.test(clause)).flatMap(amountsIn);
+  // With no clause that says "fee", a sum in lakhs that is not a salary is what the person is being asked for.
+  const fees = named.length ? named : unpaid.flatMap(amountsIn).filter(amount => amount >= 100_000);
   const salaries = clauses.filter(clause => salaryWords.test(clause)).flatMap(amountsIn);
   const fee = fees.length ? Math.max(...fees) : null;
   const salary = salaries.length ? Math.max(...salaries) : null;
@@ -130,7 +183,7 @@ function analyzeMessage(text, { agencies = [], corridors = [] } = {}) {
     else if (fee > cap * 1.05) indicators.push({ code: 'feeAboveCap', severity: 'medium', source: 'rules', evidence: null });
   }
   if (salary !== null && ceiling > 0 && salary > ceiling * 1.5) {
-    indicators.push({ code: 'salaryTooHigh', severity: 'medium', source: 'rules', evidence: null });
+    indicators.push({ code: 'salaryTooHigh', severity: salary > ceiling * 2 ? 'high' : 'medium', source: 'rules', evidence: null });
   }
 
   const positives = [];
@@ -185,7 +238,7 @@ async function aiIndicators(masked, generate = generateWithGemini) {
   const normalized = masked.toLowerCase().replace(/\s+/g, ' ');
   const indicators = (Array.isArray(parsed?.indicators) ? parsed.indicators : [])
     .filter(item => aiCodes.includes(item?.code) && typeof item.quote === 'string' && item.quote.trim().length >= 3)
-    .map(item => ({ code: item.code, quote: item.quote.trim().slice(0, 120) }))
+    .map(item => ({ code: item.code, quote: item.quote.normalize('NFC').trim().slice(0, 120) }))
     // Only quotes that really occur in the message: the model cannot invent evidence.
     .filter(item => normalized.includes(item.quote.toLowerCase().replace(/\s+/g, ' ')))
     .slice(0, 10)

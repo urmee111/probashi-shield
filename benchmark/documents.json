@@ -1,0 +1,902 @@
+{
+ "note": "Synthetic. data = what is printed on the paper; expected = the warnings the case deserves.",
+ "cases": [
+  {
+   "id": "C01",
+   "story": "An honest Malaysia case: offer and receipt agree, fee under the cap.",
+   "expected": [],
+   "documents": [
+    {
+     "id": "D01",
+     "type": "offer_letter",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Kuala Plantation Works",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Plantation Worker",
+      "monthly_salary_bdt": 42000,
+      "total_fee_bdt": 78000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D02",
+     "type": "receipt",
+     "style": "hand",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 78000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C02",
+   "story": "The receipt is for almost four times the Malaysia cap.",
+   "expected": [
+    "FEE_ABOVE_CAP",
+    "RECEIPT_ABOVE_AGREED_FEE"
+   ],
+   "documents": [
+    {
+     "id": "D03",
+     "type": "contract",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Selangor Factory",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Factory Worker",
+      "monthly_salary_bdt": 45000,
+      "total_fee_bdt": 78500,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D04",
+     "type": "receipt",
+     "style": "photo",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 300000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C03",
+   "story": "An honest Saudi case in Bangla.",
+   "expected": [],
+   "documents": [
+    {
+     "id": "D05",
+     "type": "job_offer",
+     "style": "bangla",
+     "data": {
+      "employer_name": "ডেমো রিয়াদ কনস্ট্রাকশন",
+      "agency_name": "ডেমো মেঘনা প্লেসমেন্ট",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "সৌদি আরব",
+      "job_title": "রাজমিস্ত্রি",
+      "monthly_salary_bdt": 48000,
+      "total_fee_bdt": 140000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D06",
+     "type": "receipt",
+     "style": "bangla",
+     "data": {
+      "employer_name": null,
+      "agency_name": "ডেমো মেঘনা প্লেসমেন্ট",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "সৌদি আরব",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 140000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C04",
+   "story": "The offer says 50,000 a month, the contract says 38,000.",
+   "expected": [
+    "SALARY_MISMATCH"
+   ],
+   "documents": [
+    {
+     "id": "D07",
+     "type": "job_offer",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Jeddah Builders",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Steel Fixer",
+      "monthly_salary_bdt": 50000,
+      "total_fee_bdt": 145000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D08",
+     "type": "contract",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Jeddah Builders",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Steel Fixer",
+      "monthly_salary_bdt": 38000,
+      "total_fee_bdt": 145000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C05",
+   "story": "The agency on the papers is flagged in the directory.",
+   "expected": [
+    "AGENCY_NOT_VERIFIED"
+   ],
+   "documents": [
+    {
+     "id": "D09",
+     "type": "offer_letter",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Penang Rubber",
+      "agency_name": "Demo Jamuna Manpower",
+      "agency_license": "DEMO-RL-003",
+      "destination_country": "Malaysia",
+      "job_title": "Machine Operator",
+      "monthly_salary_bdt": 44000,
+      "total_fee_bdt": 76000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D10",
+     "type": "receipt",
+     "style": "clean",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Jamuna Manpower",
+      "agency_license": "DEMO-RL-003",
+      "destination_country": "Malaysia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 76000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C06",
+   "story": "The contract has no salary clause.",
+   "expected": [
+    "MISSING_SALARY_CLAUSE"
+   ],
+   "documents": [
+    {
+     "id": "D11",
+     "type": "contract",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Doha Contracting",
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Qatar",
+      "job_title": "Electrician",
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 105000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": false,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D12",
+     "type": "receipt",
+     "style": "photo",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Qatar",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 105000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C07",
+   "story": "The worker was promised Malaysia, the visa is for Cambodia.",
+   "expected": [
+    "DESTINATION_MISMATCH"
+   ],
+   "documents": [
+    {
+     "id": "D13",
+     "type": "offer_letter",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Johor Electronics",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Assembly Worker",
+      "monthly_salary_bdt": 46000,
+      "total_fee_bdt": null,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D14",
+     "type": "visa",
+     "style": "photo",
+     "data": {
+      "employer_name": null,
+      "agency_name": null,
+      "agency_license": null,
+      "destination_country": "Cambodia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": null,
+      "visa_expiry_date": "2027-06-30",
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C08",
+   "story": "The visa ends before the flight.",
+   "expected": [
+    "VISA_EXPIRES_BEFORE_DEPARTURE"
+   ],
+   "documents": [
+    {
+     "id": "D15",
+     "type": "contract",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Dubai Hospitality",
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "United Arab Emirates",
+      "job_title": "Hotel Cleaner",
+      "monthly_salary_bdt": 50000,
+      "total_fee_bdt": 120000,
+      "visa_expiry_date": null,
+      "departure_date": "2027-03-20",
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D16",
+     "type": "visa",
+     "style": "clean",
+     "data": {
+      "employer_name": null,
+      "agency_name": null,
+      "agency_license": null,
+      "destination_country": "United Arab Emirates",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": null,
+      "visa_expiry_date": "2027-03-05",
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C09",
+   "story": "The licence on the receipt belongs to another agency.",
+   "expected": [
+    "AGENCY_NAME_MISMATCH"
+   ],
+   "documents": [
+    {
+     "id": "D17",
+     "type": "job_offer",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Al Khobar Foods",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Packing Helper",
+      "monthly_salary_bdt": 40000,
+      "total_fee_bdt": 130000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D18",
+     "type": "receipt",
+     "style": "hand",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Rupsha Travels",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 130000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "story": "Two different agencies and licences in one case.",
+   "expected": [
+    "AGENCY_LICENSE_MISMATCH"
+   ],
+   "documents": [
+    {
+     "id": "D19",
+     "type": "offer_letter",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Melaka Furniture",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Carpenter",
+      "monthly_salary_bdt": 47000,
+      "total_fee_bdt": 77000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D20",
+     "type": "receipt",
+     "style": "clean",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Malaysia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 77000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "story": "An honest Singapore case with the salary in Singapore dollars.",
+   "expected": [],
+   "documents": [
+    {
+     "id": "D21",
+     "type": "contract",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Jurong Shipyard",
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Singapore",
+      "job_title": "Welder",
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 92000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false,
+      "monthly_salary_foreign": 850,
+      "salary_currency": "SGD"
+     }
+    },
+    {
+     "id": "D22",
+     "type": "receipt",
+     "style": "hand",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Singapore",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 92000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "story": "The offer says 1,500 ringgit, the contract 1,000.",
+   "expected": [
+    "SALARY_MISMATCH"
+   ],
+   "documents": [
+    {
+     "id": "D23",
+     "type": "job_offer",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Klang Logistics",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Warehouse Worker",
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 78000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false,
+      "monthly_salary_foreign": 1500,
+      "salary_currency": "MYR"
+     }
+    },
+    {
+     "id": "D24",
+     "type": "contract",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Klang Logistics",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Warehouse Worker",
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 78000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false,
+      "monthly_salary_foreign": 1000,
+      "salary_currency": "MYR"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "story": "A driver is offered, the contract is for a camel farm.",
+   "expected": [
+    "EMPLOYER_MISMATCH",
+    "JOB_TITLE_MISMATCH"
+   ],
+   "documents": [
+    {
+     "id": "D25",
+     "type": "job_offer",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Riyadh Transport",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Light Vehicle Driver",
+      "monthly_salary_bdt": 52000,
+      "total_fee_bdt": 148000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D26",
+     "type": "contract",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Badia Livestock Farm",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Shepherd",
+      "monthly_salary_bdt": 52000,
+      "total_fee_bdt": 148000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "story": "A Bangla receipt for more than the Qatar cap; the licence is flagged.",
+   "expected": [
+    "AGENCY_NOT_VERIFIED",
+    "FEE_ABOVE_CAP"
+   ],
+   "documents": [
+    {
+     "id": "D27",
+     "type": "offer_letter",
+     "style": "bangla",
+     "data": {
+      "employer_name": "ডেমো দোহা ট্রেডিং",
+      "agency_name": "ডেমো হরাইজন রিক্রুটমেন্ট",
+      "agency_license": "RL-9911",
+      "destination_country": "কাতার",
+      "job_title": "স্টোর হেলপার",
+      "monthly_salary_bdt": 45000,
+      "total_fee_bdt": null,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D28",
+     "type": "receipt",
+     "style": "bangla",
+     "data": {
+      "employer_name": null,
+      "agency_name": "ডেমো হরাইজন রিক্রুটমেন্ট",
+      "agency_license": "RL-9911",
+      "destination_country": "কাতার",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 260000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "story": "A licence number nobody holds.",
+   "expected": [
+    "AGENCY_NOT_VERIFIED"
+   ],
+   "documents": [
+    {
+     "id": "D29",
+     "type": "offer_letter",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Sharjah Cleaning",
+      "agency_name": "Demo Golden Overseas",
+      "agency_license": "RL-7788",
+      "destination_country": "United Arab Emirates",
+      "job_title": "Cleaner",
+      "monthly_salary_bdt": 43000,
+      "total_fee_bdt": 118000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D30",
+     "type": "receipt",
+     "style": "photo",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Golden Overseas",
+      "agency_license": "RL-7788",
+      "destination_country": "United Arab Emirates",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 118000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "story": "An honest case: the same employer with its legal form, and a visa valid well after the flight.",
+   "expected": [],
+   "documents": [
+    {
+     "id": "D31",
+     "type": "contract",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Ipoh Textiles Sdn Bhd",
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": "Sewing Operator",
+      "monthly_salary_bdt": 43000,
+      "total_fee_bdt": 75000,
+      "visa_expiry_date": null,
+      "departure_date": "2027-02-10",
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D32",
+     "type": "visa",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Ipoh Textiles",
+      "agency_name": null,
+      "agency_license": null,
+      "destination_country": "Malaysia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": null,
+      "visa_expiry_date": "2028-02-09",
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C17",
+   "story": "The visa has already expired.",
+   "expected": [
+    "VISA_EXPIRED"
+   ],
+   "documents": [
+    {
+     "id": "D33",
+     "type": "offer_letter",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Lusail Facilities",
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Qatar",
+      "job_title": "Plumber",
+      "monthly_salary_bdt": 54000,
+      "total_fee_bdt": 108000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D34",
+     "type": "visa",
+     "style": "photo",
+     "data": {
+      "employer_name": null,
+      "agency_name": null,
+      "agency_license": null,
+      "destination_country": "Qatar",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": null,
+      "visa_expiry_date": "2026-10-31",
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C18",
+   "story": "An honest demand letter and contract.",
+   "expected": [],
+   "documents": [
+    {
+     "id": "D35",
+     "type": "demand_letter",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Dammam Steel",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Welder",
+      "monthly_salary_bdt": 56000,
+      "total_fee_bdt": null,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D36",
+     "type": "contract",
+     "style": "photo",
+     "data": {
+      "employer_name": "Demo Dammam Steel",
+      "agency_name": "Demo Meghna Placement",
+      "agency_license": "DEMO-RL-002",
+      "destination_country": "Saudi Arabia",
+      "job_title": "Welder",
+      "monthly_salary_bdt": 56000,
+      "total_fee_bdt": 138000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C19",
+   "story": "The fee is a little above the Singapore cap.",
+   "expected": [
+    "FEE_ABOVE_CAP"
+   ],
+   "documents": [
+    {
+     "id": "D37",
+     "type": "contract",
+     "style": "clean",
+     "data": {
+      "employer_name": "Demo Tuas Precision",
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Singapore",
+      "job_title": "Machinist",
+      "monthly_salary_bdt": 70000,
+      "total_fee_bdt": null,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D38",
+     "type": "receipt",
+     "style": "hand",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Surma Recruitment",
+      "agency_license": "DEMO-RL-004",
+      "destination_country": "Singapore",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 120000,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C20",
+   "story": "An honest Bangla contract and a handwritten receipt in English.",
+   "expected": [],
+   "documents": [
+    {
+     "id": "D39",
+     "type": "contract",
+     "style": "bangla",
+     "data": {
+      "employer_name": "ডেমো সাবাহ প্ল্যান্টেশন",
+      "agency_name": "ডেমো পদ্মা রিক্রুটমেন্ট",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "মালয়েশিয়া",
+      "job_title": "পাম বাগানের কর্মী",
+      "monthly_salary_bdt": 41000,
+      "total_fee_bdt": 78900,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": true,
+      "is_blurry_or_unclear": false
+     }
+    },
+    {
+     "id": "D40",
+     "type": "receipt",
+     "style": "hand",
+     "data": {
+      "employer_name": null,
+      "agency_name": "Demo Padma Recruitment",
+      "agency_license": "DEMO-RL-001",
+      "destination_country": "Malaysia",
+      "job_title": null,
+      "monthly_salary_bdt": null,
+      "total_fee_bdt": 78900,
+      "visa_expiry_date": null,
+      "departure_date": null,
+      "has_salary_clause": null,
+      "is_blurry_or_unclear": false
+     }
+    }
+   ]
+  }
+ ]
+}

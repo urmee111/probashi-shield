@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, prepareDatabase, test } from './fixtures.js';
 import { COUNTRIES, GENERAL_LINKS, HOTLINES } from '../src/data/officialGuide.js';
 
@@ -70,6 +71,18 @@ test('a visitor sees a loan that can be repaid and one that never is', async ({ 
   await axe(visitor, 'loan calculator');
   await visitor.locator('#debt-salary').fill('২০,০০০');
   await expect(visitor.getByRole('heading', { name: t('debt.never') })).toBeVisible();
+});
+
+// The page shows the measured numbers themselves, so a visitor sees exactly what benchmark/run.js wrote.
+test('the footer leads to how we measure, with the misses shown too', async ({ newPerson, t, axe }) => {
+  const visitor = await newPerson();
+  await visitor.goto('/');
+  await visitor.getByRole('contentinfo').getByRole('link', { name: t('method.title') }).click();
+  await expect(visitor.getByRole('heading', { name: t('method.title') })).toBeVisible();
+  await expect(visitor.getByText(t('method.notGovernment'))).toBeVisible();
+  const { final } = JSON.parse(readFileSync(new URL('../src/data/benchmark.json', import.meta.url), 'utf8')).scam;
+  await expect(visitor.getByRole('row').filter({ hasText: t('method.way.rules') })).toContainText(`${Math.round(final.rules.recall * 100)}%`);
+  await axe(visitor, 'how we measure');
 });
 
 // Every link and number shows where and when it was checked, and the card opens with no internet at all.

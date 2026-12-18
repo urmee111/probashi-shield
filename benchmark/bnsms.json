@@ -1,0 +1,192 @@
+{
+ "dataset": "shariul-islam/bengali-sms-smishing-dataset",
+ "sha256": "99d8070b30a7f56db1f79e6e04aa0ddcb072f8eee1bcff6752b16e1c03dc37cf",
+ "aboutWork": {
+  "total": 172,
+  "tp": 15,
+  "fp": 0,
+  "fn": 120,
+  "tn": 37,
+  "precision": 1,
+  "recall": 0.1111,
+  "recallInterval": [
+   0.0685,
+   0.1752
+  ],
+  "f1": 0.2,
+  "falsePositiveRate": 0,
+  "falsePositiveInterval": [
+   0,
+   0.0941
+  ],
+  "levels": {
+   "scam": {
+    "high": 15,
+    "medium": 115,
+    "low": 5
+   },
+   "legit": {
+    "high": 0,
+    "medium": 36,
+    "low": 1
+   }
+  }
+ },
+ "all": {
+  "total": 7005,
+  "tp": 163,
+  "fp": 112,
+  "fn": 2646,
+  "tn": 4084,
+  "precision": 0.5927,
+  "recall": 0.058,
+  "recallInterval": [
+   0.05,
+   0.0673
+  ],
+  "f1": 0.1057,
+  "falsePositiveRate": 0.0267,
+  "falsePositiveInterval": [
+   0.0222,
+   0.032
+  ],
+  "levels": {
+   "scam": {
+    "high": 163,
+    "medium": 1031,
+    "low": 1615
+   },
+   "legit": {
+    "high": 112,
+    "medium": 705,
+    "low": 3379
+   }
+  }
+ },
+ "byVariety": {
+  "Banglish": {
+   "total": 37,
+   "tp": 5,
+   "fp": 0,
+   "fn": 28,
+   "tn": 4,
+   "precision": 1,
+   "recall": 0.1515,
+   "recallInterval": [
+    0.0665,
+    0.3092
+   ],
+   "f1": 0.2632,
+   "falsePositiveRate": 0,
+   "falsePositiveInterval": [
+    0,
+    0.4899
+   ],
+   "levels": {
+    "scam": {
+     "high": 5,
+     "medium": 26,
+     "low": 2
+    },
+    "legit": {
+     "high": 0,
+     "medium": 4,
+     "low": 0
+    }
+   }
+  },
+  "Bengali": {
+   "total": 37,
+   "tp": 2,
+   "fp": 0,
+   "fn": 30,
+   "tn": 5,
+   "precision": 1,
+   "recall": 0.0625,
+   "recallInterval": [
+    0.0173,
+    0.2015
+   ],
+   "f1": 0.1176,
+   "falsePositiveRate": 0,
+   "falsePositiveInterval": [
+    0,
+    0.4345
+   ],
+   "levels": {
+    "scam": {
+     "high": 2,
+     "medium": 30,
+     "low": 0
+    },
+    "legit": {
+     "high": 0,
+     "medium": 4,
+     "low": 1
+    }
+   }
+  },
+  "CodeMix": {
+   "total": 35,
+   "tp": 5,
+   "fp": 0,
+   "fn": 28,
+   "tn": 2,
+   "precision": 1,
+   "recall": 0.1515,
+   "recallInterval": [
+    0.0665,
+    0.3092
+   ],
+   "f1": 0.2632,
+   "falsePositiveRate": 0,
+   "falsePositiveInterval": [
+    0,
+    0.6576
+   ],
+   "levels": {
+    "scam": {
+     "high": 5,
+     "medium": 28,
+     "low": 0
+    },
+    "legit": {
+     "high": 0,
+     "medium": 2,
+     "low": 0
+    }
+   }
+  },
+  "English": {
+   "total": 63,
+   "tp": 3,
+   "fp": 0,
+   "fn": 34,
+   "tn": 26,
+   "precision": 1,
+   "recall": 0.0811,
+   "recallInterval": [
+    0.028,
+    0.213
+   ],
+   "f1": 0.15,
+   "falsePositiveRate": 0,
+   "falsePositiveInterval": [
+    0,
+    0.1287
+   ],
+   "levels": {
+    "scam": {
+     "high": 3,
+     "medium": 31,
+     "low": 3
+    },
+    "legit": {
+     "high": 0,
+     "medium": 26,
+     "low": 0
+    }
+   }
+  }
+ }
+}

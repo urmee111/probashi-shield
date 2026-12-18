@@ -11,7 +11,7 @@ ShottiKina helps Bangladeshi migrant workers review recruitment documents, compa
 - **Trusted people** can accept a private invitation to see the destination and stage progress of the selected journey.
 - **Reviewers and caseworkers** can moderate reports, manage assigned complaints and give workers a visible next step.
 
-**[Live app](https://shottikina.vercel.app/)** · [GenHacks Open submission and demo script](HACKATHON_SUBMISSION.md) · [Deployment and operations runbook](DEPLOYMENT_RUNBOOK.md)
+**[Live app](https://shottikina.vercel.app/)** · [How we measure](https://shottikina.vercel.app/method) · [GenHacks Open submission and demo script](HACKATHON_SUBMISSION.md) · [Deployment and operations runbook](DEPLOYMENT_RUNBOOK.md)
 
 ## From offer to resolution
 
@@ -72,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Use **Rahim** to load the synthetic Malaysia document case, **Karim** for a second worker report, and **Fatema** to accept an invitation. Start a new journey from Pathways or Journey. Try the consent workflow in two browser sessions so you can see both sides. The [demo script](HACKATHON_SUBMISSION.md#three-minute-demo) gives a full walkthrough.
+Open `http://localhost:5173`. Use **Rahim** to load the synthetic Malaysia document case, **Karim** for a second worker report, and **Fatema** to accept an invitation. Start a new journey from Pathways or Journey. Try the consent workflow in two browser sessions so you can see both sides. The [demo script](HACKATHON_SUBMISSION.md#three-minute-demo-script) gives a full walkthrough.
 
 For staff, create separate private accounts in the app, then assign a role from the database administration console. Replace the example addresses with accounts you control. Sign in again to get credentials for the new role.
 
@@ -93,17 +93,35 @@ WHERE lower(email) = 'caseworker@example.test' AND role = 'worker';
 
 The [live app](https://shottikina.vercel.app/) and its [API health endpoint](https://probashi-shield.onrender.com/api/health) run the current `main`. The production database was migrated and verified on December 10, 2026 ([record](DEPLOYMENT_RUNBOOK.md#production-migration-record--december-10-2026)).
 
+## How well the checks work
+
+We measured the checks on labelled, **invented** messages and papers. The data, the code and every limit are in [benchmark/](benchmark/README.md). `node benchmark/run.js` recomputes the numbers without a key, and a server test fails if a published number differs.
+
+Result on 80 messages written after the rules were frozen (40 scams, 40 honest). A message counts as flagged only at "High risk".
+
+| Who checks | Precision | Recall (95% interval) | F1 | Honest messages wrongly flagged |
+| --- | --- | --- | --- | --- |
+| Rules (what visitors get) | 91% | 53% (38–67%) | 0.67 | 2 of 40 |
+| Gemini alone (not used in the app) | 89% | 100% (91–100%) | 0.94 | 5 of 40 |
+| Rules and Gemini (signed in, with consent) | 94% | 73% (57–84%) | 0.82 | 2 of 40 |
+
+- The rules marked 38 of the 40 scams at least "Be careful", but also 27 of the 40 honest messages. "Be careful" means check the agency first.
+- Gemini wrote these messages, so its own score is probably flattering.
+- Gemini read all 225 printed details on 40 drawn papers, and the audit gave exactly the expected warnings in all 20 cases. The papers are tidy, so this is a ceiling, not a forecast for crumpled or handwritten ones.
+- Outside comparison: on 17,880 real, mostly US job adverts (EMSCAD) the rules caught only 69 of 866 fraudulent ones and wrongly flagged 904 of 17,014 genuine ones. They fit offers made to Bangladeshi migrant workers, not job adverts in general.
+- No real scam message sent to a Bangladeshi worker, and no real document, has been tested yet.
+
 ## Test results
 
-| Check | Result on December 10, 2026 |
+| Check | Latest result (December 15–17, 2026, unless a date is given) |
 | --- | --- |
-| Server `npm test` with `REQUIRE_DB_TESTS=true` and a disposable PostgreSQL | 86 passed, 0 skipped: unit, migration (fresh, November upgrade, idempotency, rollback), authorization, rate-limit and HTTP integration tests, the last running as the row-only `probashi_app` role |
+| Server `npm test` with `REQUIRE_DB_TESTS=true` and a disposable PostgreSQL | Unit, migration (fresh, November upgrade, idempotency, rollback), benchmark, rate-limit and HTTP integration tests, the last running as the row-only `probashi_app` role. An authorization matrix calls all 64 API routes as each role, as another user of the same role and without signing in; a route missing from it fails the suite |
 | Client `npm run lint` | 0 errors, 19 warnings (React hook and Fast Refresh patterns) |
 | Client `npm run build` | Production build passed |
-| Browser `npm run test:e2e` (Playwright, installed Chrome) | 2 passed: the 14-step proposal demo on desktop in English with the light theme, and on a Pixel 7 viewport in Bangla with the dark theme |
-| Accessibility (axe, WCAG 2 A/AA) during the browser run | No violations on any of the 11 scanned pages in either project (22 scans). The suite fails on any serious or critical violation. axe is automated: it does not replace a manual screen-reader or real-device check |
-| `npm audit` (client and server) | 0 vulnerabilities |
-| Hosted deployment | Live app and API respond. Production database migrated with backups, a staging rehearsal and a dry run; existing records unchanged; 28 live workflow checks passed |
+| Browser `npm run test:e2e` (Playwright, installed Chrome) | The 14-step proposal demo and the public pages, on desktop in English with the light theme and on a Pixel 7 viewport in Bangla with the dark theme |
+| Accessibility (axe, WCAG 2 A/AA) during the browser run | No serious or critical violations on the scanned pages in either project. The suite fails on any serious or critical violation. axe is automated: it does not replace a manual screen-reader or real-device check |
+| `npm audit` (client and server) | December 17, 2026: client 0. Server 2 moderate, both in `nodemon` (a development tool the live server does not run) |
+| Hosted deployment | Live app and API respond. Production database migrated with backups, a staging rehearsal and a dry run; existing records unchanged; 28 live workflow checks passed on December 10, 2026 |
 | GitHub CI | Client, server (PostgreSQL) and browser jobs pass |
 
 For the complete run, create a disposable loopback PostgreSQL database called `probashi_shield_test` and set `SAFETY_TEST_DATABASE_URL` before `npm test` (server) or `npm run test:e2e` (client). Tests refuse any other host or database name; with `REQUIRE_DB_TESTS=true` a missing database fails instead of skipping. CI runs the same suites against a `postgres:16` service. The decision tests also cover unavailable Gemini credentials, a mismatched file signature, conflicting document destinations, exact fee boundaries and assistant retrieval failure.
@@ -120,7 +138,7 @@ For the complete run, create a disposable loopback PostgreSQL database called `p
 - Bangladesh's published migration law provides the regulatory context for prescribed costs. The seeded Malaysia `78,990 BDT` cap is a historical fixture from the proposal. Other corridor values, agency records and salaries are synthetic. Confirm current costs, eligibility and routes with the relevant authority. [Bangladesh Laws](https://bdlaws.minlaw.gov.bd/act-1131/chapter-1809.html)
 - The expatriate helpline `16135` comes from the Bangladesh Ministry of Expatriates’ Welfare and Overseas Employment. [Ministry helpline](https://probashi.gov.bd/pages/static-pages/694032d735ce18e1c056340d)
 - The guide's official links and embassy numbers are in [officialGuide.js](client/src/data/officialGuide.js), each with the official page it was read on and the date. They are checked by hand, so re-check them before relying on an old date. The page and its safety card open without internet after the first visit; only the app's own files are kept on the device.
-- Confirm recruiting-agency status with BMET. The in-app directory is a demonstration dataset with no live BMET link. [BMET agency resources](https://bmet.gov.bd/pages/files/6922dab9933eb65569e06392)
+- Licence answers for real RL numbers come from a copy of the [BMET RAIMS public registry](https://raims.oep.gov.bd/agencies), fetched at most once a day, with the date of the copy shown. It is a copy of a public page, not an official API. The agencies listed in the in-app directory under "Demo" names are invented. Confirm an agency's status with BMET. [BMET agency resources](https://bmet.gov.bd/pages/files/6922dab9933eb65569e06392)
 - Retention of identity documents is a warning sign included in the ILO indicators. [ILO indicators of forced labour](https://www.ilo.org/publications/ilo-indicators-forced-labour-1)
 - Tenant isolation is enforced by the API: roles, record ownership, caseworker assignment, nominee consent and the agency scope are checked on every request, and every token is re-checked against the current account. The database has **no row-level security**. Policies added in an earlier draft were removed because the API connects as the table owner, which bypasses them. The API can run as a row-only `probashi_app` role (no schema changes; insert and read only on the append-only audit log). That limits what a compromised API could change, but it does not isolate one worker's rows from another's. Agency staff become representatives only after an administrator reviews and records how they were confirmed; that is a ShottiKina decision, not a government verification. Remaining operational gaps include malware scanning, a retention policy for case and audit records, verified email delivery, and external complaint or payment integrations. Attachment samples and descriptions should have identifiers redacted. Public launch with sensitive evidence requires those operational controls and a privacy review.
 - The optimizer pairs eligible corridors with directory agencies. It has no verified agency-to-corridor accreditation feed. Case progress, nominee updates and alerts are in-app. The in-process sweep runs only while the API is awake; `npm run sweep` lets an external scheduler run it (a paid Render cron job, for example). Request rate limits are per instance, except for the database-backed report and complaint quotas.

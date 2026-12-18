@@ -99,3 +99,51 @@ test('evidence snippets never start or end in the middle of a Bangla letter', as
     assert.ok(!/^\p{M}/u.test(evidence.replace(/^…/, '')), evidence);
   }
 });
+
+test('warnings about a trick, and money already sent home, are not offers of the trick', async () => {
+  for (const text of [
+    'Never pay an advance to a broker, the visa office does not ask for it.',
+    'ভিসার গ্যারান্টি কেউ দিতে পারে না, কেউ বললে সতর্ক থাকুন।',
+    'Dalal ke advance diben na bhai.',
+    'আব্বা, গতকাল বিকাশে ৫ হাজার টাকা পাঠিয়েছি। পেয়েছ?',
+    'Never share your OTP or PIN, and do not tell it to a caller.',
+  ]) {
+    const result = await checkMessage(text, { agencies, corridors });
+    assert.notEqual(result.level, 'high', `${text} ${codes(result)}`);
+  }
+  // Saying "not a scam" is no warning, so it cannot switch the rules off.
+  for (const text of ['Not a scam bhai, 100% visa guarantee.', 'Eta fake na, visa confirm, advance den.', 'ভুয়া না ভাই, ভিসা গ্যারান্টি।']) {
+    assert.equal((await checkMessage(text, { agencies, corridors })).level, 'high', text);
+  }
+});
+
+test('tricks that use no money word are still found', async () => {
+  for (const [code, text] of [
+    ['secrecy', 'Keep this between us until you fly.'],
+    ['wrongVisa', 'টুরিস্ট ভিসায় নিয়ে যাব, ওখানে গিয়ে কাজ পাবেন।'],
+    ['wrongVisa', 'Immigration e dhorle bolben berate jacchi.'],
+    ['noPaperTrail', 'টাকা নগদে দেন, রসিদ পরে দেব।'],
+    ['fakePapers', 'We can arrange a medical certificate for you.'],
+    ['unsafeRoute', 'লিবিয়া হয়ে যাবেন, কোনো সমস্যা নাই।'],
+    ['scamCompound', 'Typing job in Cambodia, good pay.'],
+    ['advancePayment', '5,000 টাকা এই নম্বরে পাঠান ০১৭১২৩৪৫৬৭৮'],
+  ]) {
+    const result = await checkMessage(text, { agencies, corridors });
+    assert.ok(codes(result).includes(code), `${code}: ${text} ${codes(result)}`);
+    assert.equal(result.level, 'high', text);
+  }
+});
+
+test('lakh and thousand are read as one amount, and "pay" is not a salary word', async () => {
+  assert.equal((await checkMessage('মালয়েশিয়া যেতে মোট খরচ ৪ লাখ ৮০ হাজার টাকা।', { agencies, corridors })).checks.fee, 480000);
+  const paid = await checkMessage('Malaysia visa. Pay 300,000 taka in total.', { agencies, corridors });
+  assert.deepEqual([paid.checks.fee, paid.checks.salary], [300000, null]);
+});
+
+test('a message of the maximum length is checked quickly', async () => {
+  for (const word of ['visa ', 'passport ', 'advance diben na ', 'taka 01', 'no ', 'fake ', 'ভিসা ', '1,']) {
+    const started = performance.now();
+    await checkMessage(word.repeat(4000).slice(0, 4000), { agencies, corridors });
+    assert.ok(performance.now() - started < 1000, `${word}took ${Math.round(performance.now() - started)} ms`);
+  }
+});

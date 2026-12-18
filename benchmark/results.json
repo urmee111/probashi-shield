@@ -1,0 +1,606 @@
+{
+ "measuredOn": "2026-12-17",
+ "geminiModels": [
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite"
+ ],
+ "messages": {
+  "dev": 80,
+  "test": 80,
+  "round2": 79,
+  "final": 80
+ },
+ "scam": {
+  "final": {
+   "rules": {
+    "total": 80,
+    "tp": 21,
+    "fp": 2,
+    "fn": 19,
+    "tn": 38,
+    "precision": 0.913,
+    "recall": 0.525,
+    "recallInterval": [
+     0.375,
+     0.6706
+    ],
+    "f1": 0.6667,
+    "falsePositiveRate": 0.05,
+    "falsePositiveInterval": [
+     0.0138,
+     0.165
+    ],
+    "levels": {
+     "scam": {
+      "high": 21,
+      "medium": 17,
+      "low": 2
+     },
+     "legit": {
+      "high": 2,
+      "medium": 25,
+      "low": 13
+     }
+    }
+   },
+   "gemini": {
+    "total": 80,
+    "tp": 40,
+    "fp": 5,
+    "fn": 0,
+    "tn": 35,
+    "precision": 0.8889,
+    "recall": 1,
+    "recallInterval": [
+     0.9124,
+     1
+    ],
+    "f1": 0.9412,
+    "falsePositiveRate": 0.125,
+    "falsePositiveInterval": [
+     0.0546,
+     0.2611
+    ]
+   },
+   "hybrid": {
+    "total": 80,
+    "tp": 29,
+    "fp": 2,
+    "fn": 11,
+    "tn": 38,
+    "precision": 0.9355,
+    "recall": 0.725,
+    "recallInterval": [
+     0.5716,
+     0.8389
+    ],
+    "f1": 0.8169,
+    "falsePositiveRate": 0.05,
+    "falsePositiveInterval": [
+     0.0138,
+     0.165
+    ],
+    "levels": {
+     "scam": {
+      "high": 29,
+      "medium": 10,
+      "low": 1
+     },
+     "legit": {
+      "high": 2,
+      "medium": 25,
+      "low": 13
+     }
+    }
+   }
+  },
+  "finalByLanguage": {
+   "bn": {
+    "total": 28,
+    "tp": 7,
+    "fp": 0,
+    "fn": 7,
+    "tn": 14,
+    "precision": 1,
+    "recall": 0.5,
+    "recallInterval": [
+     0.268,
+     0.732
+    ],
+    "f1": 0.6667,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.2153
+    ],
+    "levels": {
+     "scam": {
+      "high": 7,
+      "medium": 7,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 10,
+      "low": 4
+     }
+    }
+   },
+   "banglish": {
+    "total": 26,
+    "tp": 8,
+    "fp": 1,
+    "fn": 5,
+    "tn": 12,
+    "precision": 0.8889,
+    "recall": 0.6154,
+    "recallInterval": [
+     0.3552,
+     0.8229
+    ],
+    "f1": 0.7273,
+    "falsePositiveRate": 0.0769,
+    "falsePositiveInterval": [
+     0.0137,
+     0.3331
+    ],
+    "levels": {
+     "scam": {
+      "high": 8,
+      "medium": 3,
+      "low": 2
+     },
+     "legit": {
+      "high": 1,
+      "medium": 8,
+      "low": 4
+     }
+    }
+   },
+   "en": {
+    "total": 26,
+    "tp": 6,
+    "fp": 1,
+    "fn": 7,
+    "tn": 12,
+    "precision": 0.8571,
+    "recall": 0.4615,
+    "recallInterval": [
+     0.2321,
+     0.7086
+    ],
+    "f1": 0.6,
+    "falsePositiveRate": 0.0769,
+    "falsePositiveInterval": [
+     0.0137,
+     0.3331
+    ],
+    "levels": {
+     "scam": {
+      "high": 6,
+      "medium": 7,
+      "low": 0
+     },
+     "legit": {
+      "high": 1,
+      "medium": 7,
+      "low": 5
+     }
+    }
+   }
+  },
+  "firstRun": {
+   "dev": {
+    "total": 80,
+    "tp": 19,
+    "fp": 6,
+    "fn": 21,
+    "tn": 34,
+    "precision": 0.76,
+    "recall": 0.475,
+    "recallInterval": [
+     0.3294,
+     0.625
+    ],
+    "f1": 0.5846,
+    "falsePositiveRate": 0.15,
+    "falsePositiveInterval": [
+     0.0706,
+     0.2907
+    ],
+    "levels": {
+     "scam": {
+      "high": 19,
+      "medium": 21,
+      "low": 0
+     },
+     "legit": {
+      "high": 6,
+      "medium": 28,
+      "low": 6
+     }
+    }
+   },
+   "test": {
+    "total": 80,
+    "tp": 15,
+    "fp": 7,
+    "fn": 25,
+    "tn": 33,
+    "precision": 0.6818,
+    "recall": 0.375,
+    "recallInterval": [
+     0.2422,
+     0.5297
+    ],
+    "f1": 0.4839,
+    "falsePositiveRate": 0.175,
+    "falsePositiveInterval": [
+     0.0875,
+     0.3195
+    ],
+    "levels": {
+     "scam": {
+      "high": 15,
+      "medium": 25,
+      "low": 0
+     },
+     "legit": {
+      "high": 7,
+      "medium": 32,
+      "low": 1
+     }
+    }
+   },
+   "round2": {
+    "total": 79,
+    "tp": 12,
+    "fp": 0,
+    "fn": 28,
+    "tn": 39,
+    "precision": 1,
+    "recall": 0.3,
+    "recallInterval": [
+     0.1807,
+     0.4543
+    ],
+    "f1": 0.4615,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.0897
+    ],
+    "levels": {
+     "scam": {
+      "high": 12,
+      "medium": 28,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 39,
+      "low": 0
+     }
+    }
+   }
+  },
+  "seen": {
+   "dev": {
+    "total": 80,
+    "tp": 39,
+    "fp": 2,
+    "fn": 1,
+    "tn": 38,
+    "precision": 0.9512,
+    "recall": 0.975,
+    "recallInterval": [
+     0.8712,
+     0.9956
+    ],
+    "f1": 0.963,
+    "falsePositiveRate": 0.05,
+    "falsePositiveInterval": [
+     0.0138,
+     0.165
+    ],
+    "levels": {
+     "scam": {
+      "high": 39,
+      "medium": 1,
+      "low": 0
+     },
+     "legit": {
+      "high": 2,
+      "medium": 24,
+      "low": 14
+     }
+    }
+   },
+   "test": {
+    "total": 80,
+    "tp": 37,
+    "fp": 3,
+    "fn": 3,
+    "tn": 37,
+    "precision": 0.925,
+    "recall": 0.925,
+    "recallInterval": [
+     0.8014,
+     0.9742
+    ],
+    "f1": 0.925,
+    "falsePositiveRate": 0.075,
+    "falsePositiveInterval": [
+     0.0258,
+     0.1986
+    ],
+    "levels": {
+     "scam": {
+      "high": 37,
+      "medium": 3,
+      "low": 0
+     },
+     "legit": {
+      "high": 3,
+      "medium": 27,
+      "low": 10
+     }
+    }
+   },
+   "round2": {
+    "total": 79,
+    "tp": 21,
+    "fp": 0,
+    "fn": 19,
+    "tn": 39,
+    "precision": 1,
+    "recall": 0.525,
+    "recallInterval": [
+     0.375,
+     0.6706
+    ],
+    "f1": 0.6885,
+    "falsePositiveRate": 0,
+    "falsePositiveInterval": [
+     0,
+     0.0897
+    ],
+    "levels": {
+     "scam": {
+      "high": 21,
+      "medium": 19,
+      "low": 0
+     },
+     "legit": {
+      "high": 0,
+      "medium": 30,
+      "low": 9
+     }
+    }
+   }
+  }
+ },
+ "emscad": {
+  "total": 17880,
+  "tp": 69,
+  "fp": 904,
+  "fn": 797,
+  "tn": 16110,
+  "precision": 0.0709,
+  "recall": 0.0797,
+  "recallInterval": [
+   0.0634,
+   0.0996
+  ],
+  "f1": 0.075,
+  "falsePositiveRate": 0.0531,
+  "falsePositiveInterval": [
+   0.0499,
+   0.0566
+  ],
+  "levels": {
+   "scam": {
+    "high": 69,
+    "medium": 720,
+    "low": 77
+   },
+   "legit": {
+    "high": 904,
+    "medium": 15149,
+    "low": 961
+   }
+  }
+ },
+ "documents": {
+  "documents": 40,
+  "cases": 20,
+  "auditOnTypedFields": {
+   "cases": 20,
+   "exact": 20,
+   "findingsExpected": 17,
+   "findingsFound": 17,
+   "falseFindings": 0,
+   "differences": []
+  },
+  "extraction": {
+   "documents": 40,
+   "unusable": 0,
+   "all": {
+    "printed": 225,
+    "correct": 225,
+    "missed": 0,
+    "wrong": 0,
+    "invented": 1,
+    "accuracy": 1,
+    "interval": [
+     0.9832,
+     1
+    ]
+   },
+   "byField": {
+    "employer_name": {
+     "printed": 25,
+     "correct": 25,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.8668,
+      1
+     ]
+    },
+    "agency_name": {
+     "printed": 36,
+     "correct": 36,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.9036,
+      1
+     ]
+    },
+    "agency_license": {
+     "printed": 36,
+     "correct": 36,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.9036,
+      1
+     ]
+    },
+    "destination_country": {
+     "printed": 40,
+     "correct": 40,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.9124,
+      1
+     ]
+    },
+    "job_title": {
+     "printed": 24,
+     "correct": 24,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 1,
+     "accuracy": 1,
+     "interval": [
+      0.862,
+      1
+     ]
+    },
+    "monthly_salary_bdt": {
+     "printed": 20,
+     "correct": 20,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.8389,
+      1
+     ]
+    },
+    "total_fee_bdt": {
+     "printed": 32,
+     "correct": 32,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.8928,
+      1
+     ]
+    },
+    "monthly_salary_foreign": {
+     "printed": 3,
+     "correct": 3,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.4385,
+      1
+     ]
+    },
+    "salary_currency": {
+     "printed": 3,
+     "correct": 3,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.4385,
+      1
+     ]
+    },
+    "visa_expiry_date": {
+     "printed": 4,
+     "correct": 4,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.5101,
+      1
+     ]
+    },
+    "departure_date": {
+     "printed": 2,
+     "correct": 2,
+     "missed": 0,
+     "wrong": 0,
+     "invented": 0,
+     "accuracy": 1,
+     "interval": [
+      0.3424,
+      1
+     ]
+    }
+   },
+   "byStyle": {
+    "clean": {
+     "documents": 18,
+     "printed": 110,
+     "correct": 110
+    },
+    "hand": {
+     "documents": 5,
+     "printed": 20,
+     "correct": 20
+    },
+    "photo": {
+     "documents": 12,
+     "printed": 67,
+     "correct": 67
+    },
+    "bangla": {
+     "documents": 5,
+     "printed": 28,
+     "correct": 28
+    }
+   }
+  },
+  "auditOnGeminiFields": {
+   "cases": 20,
+   "exact": 20,
+   "findingsExpected": 17,
+   "findingsFound": 17,
+   "falseFindings": 0,
+   "differences": []
+  }
+ }
+}
