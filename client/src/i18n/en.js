@@ -910,7 +910,7 @@ const en = {
   'method.limit6': 'The SMS set does not say where its messages come from, and some are the same message in four languages, so a few of its test messages may be translations of ones we studied.',
   'method.sourcesTitle': 'Where our other numbers come from',
   'method.source1': 'Licence check: the BMET RAIMS public registry, copied at most once a day. The date is shown with the result.',
-  'method.source2': 'Fee limits: the Malaysia figure of 78,990 BDT is an older one and may have changed. The limits and salary ranges for other countries are demo figures. Check the current government notice.',
+  'method.source2': 'Fee limits: the Malaysia figure of 78,990 BDT was set by the government in July 2022; on 19 December 2026 we found no newer official figure. The limits and salary ranges for other countries are demo figures. Check the current government notice.',
   'method.source3': 'Agencies with "Demo" in their name are invented.',
   'method.source4': 'Hotlines and embassy numbers: read on official pages, with the page and date beside each one in the guide.',
   'method.source5': 'Risk score out of 100: from a small model trained on invented cases. It is an illustration and never decides a result.',

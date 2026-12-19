@@ -30,7 +30,7 @@ ShottiKina helps Bangladeshi migrant workers spot inconsistencies in a recruitme
 
 ## Inspiration
 
-Recruitment information can arrive in fragments. An offer letter names one agency, a receipt names another, and the worker has to decide whether to pay before those claims are reconciled. Investigators have reported fees of up to five times the approved Malaysia cost, and many complaints take months to resolve. We wanted the worker to see which claim needs checking, and to keep the evidence without giving up control of who sees it.
+Recruitment information can arrive in fragments. An offer letter names one agency, a receipt names another, and the worker has to decide whether to pay before those claims are reconciled. The Labour Force Survey 2024 puts the average cost of migrating above USD 3,500, about ten months of work to recover ([ILO and IOM](https://www.thedailystar.net/opinion/views/news/advancing-safe-fair-and-affordable-labour-migration-4060906)). Investigators accused agencies of charging up to five times the approved Malaysia cost, and in July 2026 the government cancelled 49 licences over it ([TBS](https://www.tbsnews.net/bangladesh/migration/govt-revokes-licences-49-recruiting-agencies-over-malaysia-labour-syndicate)). Many complaints take months to resolve. We wanted the worker to see which claim needs checking, and to keep the evidence without giving up control of who sees it.
 
 ## What it does
 

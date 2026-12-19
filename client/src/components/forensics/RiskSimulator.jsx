@@ -9,6 +9,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 
+// The maximum the government set for Malaysia in July 2022; no newer official figure as of 19 December 2026 (README).
 const DEFAULT_CAPS = [{ label: 'Malaysia', cap: 78990 }];
 const PRESETS = {
   scam: { fee: 450000, agencyStatus: 'flagged', mismatch: true, missingSalary: true, highRisk: false },
